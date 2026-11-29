@@ -32,9 +32,10 @@ ARG ANDROID_NDK=27.1.12297006
 ARG ANDROID_ARCHITECTURES=arm64-v8a,x86_64
 ENV ANDROID_HOME=/opt/android-sdk
 ENV PATH=${PATH}:${ANDROID_HOME}/cmdline-tools/latest/bin
+# sdkmanager downloads the SDK over HTTPS and reads the system CA certificates.
 ADD https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_CMDLINE_TOOLS}_latest.zip /tmp/tools.zip
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends unzip \
+    && apt-get install -y --no-install-recommends ca-certificates unzip \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p ${ANDROID_HOME}/cmdline-tools \
     && unzip -q /tmp/tools.zip -d ${ANDROID_HOME}/cmdline-tools \
