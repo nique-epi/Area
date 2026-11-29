@@ -1,0 +1,77 @@
+name: Web CI
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - apps/web/**
+      - packages/**
+      - package.json
+      - bun.lock
+      - bunfig.toml
+      - turbo.json
+      - biome.json
+      - .node-version
+      - .dockerignore
+      - .github/workflows/web-ci.yml
+  pull_request:
+    branches: [main]
+    paths: *paths
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint, typecheck, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # `lint` also runs the guard that keeps the web app a pure API client.
+      - name: Lint, typecheck, test and build
+        run: bunx turbo run lint typecheck test build --filter=@area/web
+
+  # Built on every run and never pushed: a break in the Dockerfile shows before
+  # the merge.
+  image:
+    name: Docker image
+    needs: [checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/web/docker/Dockerfile
+          push: false
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
