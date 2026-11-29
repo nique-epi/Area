@@ -1,0 +1,32 @@
+services:
+  server:
+    build:
+      context: .
+      dockerfile: apps/api/docker/Dockerfile
+    ports:
+      - "8080:8080"
+
+  # Builds the Android APK, copies it to the shared volume and exits.
+  client_mobile:
+    build:
+      context: .
+      dockerfile: apps/mobile/docker/Dockerfile
+    volumes:
+      - apk:/apk
+
+  client_web:
+    build:
+      context: .
+      dockerfile: apps/web/docker/Dockerfile
+    ports:
+      - "8081:8081"
+    volumes:
+      - apk:/apk:ro
+    depends_on:
+      server:
+        condition: service_started
+      client_mobile:
+        condition: service_completed_successfully
+
+volumes:
+  apk:
