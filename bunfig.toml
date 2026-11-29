@@ -1,0 +1,4 @@
+[install]
+# React Native and Expo need one copy of each native module: the isolated
+# linker installs one per peer set and fails expo-doctor.
+linker = "hoisted"
