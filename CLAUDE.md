@@ -61,7 +61,7 @@ Never report a gate as green without having read its real output.
 | Name a branch           | `.claude/rules/process/fix-process-nom-de-branche-type-slash-description.md` (`<type>/<description>`)                    |
 | Open a PR               | skill `commit-and-pr` (PR in English, draft until validated)                                                             |
 | Review code             | skill `code-review`                                                                                                      |
-| Add/change an API route | `.claude/rules/api/fix-architecture-routes-rest-conventions.md`                                                          |
+| Add/change an API route | `.claude/rules/api/fix-architecture-routes-rest-conventions.md`, `.claude/rules/api/bruno-api-tests.md` (one `.bru` per route) |
 | Add mobile code         | `.claude/rules/mobile/fix-architecture-mobile-feature-first.md` (feature-first layout)                                   |
 | Make a mistake          | `.claude/rules/process/errors-learning.md` (the mistake produces a new rule, filed under the matching subfolder)         |
 

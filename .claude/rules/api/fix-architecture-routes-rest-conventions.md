@@ -57,11 +57,11 @@ compiles, passes its tests and ships.
    It never takes an id, and every other user goes through `/users/:id`.
 6. **A `DELETE` may carry a body only to confirm the caller's identity** (`DELETE /me` with the
    password). RFC 9110 §9.3.5 gives a `DELETE` body no defined semantics, so it must never
-   change which resource is targeted, and the route is proven end to end (e2e test).
+   change which resource is targeted, and the route is proven end to end (e2e + Bruno).
    Any other input goes in the path or the query string.
 7. **No state between requests**: the session comes from the bearer token or cookie read by
    the guard, never from a server-side variable.
-8. **Each route documents every status code it can answer** in the API documentation. A new status code, such as the `403`
+8. **Each route documents every status code it can answer** in the API documentation and in its Bruno file (cf. `bruno-api-tests.md`). A new status code, such as the `403`
    of a wrong password, is documented in the same change.
 9. **A deviation is written next to the route** (a comment saying why) **and in this rule**,
    never discovered by the next reader.

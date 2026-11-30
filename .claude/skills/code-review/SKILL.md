@@ -151,6 +151,7 @@ This table is derived from the actual repo (AREA: application server, web client
 | Widening a projection = re-auditing the guard of **all** routes it serves                              | `api/fix-architecture-elargir-une-projection-reaudite-toutes-ses-routes.md` |
 | The shape of an input is never deduced from a single prior endpoint                                    | `api/fix-raisonnement-forme-input-endpoint-deduite-dun-seul-precedent.md`   |
 | Every route follows the REST conventions (nouns, verbs, status codes); deviations are written down     | `api/fix-architecture-routes-rest-conventions.md`                           |
+| Every added/changed/deleted route has its `.bru` file updated in `server/bruno/`, with a `tests` block   | `api/bruno-api-tests.md`                                                    |
 
 ### Verification gates
 
