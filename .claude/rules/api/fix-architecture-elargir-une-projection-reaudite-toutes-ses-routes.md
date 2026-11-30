@@ -1,6 +1,6 @@
 ---
 paths:
-  - 'server/**'
+  - 'apps/api/**'
 ---
 
 # RULE: Widening a projection widens ALL the routes that serve it — re-audit the guard of each one, starting with those already known to lack one

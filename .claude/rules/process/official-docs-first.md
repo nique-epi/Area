@@ -20,15 +20,26 @@ framework or library:
 - **Framework API**: decorators, hooks, widgets, config options, CLI,
   generators.
 - **Config and tooling**: build files, linter and formatter config,
-  `docker-compose.yml`, Dockerfiles, CI workflows.
+  `compose.yml`, Dockerfiles, CI workflows.
 
 A trivial change that uses no framework API (renaming a variable, fixing a typo)
 is exempt.
 
+## Where the docs are, per app
+
+Each app's `AGENTS.md` (imported by its `CLAUDE.md`) says where its docs live:
+
+- `apps/api` (NestJS, ESM, Vitest): https://docs.nestjs.com/llms.txt indexes one markdown page
+  per chapter;
+- `apps/web` (Next.js): the guides shipped in `node_modules/next/dist/docs/`, resolved from
+  `apps/web`;
+- `apps/mobile` (Expo): `https://docs.expo.dev/versions/v<major>.0.0/` for the major version
+  of `expo` in `apps/mobile/package.json` (index: https://docs.expo.dev/llms.txt).
+
 ## Procedure
 
 1. **Identify the framework and its real version** from the repository
-   (manifest and lockfile), not from memory.
+   (the app's `package.json` and the root `bun.lock`), not from memory.
 2. **Find the official docs matching that version** (WebFetch / WebSearch on
    the official domain of the framework, or the developer docs of the third-party
    service for an action/reaction: OAuth scopes, endpoints, rate limits, webhooks). An unofficial source (blog,

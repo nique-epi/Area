@@ -1,7 +1,7 @@
 ---
 paths:
-  - 'web/**'
-  - 'mobile/**'
+  - 'apps/web/**'
+  - 'apps/mobile/**'
 ---
 
 # RULE: All UI copy starts with a capital letter

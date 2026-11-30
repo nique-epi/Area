@@ -1,6 +1,6 @@
 ---
 paths:
-  - 'server/**'
+  - 'apps/api/**'
 ---
 
 # RULE: Every HTTP route follows the same REST conventions — resource nouns, the right verb, the right status code — and every deviation is written down
@@ -61,7 +61,7 @@ compiles, passes its tests and ships.
    Any other input goes in the path or the query string.
 7. **No state between requests**: the session comes from the bearer token or cookie read by
    the guard, never from a server-side variable.
-8. **Each route documents every status code it can answer** in the API documentation and in its Bruno file (cf. `bruno-api-tests.md`). A new status code, such as the `403`
+8. **Each route documents every status code it can answer** in the Swagger docs (cf. `swagger-api-docs.md`) and in its Bruno file (cf. `bruno-api-tests.md`). A new status code, such as the `403`
    of a wrong password, is documented in the same change.
 9. **A deviation is written next to the route** (a comment saying why) **and in this rule**,
    never discovered by the next reader.

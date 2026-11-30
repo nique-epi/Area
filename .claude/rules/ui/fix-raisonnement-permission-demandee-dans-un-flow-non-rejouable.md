@@ -1,7 +1,7 @@
 ---
 paths:
-  - 'web/**'
-  - 'mobile/**'
+  - 'apps/web/**'
+  - 'apps/mobile/**'
 ---
 
 # RULE: A permission requested in a non-replayable flow is unreachable after a reinstall — check the re-request path, not only the request path

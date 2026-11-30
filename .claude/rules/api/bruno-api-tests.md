@@ -1,13 +1,13 @@
 ---
 paths:
-  - 'server/**'
+  - 'apps/api/**'
 ---
 
-# RULE: Every added or modified API route generates/maintains its Bruno test file, organized by route in `server/bruno/`
+# RULE: Every added or modified API route generates/maintains its Bruno test file, organized by route in `apps/api/bruno/`
 
 ## Objective
 
-Every HTTP endpoint of the application server must have a corresponding `.bru` file,
+Every HTTP endpoint of the NestJS application server (`apps/api`) must have a corresponding `.bru` file,
 directly usable in the [Bruno](https://www.usebruno.com/) app, so the API can be explored
 and documented without guessing the URL, payload, or auth from the route code. The web and
 mobile clients only talk to the server through this API: the collection is the quickest way
@@ -15,17 +15,19 @@ to see what they can call. (Rule taken from the Novra project.)
 
 ## Location
 
-`server/bruno/` is the project's Bruno collection. Co-located with the server (same
-lifecycle, same PR) — not at the repo root, not in the end-to-end tests.
+`apps/api/bruno/` is the project's Bruno collection. Co-located with the API (same
+lifecycle, same PR) — not at the repo root, not in `apps/api/test/` (the Vitest e2e suite).
 
-Structure: one folder per server module/resource (mirroring the server's module layout once
-it exists), and inside it one `.bru` file per route.
+Structure: one folder per NestJS module/resource, mirroring `apps/api/src/<module>/`
+(today only `health/`), and inside it one `.bru` file per controller route.
 
 ```
-server/bruno/
+apps/api/bruno/
 ├── bruno.json
 ├── environments/
 │   └── local.bru
+├── health/
+│   └── get-liveness.bru    # GET /health/live
 ├── about/
 │   └── get-about.bru       # GET /about.json
 └── <module>/               # e.g. auth/, services/, areas/…
@@ -39,10 +41,11 @@ when a business verb is clearer (`sign-up.bru`, `get-user.bru`, `create-area.bru
 
 ## When to generate / update
 
-- Every new route gets its `.bru` in the **same commit/PR** as the route.
+- Every new route (`@Get`/`@Post`/`@Patch`/`@Put`/`@Delete` in a NestJS controller) gets its
+  `.bru` in the **same commit/PR** as the controller.
 - Any signature change to an existing route (params, body, query, auth headers, status code)
   updates the corresponding `.bru` — a `.bru` out of sync with the real route is a defect, on
-  the same footing as false API documentation (cf.
+  the same footing as a false Swagger doc (cf. `swagger-api-docs.md`) (cf.
   `testing/fix-process-test-vert-qui-verrouille-un-defaut-et-fake-trop-deterministe.md` on the
   idea that a verification artifact must describe the real behavior, not a frozen version).
 - A deleted route removes its `.bru`.
@@ -64,17 +67,19 @@ when a business verb is clearer (`sign-up.bru`, `get-user.bru`, `create-area.bru
 
 ## Environments
 
-`server/bruno/environments/local.bru` defines `baseUrl` pointing to the local instance (the
-server on port `8080` from `docker compose up`, e.g. `http://localhost:8080`, plus the global
-route prefix if the server sets one). An additional environment per real deployment target
+`apps/api/bruno/environments/local.bru` defines `baseUrl` pointing to the local instance on
+port `8080` (`bunx turbo run dev --filter=@area/api`, or the `server` service of
+`docker compose up`): `http://localhost:8080`, plus the global route prefix if `main.ts` ever
+sets one (it sets none today). An additional environment per real deployment target
 only once that target exists — don't preempt a staging/prod that isn't provisioned yet.
 
 ## CI
 
-Once a CI workflow exists, it runs the whole collection (`bru run --env local`) against a
-real server and database on every PR/push that touches `server/`, so the `tests { ... }`
-blocks are real assertions, not just documentation. Until then, run the collection locally
-before opening a PR that touches a route, and say so in the PR.
+`.github/workflows/api-ci.yml` does not run the collection yet. The PR that adds the first
+business route also adds a job there that builds and starts the API (and its database once
+there is one) and runs `bru run --env local`, so the `tests { ... }` blocks become real CI
+assertions, not just documentation. Until that job exists, run the collection locally before
+opening a PR that touches a route, and say so in the PR's Testing section.
 
 - Requests run in alphabetical folder order, then by `seq`. A request that needs a session
   relies on the session opened by an earlier request (e.g. `auth/sign-up`): keep that ordering
@@ -89,14 +94,15 @@ before opening a PR that touches a route, and say so in the PR.
 
 ## What this rule does NOT replace
 
-- The server's unit and end-to-end tests remain the regression suite for behavior that needs
+- The API's unit tests (`*.spec.ts`, beside the code) and e2e tests (`apps/api/test/*.e2e-spec.ts`,
+  Vitest + supertest) remain the regression suite for behavior that needs
   setup beyond a request (fixtures, multiple users, error paths, hooks triggering reactions).
 - Bruno also serves manual exploration and living documentation of the API.
 
 ## Example
 
-- ❌ **Before (incorrect)**: a `POST /auth/sign-up` route added on the server, no associated
+- ❌ **Before (incorrect)**: a `POST /auth/sign-up` route added in `AuthController`, no associated
   Bruno file — the only way to test it manually is to guess the URL and payload from the code.
-- ✅ **After (correct)**: `server/bruno/auth/sign-up.bru` added in the same PR, with
+- ✅ **After (correct)**: `apps/api/bruno/auth/sign-up.bru` added in the same PR, with
   `url: {{baseUrl}}/auth/sign-up`, an example body, and an assertion
   `expect(res.getStatus()).to.equal(201)` (the status the route really returns).

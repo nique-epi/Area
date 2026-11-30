@@ -1,6 +1,6 @@
 ---
 paths:
-  - 'server/**'
+  - 'apps/api/**'
 ---
 
 # RULE: Structural artifacts are named after the DATA / DOMAIN they serve, never after a process or jargon

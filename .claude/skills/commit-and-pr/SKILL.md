@@ -27,10 +27,11 @@ The commit header must always respect exactly this format:
 <type>(<scope>): <description>
 ```
 
-The `scope` is **mandatory as soon as the change fits within an application or a
-domain** — i.e. in the vast majority of cases. It is only omitted for a
-change that is genuinely transverse to the entire repository (`chore: initialize repository`,
-`docs: …` on the root README).
+The `scope` is **always mandatory**: `commitlint.config.ts` sets `scope-empty: never`, the
+`commit-msg` hook (husky) rejects a commit without one, and `repo-ci.yml` checks every commit
+of a PR again. A change that is genuinely transverse to the entire repository takes the
+`repo` scope (`chore(repo): initialize the repository`). The header is at most 100
+characters (`header-max-length`).
 
 Expected example:
 
@@ -40,11 +41,10 @@ feat(auth): add email and password sign-up flow
 
 ## Allowed types
 
-The allowed types (to keep aligned with the commitlint config once it is set up):
+The allowed types must stay aligned with `commitlint.config.ts`:
 
 - `feat`
 - `fix`
-- `critical`
 - `docs`
 - `style`
 - `refactor`
@@ -75,29 +75,31 @@ This list is **derived from the repo's actual tree and its history**
 (`git log`), not imported from elsewhere. It evolves with the code: a module that is born
 brings its own scope.
 
-**Applications** — AREA ships three parts (application server, web client, mobile
-client); the part is a legitimate scope when the change is transverse to it:
+**Applications** — the repo is a Bun + Turborepo workspace, so the application is a
+legitimate scope when the change is transverse to it (`apps/api`, `apps/web`, `apps/mobile`,
+as in `feat(api): scaffold the nestjs server`):
 
-- `server`
+- `api`
 - `web`
 - `mobile`
 
-**Business domains** (a service such as `github` or `discord`, `auth`, `areas`,
-`actions`, `reactions`…): they don't exist yet, each module that is born brings its
-own scope.
+**Business domains** (a module of `apps/api` such as `auth`, `areas`, `services`, a service
+such as `github` or `discord`, a feature of the web or mobile client): only `health` exists
+today; each module that is born brings its own scope.
 
 **Repository** — `repo` for repository-wide setup (initial commit, root files).
 
-**Technical layers and zones**:
+**Technical layers and zones** (the history already uses `workspace`, `docker`,
+`workflows`, `readme`, `repo`, `tooling`):
 
+- `workspace` — root `package.json`, Bun workspace, Turborepo, `bun.lock`
+- `docker` — Dockerfiles, `compose.yml`
+- `workflows` — `.github/workflows/` (with type `ci`)
+- `readme` — the root `README.md`
 - `config`
-- `docker`
-- `ci`
-- `build`
 - `deps`
-- `docs`
 - `test`
-- `tooling` — agent tooling (`.claude/`), git hooks, commitlint, linters and formatters
+- `tooling` — agent tooling (`.claude/`, `CLAUDE.md`), husky hooks, commitlint, lint-staged, Biome, Prettier
 
 A scope outside this list is allowed **only** if it is more precise,
 genuinely anchored in the codebase, and designates an existing sub-domain. A
@@ -126,7 +128,7 @@ Before each commit, the agent must determine the scope with this logic:
 4. If the changes are transverse but target a clear technical system, use
    the most precise technical scope: `ci`, `build`, `config`, `deps`.
 5. If no precise, defensible scope exists and the change genuinely concerns
-   the entire repository, commit without a scope rather than with a fake scope.
+   the entire repository, use `repo` rather than a fake scope (a scope is mandatory).
 
 ## Rules on the description
 

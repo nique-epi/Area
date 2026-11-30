@@ -1,6 +1,6 @@
 ---
 paths:
-  - 'server/**'
+  - 'apps/api/**'
 ---
 
 # RULE: BUSINESS config = typed constants in code (the module's constants file), NEVER in the env

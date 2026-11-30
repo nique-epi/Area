@@ -1,6 +1,6 @@
 ---
 paths:
-  - 'server/**'
+  - 'apps/api/**'
 ---
 
 # RULE: The shape of an input (including "no body at all") is a product decision to VERIFY or RAISE as a question, never to deduce from a single prior endpoint presented as settled

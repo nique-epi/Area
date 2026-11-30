@@ -128,13 +128,13 @@ In this order of importance (adapted from Google eng-practices):
 
 **Violating one of these rules = `Warning` minimum, `Critical` if the impact is in production.**
 
-This table is derived from the actual repo (AREA: application server, web client, mobile client, `docker-compose.yml`) and the `.claude/rules/` present. It gets updated when the repo changes, never by copying from another project.
+This table is derived from the actual repo (AREA: Bun + Turborepo workspace, `apps/api` NestJS, `apps/web` Next.js static export, `apps/mobile` Expo, `compose.yml`) and the `.claude/rules/` present. It gets updated when the repo changes, never by copying from another project.
 
 ### Shape of the repo and the diff
 
 | Gate                                                                                                    | Source rule                                                                           |
 | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Conventional Commits with a valid scope; **no `Co-Authored-By` trailer** nor AI mention                 | `process/commit.md`, `process/fix-process-pas-de-co-author-commit.md`                 |
+| Conventional Commits with a valid scope; **no `Co-Authored-By` trailer** nor AI mention                 | skill `commit-and-pr`, `process/fix-process-pas-de-co-author-commit.md`               |
 | Comments **in English**, minimal in functions, **zero reference to a ticket / US / plan**               | `code-style/fix-format-commentaires-anglais-minimal-sans-tickets.md`                  |
 | Test names = behavior, no ticket suffix                                                                 | idem                                                                                  |
 | Base URLs, magic numbers, and magic strings as named constants, never inline                            | `code-style/fix-architecture-urls-et-valeurs-magiques-en-constantes.md`               |
@@ -143,7 +143,7 @@ This table is derived from the actual repo (AREA: application server, web client
 | A pre-existing inconsistency **touched** by the diff is handled or flagged, never silently extended     | `process/fix-process-rework-incoherences-preexistantes.md`                            |
 | A test describes the intended behavior, not the observed behavior                                       | `testing/fix-process-test-vert-qui-verrouille-un-defaut-et-fake-trop-deterministe.md` |
 
-### Application server API
+### API (`apps/api`)
 
 | Gate                                                                                                   | Source rule                                                                 |
 | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
@@ -151,15 +151,26 @@ This table is derived from the actual repo (AREA: application server, web client
 | Widening a projection = re-auditing the guard of **all** routes it serves                              | `api/fix-architecture-elargir-une-projection-reaudite-toutes-ses-routes.md` |
 | The shape of an input is never deduced from a single prior endpoint                                    | `api/fix-raisonnement-forme-input-endpoint-deduite-dun-seul-precedent.md`   |
 | Every route follows the REST conventions (nouns, verbs, status codes); deviations are written down     | `api/fix-architecture-routes-rest-conventions.md`                           |
-| Every added/changed/deleted route has its `.bru` file updated in `server/bruno/`, with a `tests` block   | `api/bruno-api-tests.md`                                                    |
+| Every added/changed/deleted route has its `.bru` file updated in `apps/api/bruno/`, with a `tests` block | `api/bruno-api-tests.md`                                                    |
+| Every route and DTO is documented with `@nestjs/swagger` decorators, in the same change                | `api/swagger-api-docs.md`                                                   |
+
+### Clients (`apps/web`, `apps/mobile`)
+
+| Gate                                                                                      | Source rule                                                            |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| No business logic in a client: it displays and forwards, the API decides                  | `reasoning/fix-raisonnement-verifier-la-repartition-client-backend.md` |
+| The web stays a pure client: no route handler (`src/app/**/route.ts`), no `"use server"` | `apps/web/scripts/check-client-only.ts` (run by `bun run lint`)        |
+| Mobile code follows the feature-first layout; `src/app/` holds routes only                | `mobile/fix-architecture-mobile-feature-first.md`                      |
+| UI copy starts with a capital letter                                                      | `ui/fix-format-copy-ui-majuscule-initiale.md`                          |
 
 ### Verification gates
 
 | Gate                                                                                         | Source                     |
 | -------------------------------------------------------------------------------------------- | -------------------------- |
-| Lint, tests and build of each touched part (server, web, mobile) green, with real output      | `CLAUDE.md` (Commands)     |
-| `docker compose build` green when a Dockerfile or `docker-compose.yml` changes                | `docker-compose.yml`       |
-| Git hooks are never bypassed (`--no-verify`)                                                  | git hooks, once set up     |
+| `bun run check` green (lint, typecheck, test, test:e2e, build of every app), with real output         | `package.json`, `turbo.json` |
+| `bunx biome ci .` green (format and lint of the repo outside `apps/api` and `.claude/`)               | `biome.json`, `repo-ci.yml`  |
+| `docker compose build` green when a Dockerfile or `compose.yml` changes                               | `compose.yml`                |
+| The `commit-msg` (commitlint) and `pre-commit` (lint-staged) hooks are never bypassed (`--no-verify`) | `.husky/`                    |
 
 ## 6. Reporting rules (anti false-positives)
 

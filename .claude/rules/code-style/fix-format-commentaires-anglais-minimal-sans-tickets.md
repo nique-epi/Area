@@ -1,8 +1,9 @@
 ---
 paths:
-  - 'server/**'
-  - 'web/**'
-  - 'mobile/**'
+  - 'apps/api/**'
+  - 'apps/web/**'
+  - 'apps/mobile/**'
+  - 'packages/**'
 ---
 
 # RULE: Code comments — English only, minimal inside functions, ZERO reference to a ticket / task / user story

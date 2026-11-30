@@ -7,7 +7,13 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!apps/api", "!apps/web/AGENTS.md", "!**/bun.lock"]
+    "includes": [
+      "**",
+      "!apps/api",
+      "!apps/web/AGENTS.md",
+      "!**/bun.lock",
+      "!.claude"
+    ]
   },
   "formatter": {
     "enabled": true,

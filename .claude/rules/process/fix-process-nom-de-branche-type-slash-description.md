@@ -22,25 +22,28 @@ otherwise. The repo's convention existed only as a habit visible in older branch
 
 ## Rule to apply
 
-1. **Format: `<type>/<short-kebab-description>`**, lowercase, words separated by `-`, no spaces,
-   no accents, no trailing slash. Aim for 2 to 5 words.
+1. **Format: `<type>/<id>-<short-kebab-description>`** when the work has an issue (`<id>` = the
+   issue number, as the README's "Conventions" section asks: `feat/<id>-<sujet>`), and
+   `<type>/<short-kebab-description>` when it has none. Lowercase, words separated by `-`, no
+   spaces, no accents, no trailing slash. Aim for 2 to 5 words after the id.
 2. **`<type>` is one of the Conventional Commits types** allowed by `commitlint.config.ts`
-   (see skill `commit-and-pr`): `feat`, `fix`, `critical`, `docs`, `style`, `refactor`, `perf`,
+   (see skill `commit-and-pr`): `feat`, `fix`, `docs`, `style`, `refactor`, `perf`,
    `test`, `build`, `ci`, `chore`, `revert`. Pick the type that matches the main effect of the
    branch, the same way as for the PR title.
 3. **The description names the change, optionally prefixed by the scope** when that makes it
-   clearer: `feat/api-sign-up-rules`, `fix/api-duplicate-session-rows`, `docs/context-refresh`.
+   clearer: `feat/12-api-sign-up-rules`, `fix/api-duplicate-session-rows`, `docs/context-refresh`.
 4. **Never use the tracker's generated branch name** (Linear `gitBranchName`, `<user>/<ticket>-<title>`),
-   and never a username prefix. The ticket is linked from the PR description, not from the branch name.
+   and never a username prefix: only the issue number goes in the branch, the issue itself is
+   also linked from the PR description (`Closes #<id>` in the PR template).
 5. **No generic names** (`feat/stuff`, `fix/bug`, `chore/update`, `wip`) and no session-generated
    names (`cez/<hash>`) for a branch that will become a PR.
 6. **Worktree folder = the description part**, per `fix-process-worktrees-inside-the-repo.md`:
-   branch `feat/api-sign-up-rules` lives in `.claude/worktrees/api-sign-up-rules`.
+   branch `feat/12-api-sign-up-rules` lives in `.claude/worktrees/12-api-sign-up-rules`.
 7. **Renaming a branch that already has a PR** changes the PR's head and is an outward-facing
    operation: ask the user first. This rule applies to branches created from now on.
 
 ## Example
 
 - ❌ **Before (incorrect)**: `yannisdeveloppeur/ven-29-post-authsign-upemail-inscription`
-- ✅ **After (correct)**: `feat/api-sign-up-rules`, in `.claude/worktrees/api-sign-up-rules`,
-  with the VEN-29 link in the PR description.
+- ✅ **After (correct)**: `feat/12-api-sign-up-rules`, in `.claude/worktrees/12-api-sign-up-rules`,
+  with `Closes #12` in the PR description.

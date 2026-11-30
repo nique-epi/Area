@@ -1,6 +1,6 @@
 ---
 paths:
-  - 'server/**'
+  - 'apps/api/**'
 ---
 
 # RULE: The shape of a payload is decided by the ACCESS RULE of what it carries, never by the screen that consumes it — and a field only enters it if it removes a heavier request

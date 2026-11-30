@@ -1,8 +1,9 @@
 ---
 paths:
-  - 'server/**'
-  - 'web/**'
-  - 'mobile/**'
+  - 'apps/api/**'
+  - 'apps/web/**'
+  - 'apps/mobile/**'
+  - 'packages/**'
 ---
 
 # RULE: Before raising an SDK's log level, check what that level prints — an SDK in DEBUG can log credentials in clear text

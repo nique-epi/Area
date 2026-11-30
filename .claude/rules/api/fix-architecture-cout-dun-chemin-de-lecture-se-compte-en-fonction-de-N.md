@@ -1,6 +1,6 @@
 ---
 paths:
-  - 'server/**'
+  - 'apps/api/**'
 ---
 
 # RULE: The cost of a read path is COUNTED as a function of N before it ships — batching is mandatory, and never re-read what a join already loaded

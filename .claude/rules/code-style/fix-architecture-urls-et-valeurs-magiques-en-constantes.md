@@ -1,8 +1,9 @@
 ---
 paths:
-  - 'server/**'
-  - 'web/**'
-  - 'mobile/**'
+  - 'apps/api/**'
+  - 'apps/web/**'
+  - 'apps/mobile/**'
+  - 'packages/**'
 ---
 
 # RULE: Base URLs, magic numbers and magic strings — NEVER inline, always in named top-level constants
