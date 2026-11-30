@@ -24,7 +24,9 @@ When a request leaves this layout (a service at the root of `src/`, a repo that 
 helper in a `utils.ts`), **propose the compliant version before writing**.
 
 Read `apps/api/AGENTS.md` first (NestJS version newer than you know, ESM with `.js` relative
-imports, Vitest). The layout below is the target for **new** modules; `health/` predates it and is
+imports, Vitest). `@nestjs/swagger`, `class-validator`, `class-transformer` and a global
+`ValidationPipe` are not installed yet: the PR that adds the first business route sets them up,
+after reading their chapters in the NestJS docs (see `.claude/rules/api/swagger-api-docs.md`). The layout below is the target for **new** modules; `health/` predates it and is
 aligned when a change touches it.
 
 ## 1. Vocabulary trap
@@ -39,7 +41,7 @@ in names: the code that calls a platform's API is a **client** (`github.client.t
 ```
 apps/api/src/<module>/                  or src/<domain>/<module>/ when a domain groups several
 ├── <module>.module.ts                  @Module, the DI entry point
-├── index.ts                            public surface only (module + main service), no side effect
+├── index.ts                            public surface only, no side effect (see §8)
 ├── controllers/                        only if the module exposes HTTP
 │   └── <module>.controller.ts
 ├── validators/                         request and response DTOs (class-validator + @nestjs/swagger)
@@ -65,6 +67,7 @@ apps/api/src/<module>/                  or src/<domain>/<module>/ when a domain 
 ├── jobs/                               optional, a queue (BullMQ or equivalent)
 │   ├── index.ts                        producer-safe barrel, never exports a processor
 │   ├── constants.ts                    queue names
+│   ├── types.ts                        job data and result types, importable by producers
 │   ├── <queue>-queue.module.ts         registers the queue, imported by producer and consumer
 │   └── <verb>-<thing>.processor.ts     imported only by the consumer module
 └── specs/
@@ -134,9 +137,10 @@ module root. Names follow the data, not a process (`.claude/rules/api/fix-format
 ## 5. HTTP: routes, DTOs, Swagger, Bruno
 
 - Routes follow `.claude/rules/api/fix-architecture-routes-rest-conventions.md`.
-- Swagger follows `.claude/rules/api/swagger-api-docs.md`: `@ApiTags` on the controller,
-  `@ApiOperation`, the success response and one decorator per real error status on each route,
-  `@ApiProperty` on every DTO property, in the same change.
+- Swagger follows `.claude/rules/api/swagger-api-docs.md` in full: `@ApiTags` on the controller
+  (same name as its Bruno folder), `@ApiBearerAuth()` on protected controllers, `@ApiOperation`,
+  the success response and one decorator per real error status on each route, `@ApiProperty` on
+  every DTO property, in the same change.
 - Every route keeps its `.bru` file (`.claude/rules/api/bruno-api-tests.md`).
 - A payload's shape follows the access rule of what it carries, not the screen that reads it
   (`.claude/rules/api/fix-architecture-forme-payload-regle-acces-pas-ecran.md`).
@@ -191,6 +195,10 @@ It never decides anything.
 6. **Imports**: relative and ending in `.js` (ESM, see `AGENTS.md`); another module is imported
    through its `index.js` barrel, never through its internal files; `import type` for type-only
    imports; nothing imported "just in case".
+7. **The barrel is the public surface**: the module class, its exported services, and the types
+   and DTOs that other modules need to call them (the domain types those services return, the
+   DTOs a caller passes). Each is re-exported by name; repos, clients, helpers and models used
+   only inside the module stay out.
 
 ## 9. Procedure
 
@@ -205,7 +213,7 @@ It never decides anything.
 5. **Audit** with the checklist, then run the gates and read their output:
 
 ```bash
-bunx turbo run lint typecheck test build --filter=@area/api
+bunx turbo run lint typecheck test test:e2e build --filter=@area/api
 ```
 
 A failure caused by this change is fixed now; a failure on untouched files is reported with the

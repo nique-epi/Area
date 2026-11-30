@@ -49,8 +49,9 @@ see the `architecture-module-conventions` skill) or the unit under test is somew
 
 ### 3.1 Zero mock, zero stub, zero fake
 
+Forbidden in a unit spec:
+
 ```ts
-// forbidden in a unit spec
 const repo = { findById: vi.fn(async () => fakeArea) };
 const service = new AreaService(repo as any);
 
@@ -71,17 +72,18 @@ The spec is named after the unit, never after the use case that motivated it.
 This is the most violated rule. A validation pipe used by every DTO of the API, tested only with
 `CreateAreaDto`, proves nothing about UUID params, `@Type(() => Number)` query params, enums,
 arrays of primitives, nested arrays of objects, unknown properties under `forbidNonWhitelisted`, or
-the nominal path. For a shared unit, **declare synthetic DTOs or inputs in the spec's helpers**, one
+the nominal path. For a shared unit, **declare synthetic DTOs or inputs in the spec's test helpers**, one
 per branch of the code.
 
 ### 3.4 Helpers beside the spec
 
-Test helpers shared by several cases live:
+Test-only helpers carry a name that says so, so nobody mistakes them for production code (a
+`<thing>.helper.ts` is a production pure-function helper, see `architecture-module-conventions`):
 
-- in a neighbouring `<unit>.helper.ts` when there are few of them;
-- in a `helpers/` folder beside the spec when there are several.
+- a neighbouring `<unit>.test-helper.ts` when there are few of them;
+- a `test-helpers/` folder beside the spec when there are several.
 
-No helper copy-pasted between specs, no helper in `src/` that only tests use.
+Production code never imports a test helper, and no test helper is copy-pasted between specs.
 
 ### 3.5 Multi-context = non-regression
 
@@ -123,7 +125,7 @@ bunx turbo run lint --filter=@area/api
 
 - [ ] No `vi.fn`, `vi.mock`, `vi.spyOn`, stub object or `as any` standing in for a dependency
 - [ ] No database, network, filesystem or real clock access
-- [ ] Helpers in `helpers/` or a neighbouring `<unit>.helper.ts`
+- [ ] Test helpers in `test-helpers/` or a neighbouring `<unit>.test-helper.ts`
 - [ ] At least one test per conditional branch, taken and not taken
 - [ ] Synthetic inputs, unless a domain DTO's own validation is under test
 - [ ] Every input shape sent by the real callers is covered
@@ -139,7 +141,7 @@ bunx turbo run lint --filter=@area/api
   about the real behavior; write an integration test or extract the pure logic.
 - **The test that falls back on domain constants**: a parser tested only with the known service
   names, never with `null`, `''`, an unexpected casing or an unknown value.
-- **The helper copied into every spec**: used twice → move it to `helpers/`.
+- **The helper copied into every spec**: used twice → move it to `test-helpers/`.
 
 ## 6. Example layout
 
@@ -147,13 +149,13 @@ bunx turbo run lint --filter=@area/api
 apps/api/src/areas/services/helpers/
 ├── trigger-schedule.helper.ts
 ├── trigger-schedule.helper.spec.ts
-└── helpers/
-    └── synthetic-schedules.helper.ts
+└── test-helpers/
+    └── synthetic-schedules.test-helper.ts
 ```
 
 ```ts
 import { nextRunAt } from './trigger-schedule.helper.js';
-import { everyFiveMinutes, monthlyOnThe31st } from './helpers/synthetic-schedules.helper.js';
+import { everyFiveMinutes, monthlyOnThe31st } from './test-helpers/synthetic-schedules.test-helper.js';
 
 describe('nextRunAt', () => {
   describe('valid schedules', () => {

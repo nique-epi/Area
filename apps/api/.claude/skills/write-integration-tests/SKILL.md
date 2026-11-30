@@ -42,7 +42,11 @@ after reading the official docs of the tools chosen (`.claude/rules/process/offi
   `vitest.config.ts` (which includes `src/**/*.spec.ts`) must exclude them, and a
   `vitest.config.integration.ts` + `test:integration` script + Turbo task + `api-ci.yml` step (with
   the database service) run them;
-- a `uid()` helper for unique values across tests.
+- a `uid()` helper for unique values across tests;
+- a check that constructor injection resolves under Vitest: today no spec injects anything
+  (`HealthController` has no constructor parameter), and Nest's DI needs the decorator metadata
+  that `emitDecoratorMetadata` asks for. If Vitest's transform does not emit it, injected
+  dependencies are `undefined`; the fix (a transform that emits it) goes in the Vitest configs.
 
 Until then, **ask the user** before choosing the ORM, the database image or the isolation strategy:
 those are project decisions, not test details. Update this section with what was decided.
@@ -82,12 +86,12 @@ in `beforeEach` (it does not take part in the database rollback).
 A dependency is **unmanaged** when other systems observe its effects: the services an AREA acts on
 and the providers that authenticate users.
 
-| Dependency                                              | Default                                                                       |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Third-party service APIs (GitHub, Google, Discord, …)   | Mock our adapter of that service                                              |
-| OAuth providers (token exchange, refresh, user info)    | Mock our adapter of that provider                                             |
-| A service with an official sandbox or test mode         | **Ask the user**: sandbox or mock for this spec                               |
-| Incoming webhooks (a service calling one of our hooks)  | No mock needed: the test sends the payload to our handler, signed as the real sender signs it |
+| Dependency                                             | Default                                                             |
+| ------------------------------------------------------ | ------------------------------------------------------------------- |
+| Third-party service APIs (GitHub, Google, Discord, …)  | Mock our client of that service                                     |
+| OAuth providers (token exchange, refresh, user info)   | Mock our client of that provider                                    |
+| A service with an official sandbox or test mode        | **Ask the user**: sandbox or mock for this spec                     |
+| Incoming webhooks (a service calling one of our hooks) | No mock: send the payload to our handler, signed as the sender does |
 
 **Ask before mocking a dependency that has a sandbox**: "The scenario X calls <service>, which has
 an official test mode. For this spec: real sandbox (real contract, slower, needs network and test
@@ -114,6 +118,7 @@ import { Test, type TestingModule } from '@nestjs/testing';
 import { AreasModule } from '../areas.module.js';
 import { AreasService } from '../services/areas.service.js';
 
+let tx: TestTransaction;
 let moduleRef: TestingModule;
 let areas: AreasService;
 
@@ -254,7 +259,7 @@ describe the behavior in plain English, with no ticket id, and no comment inside
    once section 0 is done):
 
 ```bash
-bunx turbo run test typecheck lint --filter=@area/api
+bunx turbo run lint typecheck test test:e2e --filter=@area/api
 ```
 
 A failure caused by our code is fixed now. A failure on files we did not touch is reported to the
