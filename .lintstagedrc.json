@@ -1,0 +1,4 @@
+{
+  "apps/api/**/*.ts": "eslint",
+  "*": "biome check --no-errors-on-unmatched --files-ignore-unknown=true"
+}
