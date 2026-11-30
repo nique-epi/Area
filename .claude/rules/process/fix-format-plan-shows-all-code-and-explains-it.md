@@ -15,6 +15,8 @@ Why: the user validates the plan on the code they will read, not on a descriptio
 3. **The on-screen check is a procedure for the user.** The plan does not include driving the app, a browser or an emulator to observe it: it delivers a table *action → expected on screen (or in the response) → expected in the logs*, and the PR waits for the user's validation. The agent keeps lint, typecheck, build, format check and the tests. Exception: the user explicitly asks the agent to run and observe the app.
 4. **An API behavior the code relies on is cited with its source** (installed sources of the dependency, official documentation of the pinned version, developer docs of the third-party service), in the plan as in the code.
 5. **Every new feature has its usage example, with no exception for "internal" ones**: a constant, a DTO, an exception, a helper. The example shows the call in its context (who calls it, with what), is formatted by the project's formatter like the rest of the plan's code, and uses names that exist in the plan or the repository. A feature that nothing calls yet says so: "no caller in this change; the tests call it".
+6. **Every name the plan relies on comes from the code, not from the issue**: table and column names, routes, signatures, file paths are read in the code and cited (`file:line`). A name copied from the issue and not checked is an assumption, and the plan says so.
+7. **The plan is the final one.** What the user validates is what gets implemented. Exploration of the code happens before the plan is written, never after its validation.
 
 ### The code of a plan went through the tools, and a prediction is called a prediction
 
