@@ -33,9 +33,11 @@ A review that doesn't follow this rule isn't a review: it's a reading.
    - **When**: as soon as a feature is finished (commits done, gates green), before announcing
      it ready, pushing the branch or opening its PR. The project hooks enforce it
      (`.claude/settings.json`, `.claude/hooks/review-gate.ts`): the end of a turn that leaves
-     committed, unreviewed work on a feature branch asks for the review, and `git push` /
-     `gh pr create` are refused while the branch's HEAD has no recorded review or a `NO-GO`.
-     A new commit after the review needs a new review.
+     committed, unreviewed work on a feature branch asks once (per HEAD) for the review, and
+     `git push` / `gh pr create` of a feature branch are refused while its HEAD has no recorded
+     review or a `NO-GO`. A new commit after the review needs a new review, and a commit and a
+     publish chained in one command are refused. Pushes of `main`, of tags and deletions are
+     not gated.
    - **Deep review**: for a large or cross-app branch, the user can run the
      `/feature-review` workflow (`.claude/workflows/feature-review.js`): one reviewer per
      touched app, two skeptics per finding, then a `code-reviewer` report that records the verdict.

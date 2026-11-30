@@ -88,9 +88,11 @@ if (!scope || scope.areas.length === 0) {
 }
 log(`${scope.branch} at ${scope.head.slice(0, 7)}: ${scope.areas.map((a) => `${a.key} (${a.files.length})`).join(', ')}`);
 
+const shellQuote = (path) => `'${path.replaceAll("'", `'\\''`)}'`;
+
 const reviewPrompt = (area) =>
   `Load the code-review skill with the Skill tool and apply it in full. Review ONLY the ${area.key} part of the branch ${scope.branch} in ${repo}: ${AREAS[area.key]}.
-Diff: \`git -C ${repo} diff ${base}...${scope.head} -- ${area.files.join(' ')}\`. Read every changed line, the code around it and the callers of changed symbols.
+Diff: \`git -C ${repo} diff ${base}...${scope.head} -- ${area.files.map(shellQuote).join(' ')}\`. Read every changed line, the code around it and the callers of changed symbols.
 What the feature does: ${context}
 Return only findings you verified in the code, each with file:line and a concrete breakage scenario. List what you could not verify. Never edit, commit or push anything.`;
 
