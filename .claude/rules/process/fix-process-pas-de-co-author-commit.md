@@ -25,7 +25,7 @@ user's explicit instructions always take precedence over this default.
    generally, no attribution / mention of Claude / of AI in commits (no
    `Co-Authored-By: Claude`, no "Generated with", no robot emoji).
 2. A commit message stops at its useful content (Conventional Commits header + optional
-   body), period. See `commit.md` for the format.
+   body), period. See the `commit-and-pr` skill for the format.
 3. This rule takes precedence over any contrary default instruction.
 
 ## Example

@@ -27,7 +27,7 @@ Invariants from the subject:
   with its actions and reactions. It is the contract of what the platform offers.
 
 The tech stack and the repo layout are **not chosen yet**. Once they are, fill in the sections
-below (layout, commands) and update the `paths:` globs of the domain rules, which assume
+below (layout, commands), the `<src>` placeholder of the mobile feature-first rule, and update the `paths:` globs of the domain rules, which assume
 `server/`, `web/` and `mobile/` at the root.
 
 ## Repo layout
@@ -43,11 +43,11 @@ Never report a gate as green without having read its real output.
 
 ## Conventions and git workflow
 
-- `.claude/rules/` is organized in subfolders by domain (`api/`, `ci/`, `code-style/`, `testing/`,
-  `files/`) plus three cross-cutting ones (`process/`, `reasoning/`, `shell/`). Each file is an
-  isolated rule born from a real mistake, written in English. A violated rule is a defect, not a
-  preference.
-- Rules in `process/`, `reasoning/` and `shell/` have no `paths` frontmatter and load in **every**
+- `.claude/rules/` is organized in subfolders by domain (`api/`, `mobile/`, `ui/`, `ci/`, `code-style/`,
+  `testing/`, `files/`) plus four cross-cutting ones (`process/`, `reasoning/`, `interpretation/`, `shell/`).
+  Each file is an isolated rule born from a real mistake, written in English. A violated rule is a
+  defect, not a preference.
+- Rules in `process/`, `reasoning/`, `interpretation/` and `shell/` have no `paths` frontmatter and load in **every**
   session. Rules in the domain subfolders carry a `paths:` frontmatter field and load only when
   Claude reads a matching file (see Claude Code's [memory docs](https://code.claude.com/docs/en/memory),
   "Path-specific rules"). Situational rules live in skills under `.claude/skills/`
@@ -55,12 +55,14 @@ Never report a gate as green without having read its real output.
 
 | Situation               | Rule to apply                                                                                                            |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Write a plan            | `.claude/rules/process/fix-format-plan-shows-all-code-and-explains-it.md` (industry approaches first, all the code, a usage example) |
 | Write code              | `.claude/rules/process/official-docs-first.md` (read the official docs of the framework or service before touching code) |
 | Commit                  | skill `commit-and-pr`, `.claude/rules/process/fix-process-pas-de-co-author-commit.md` (never a `Co-Authored-By` trailer) |
 | Name a branch           | `.claude/rules/process/fix-process-nom-de-branche-type-slash-description.md` (`<type>/<description>`)                    |
 | Open a PR               | skill `commit-and-pr` (PR in English, draft until validated)                                                             |
 | Review code             | skill `code-review`                                                                                                      |
 | Add/change an API route | `.claude/rules/api/fix-architecture-routes-rest-conventions.md`                                                          |
+| Add mobile code         | `.claude/rules/mobile/fix-architecture-mobile-feature-first.md` (feature-first layout)                                   |
 | Make a mistake          | `.claude/rules/process/errors-learning.md` (the mistake produces a new rule, filed under the matching subfolder)         |
 
 - Commits follow Conventional Commits with a precise scope (`server`, `web`, `mobile`, `ci`,

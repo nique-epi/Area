@@ -38,7 +38,7 @@ rule pointed to it. No step of the workflow said to remove a worktree once its P
 5. **Before adding a worktree, run `git worktree list`** and clean up the ones whose
    PR is already merged.
 6. In a worktree, target it with `git -C <worktree>` rather than `cd`
-   (cf. `fix-execution-git-verifier-la-branche-avant-ecriture-d-historique.md`).
+   (cf. the `git-safety` skill).
 
 ## Example
 
