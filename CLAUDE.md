@@ -1,0 +1,108 @@
+# AREA — CLAUDE.md
+
+Project context for Claude Code.
+
+## The project
+
+AREA (Epitech tek3) is an automation platform in the spirit of IFTTT / Zapier: a user connects
+**services** (GitHub, Google, Discord…) and builds **AREAs**, each one linking an **Action** of a
+service (the trigger) to a **REAction** of another service. The application server watches the
+actions through **hooks** and runs the linked reactions.
+
+Three parts, each one a deliverable, in a TypeScript monorepo (Bun workspace + Turborepo):
+
+| Part               | Folder        | Stack                                                | Role                                                                    |
+| ------------------ | ------------- | ---------------------------------------------------- | ----------------------------------------------------------------------- |
+| Application server | `apps/api`    | NestJS (ESM) run by Bun, Vitest, ESLint + Prettier   | All the business logic, REST API, the only part that calls the services |
+| Web client         | `apps/web`    | Next.js static export served by nginx, Vitest, Biome | UI in a browser, talks to the API only                                  |
+| Mobile client      | `apps/mobile` | Expo (React Native) with Expo Router, Jest, Biome    | Android app, talks to the API only                                      |
+| Shared code        | `packages/*`  | (empty for now)                                      | Code shared between the apps                                            |
+
+Exact versions are in each app's `package.json`; the README lists them. Each app has an
+`AGENTS.md` (imported by its `CLAUDE.md`) with its own traps: read it before touching the app.
+
+Invariants from the subject:
+
+- **The clients hold no business logic.** They display and forward; every rule lives in the API.
+  `bun run lint` enforces part of it on the web: no route handler (`src/app/**/route.ts`), no
+  `"use server"`.
+- **`compose.yml` at the root** builds and runs the three parts: `server` on port `8080`,
+  `client_web` on port `8081`, and `client_mobile` builds the APK into a volume shared with the
+  web client, which serves it at `/client.apk`.
+- **`GET /about.json`** on the API describes the client host, the current time and every service
+  with its actions and reactions. It is the contract of what the platform offers.
+
+## Repo layout
+
+```
+area/
+├── apps/
+│   ├── api/       # NestJS: src/<module>/ (today health/), test/*.e2e-spec.ts, bruno/ (to come), docker/
+│   ├── web/       # Next.js App Router: src/app/, scripts/check-client-only.ts, docker/ (nginx)
+│   └── mobile/    # Expo: src/app/ (routes only), src/features/, src/core/, src/__tests__/, docker/
+├── packages/      # shared code (empty)
+├── .claude/       # rules/ and skills/ for agents (see below)
+├── .github/       # workflows (api-ci, web-ci, mobile-ci, repo-ci) and PR template
+├── .husky/        # commit-msg (commitlint), pre-commit (lint-staged)
+├── biome.json     # format + lint of everything except apps/api (Markdown included)
+├── commitlint.config.ts
+├── compose.yml
+└── turbo.json
+```
+
+## Commands
+
+Install once at the root: `bun install` (one `bun.lock`; it also installs the husky hooks).
+
+| Goal              | Command                                                                                   |
+| ----------------- | ----------------------------------------------------------------------------------------- |
+| Run in dev        | `bun run dev` (all apps), `bunx turbo run dev --filter=@area/api` (one app)               |
+| Lint              | `bun run lint` (ESLint + Prettier on the API, Biome on web and mobile, client-only check) |
+| Typecheck         | `bun run typecheck`                                                                       |
+| Unit tests        | `bun run test`                                                                            |
+| API e2e tests     | `bun run test:e2e`                                                                        |
+| Build             | `bun run build` (API bundle, web static export, Android Metro bundle)                     |
+| Everything, as CI | `bun run check`, plus `bunx biome ci .` (what `repo-ci.yml` runs on every PR)             |
+| One app only      | any task as `bunx turbo run <task> --filter=@area/api` (or `@area/web`, `@area/mobile`)   |
+| Docker            | `docker compose up --build`                                                               |
+| Mobile dependency | `bunx expo install <package>` from `apps/mobile`, never `bun add`                         |
+
+CI: one workflow per app (`api-ci.yml`, `web-ci.yml`, `mobile-ci.yml`: lint, typecheck, tests,
+build, Docker image; the mobile one uploads the APK), triggered only when that app, `packages/`
+or the root config changes; `repo-ci.yml` runs commitlint on the PR's commits, `biome ci .` and
+`bun audit` on every PR.
+
+Never report a gate as green without having read its real output.
+
+## Conventions and git workflow
+
+- `.claude/rules/` is organized in subfolders by domain (`api/`, `mobile/`, `ui/`, `ci/`, `code-style/`,
+  `testing/`, `files/`) plus four cross-cutting ones (`process/`, `reasoning/`, `interpretation/`, `shell/`).
+  Each file is an isolated rule born from a real mistake, written in English. A violated rule is a
+  defect, not a preference.
+- Rules in `process/`, `reasoning/`, `interpretation/` and `shell/` have no `paths` frontmatter and load in **every**
+  session. Rules in the domain subfolders carry a `paths:` frontmatter field and load only when
+  Claude reads a matching file (see Claude Code's [memory docs](https://code.claude.com/docs/en/memory),
+  "Path-specific rules"). Situational rules live in skills under `.claude/skills/`
+  (`code-review`, `git-safety`, `commit-and-pr`) and load when their description matches the task.
+
+| Situation               | Rule to apply                                                                                                                                                                                |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Write a plan            | `.claude/rules/process/fix-format-plan-shows-all-code-and-explains-it.md` (industry approaches first, all the code, a usage example)                                                         |
+| Write code              | `.claude/rules/process/official-docs-first.md` (read the official docs of the framework or service before touching code)                                                                     |
+| Commit                  | skill `commit-and-pr`, `.claude/rules/process/fix-process-pas-de-co-author-commit.md` (never a `Co-Authored-By` trailer)                                                                     |
+| Name a branch           | `.claude/rules/process/fix-process-nom-de-branche-type-slash-description.md` (`<type>/<id>-<description>`)                                                                                   |
+| Open a PR               | skill `commit-and-pr` (PR in English, draft until validated)                                                                                                                                 |
+| Review code             | skill `code-review`                                                                                                                                                                          |
+| Add/change an API route | `.claude/rules/api/fix-architecture-routes-rest-conventions.md`, `.claude/rules/api/swagger-api-docs.md` (Swagger decorators), `.claude/rules/api/bruno-api-tests.md` (one `.bru` per route) |
+| Add mobile code         | `.claude/rules/mobile/fix-architecture-mobile-feature-first.md` (feature-first layout, `src/app/` = routes only)                                                                             |
+| Make a mistake          | `.claude/rules/process/errors-learning.md` (the mistake produces a new rule, filed under the matching subfolder)                                                                             |
+
+- Commits follow Conventional Commits with a **mandatory** scope (`api`, `web`, `mobile`,
+  `workspace`, `docker`, `workflows`, `tooling`…, see the `commit-and-pr` skill); commitlint
+  checks them in the `commit-msg` hook and in `repo-ci.yml`. No `Co-Authored-By` trailer and no
+  mention of an AI tool in commits or pull requests.
+- Pull requests use `.github/PULL_REQUEST_TEMPLATE.md` (Summary, Changes, Type of Change, Testing,
+  Checklist) and need one review.
+- Code comments in English, minimal, no ticket references.
+- Conversation in French; code, commits and pull requests in English.
