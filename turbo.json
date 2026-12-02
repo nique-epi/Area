@@ -10,15 +10,22 @@
       "dependsOn": ["^build"],
       "outputs": ["dist/**", "out/**", ".next/**", "!.next/cache/**"]
     },
-    "lint": {},
+    "db:generate": {
+      "inputs": ["prisma/schema.prisma", "prisma7.config.ts"],
+      "outputs": ["generated/**"]
+    },
+    "lint": {
+      "dependsOn": ["db:generate"]
+    },
     "typecheck": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build", "db:generate"]
     },
     "test": {
       "dependsOn": ["^build"]
     },
     "test:e2e": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build", "db:generate"],
+      "env": ["DATABASE_URL"]
     }
   }
 }
