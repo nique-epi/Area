@@ -98,7 +98,6 @@ Table workflow {
 
   indexes {
     userId
-    enabled
   }
 }
 

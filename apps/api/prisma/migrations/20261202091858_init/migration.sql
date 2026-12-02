@@ -135,9 +135,6 @@ CREATE UNIQUE INDEX "service_connection_userId_serviceId_key" ON "service_connec
 CREATE INDEX "workflow_userId_idx" ON "workflow"("userId");
 
 -- CreateIndex
-CREATE INDEX "workflow_enabled_idx" ON "workflow"("enabled");
-
--- CreateIndex
 CREATE INDEX "workflow_run_workflowId_startedAt_idx" ON "workflow_run"("workflowId", "startedAt");
 
 -- CreateIndex
