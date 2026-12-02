@@ -57,20 +57,15 @@ describe('database schema (e2e)', () => {
     const first = await createWorkflow();
     const second = await createWorkflow();
 
-    await prisma.processedEvent.create({
-      data: { workflowId: first.id, externalEventId: 'event-1' },
-    });
-    await prisma.processedEvent.create({
-      data: { workflowId: second.id, externalEventId: 'event-1' },
-    });
-    await prisma.processedEvent.create({
-      data: { workflowId: first.id, externalEventId: 'event-2' },
-    });
-
-    const stored = await prisma.processedEvent.count({
-      where: { workflowId: { in: [first.id, second.id] } },
-    });
-    expect(stored).toBe(3);
+    await expect(
+      prisma.processedEvent.createMany({
+        data: [
+          { workflowId: first.id, externalEventId: 'event-1' },
+          { workflowId: second.id, externalEventId: 'event-1' },
+          { workflowId: first.id, externalEventId: 'event-2' },
+        ],
+      }),
+    ).resolves.toEqual({ count: 3 });
   });
 
   it('stores the workflow definition as jsonb', async () => {
