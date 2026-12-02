@@ -30,6 +30,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
+    # A throwaway database: every run applies the migrations to an empty
+    # PostgreSQL 17, then the e2e tests write to it.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: area
+          POSTGRES_PASSWORD: area
+          POSTGRES_DB: area
+        options: >-
+          --health-cmd "pg_isready -U area"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+        ports:
+          - 5432:5432
+
+    env:
+      DATABASE_URL: postgresql://area:area@localhost:5432/area
+
     steps:
       - uses: actions/checkout@v7
 
@@ -46,6 +66,9 @@ jobs:
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
+
+      - name: Apply migrations to an empty PostgreSQL 17
+        run: bun run --cwd apps/api db:deploy
 
       - name: Lint, typecheck, test and build
         run: bunx turbo run lint typecheck test test:e2e build --filter=@area/api
