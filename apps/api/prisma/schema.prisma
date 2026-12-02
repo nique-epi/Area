@@ -1,0 +1,154 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Better Auth core tables, as written by `auth generate` (better-auth 1.7.29, Prisma adapter).
+// The domain back-relations on User and Account are the only additions.
+
+model User {
+  id                 String              @id
+  name               String
+  email              String
+  emailVerified      Boolean             @default(false)
+  image              String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  sessions           Session[]
+  accounts           Account[]
+  serviceConnections ServiceConnection[]
+  workflows          Workflow[]
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String              @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+  serviceConnections    ServiceConnection[]
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// Domain tables.
+
+enum ServiceConnectionStatus {
+  CONNECTED
+  NEEDS_RECONNECT
+
+  @@map("service_connection_status")
+}
+
+/// A service the user has plugged into AREA. Its tokens stay on the linked Better Auth account.
+model ServiceConnection {
+  id        String                  @id @default(uuid(7)) @db.Uuid
+  userId    String
+  user      User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  serviceId String
+  accountId String?
+  account   Account?                @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  status    ServiceConnectionStatus @default(CONNECTED)
+  createdAt DateTime                @default(now())
+  updatedAt DateTime                @updatedAt
+
+  @@unique([userId, serviceId])
+  @@index([accountId])
+  @@map("service_connection")
+}
+
+model Workflow {
+  id              String           @id @default(uuid(7)) @db.Uuid
+  userId          String
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name            String
+  definition      Json             @db.JsonB
+  enabled         Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  runs            WorkflowRun[]
+  processedEvents ProcessedEvent[]
+
+  @@index([userId])
+  @@index([enabled])
+  @@map("workflow")
+}
+
+enum WorkflowRunStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+
+  @@map("workflow_run_status")
+}
+
+model WorkflowRun {
+  id         String            @id @default(uuid(7)) @db.Uuid
+  workflowId String            @db.Uuid
+  workflow   Workflow          @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  status     WorkflowRunStatus @default(PENDING)
+  startedAt  DateTime          @default(now())
+  endedAt    DateTime?
+  error      String?
+
+  @@index([workflowId, startedAt])
+  @@map("workflow_run")
+}
+
+/// An event a hook already handled. The unique pair makes a second insert of the same event fail.
+model ProcessedEvent {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  workflowId      String   @db.Uuid
+  workflow        Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  externalEventId String
+  receivedAt      DateTime @default(now())
+
+  @@unique([workflowId, externalEventId])
+  @@map("processed_event")
+}
