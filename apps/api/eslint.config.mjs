@@ -19,6 +19,26 @@ export default tseslint.config(
     },
   },
   {
+    // The generated Prisma client is reached through a module's models file,
+    // never imported directly by repos, services or controllers.
+    files: ['src/**/*.ts'],
+    ignores: ['src/**/models/*.model.ts', 'src/database/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/generated/prisma', '**/generated/prisma/**'],
+              message:
+                'Import Prisma types from the module models file (models/<entity>.model.ts).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.spec.ts', '**/*.e2e-spec.ts'],
     rules: {
       '@typescript-eslint/unbound-method': 'off',
