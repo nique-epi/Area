@@ -66,6 +66,16 @@ compiles, passes its tests and ships.
 9. **A deviation is written next to the route** (a comment saying why) **and in this rule**,
    never discovered by the next reader.
 
+## Recorded deviations
+
+- **`/api/auth/*` is Better Auth's, not ours.** Its routes are the library's own, in RPC style
+  (`POST /api/auth/sign-in/email`, `POST /api/auth/sign-out`, `GET /api/auth/get-session`…),
+  with verbs in the path and its own status codes. The team decided (2026-12-03) to keep them
+  as the library ships them rather than wrap them in a REST facade. Better Auth offers no way
+  to rename them (only `basePath` and `disabledPaths`). The comment sits next to the mounting
+  in `apps/api/src/app.setup.ts`. This exception covers only these routes: every controller
+  the team writes follows the rules above.
+
 ## Example
 
 - ❌ **Before (incorrect)**: `POST /api/deleteOutings` answering `200 { "ok": false }`, or
