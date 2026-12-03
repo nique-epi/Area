@@ -1,6 +1,6 @@
 ---
 name: architecture-module-conventions
-description: 'Use when creating or changing a module of apps/api (the NestJS server): "create a module", "scaffold a module", "add a controller / repo / service / cron / job / client", when a new `*.module.ts`, `*.controller.ts`, `*.repo.ts`, `*.service.ts`, `*.client.ts`, `*.cron.ts` or `*.processor.ts` is created, or when an organisation question comes up (where does this file go, should this service be split, does it need a helper, a controller, a separate module). Sets the contract: deterministic folder layout, `<entity>.<role>.ts` names, repositories as the only place that touches the ORM, services that depend only on what other modules export, one client per third-party service, no circular dependency.'
+description: 'Use when creating or changing a module of apps/api (the NestJS server): "create a module", "scaffold a module", "add a controller / repo / service / cron / job / client", when a new `*.module.ts`, `*.controller.ts`, `*.repo.ts`, `*.service.ts`, `*.client.ts`, `*.cron.ts` or `*.processor.ts` is created, when a table is added or changed in `apps/api/prisma/`, or when an organisation question comes up (where does this file go, should this service be split, does it need a helper, a controller, a separate module). Sets the contract: deterministic folder layout, `<entity>.<role>.ts` names, repositories as the only place that touches the ORM, services that depend only on what other modules export, one client per third-party service, no circular dependency.'
 ---
 
 # architecture-module-conventions
@@ -46,8 +46,8 @@ apps/api/src/<module>/                  or src/<domain>/<module>/ when a domain 
 │   └── <module>.controller.ts
 ├── validators/                         request and response DTOs (class-validator + @nestjs/swagger)
 │   └── <module>.dto.ts
-├── models/                             ORM tables/entities, as the ORM recommends
-│   └── <entity>.model.ts               (or the ORM's own suffix, e.g. .entity.ts)
+├── models/                             types of the module's tables (the tables are in prisma/, §9)
+│   └── <entity>.model.ts               generated Prisma types re-exported, plus domain types
 ├── repos/                              the ONLY place that touches the ORM
 │   └── <entity>.repo.ts                one per main table
 ├── services/
@@ -120,7 +120,7 @@ The folder carries the module's identity; the file name says the **responsibilit
 | `<module>.module.ts`              | Always, one per module                                                                   |
 | `<module>.controller.ts`          | HTTP. One controller per module; split into sub-modules otherwise                        |
 | `<module>.dto.ts`                 | Request and response DTOs together; `<feature>.dto.ts` only for distinct sub-features    |
-| `<entity>.model.ts`               | One per table/entity, with its enums and inferred types (ORM suffix if it imposes one)   |
+| `<entity>.model.ts`               | One per main table: its generated Prisma types and enums, plus domain types (§9)          |
 | `<entity>.repo.ts`                | One per main table; a table only reached through its parent has no repo of its own      |
 | `<module>.service.ts`             | The orchestrator, one per module                                                         |
 | `<thing>.service.ts` in `helpers/`| Narrow `@Injectable` helper                                                              |
@@ -184,8 +184,8 @@ It never decides anything.
 ## 8. Circular dependencies and imports
 
 1. **The model layer follows the ORM's own recommendation** for relations and file split (read its
-   official docs before scaffolding models: Drizzle splits tables and `relations()`, TypeORM uses
-   decorators with lazy `() => Other`, Prisma centralises the schema).
+   official docs before scaffolding models: for Prisma, the tables live in `apps/api/prisma/models/<module>/`
+   and the module's `models/` re-exports their types, §9).
 2. **Repos import only models.** A repo never imports a service, another repo, or a client.
 3. **Services never import another module's repo**: they depend on that module's exported service.
    Missing method → add it to that service. A service never touches the ORM directly.
@@ -200,11 +200,86 @@ It never decides anything.
    DTOs a caller passes). Each is re-exported by name; repos, clients, helpers and models used
    only inside the module stay out.
 
-## 9. Procedure
+## 9. Prisma: tables in `prisma/`, types in the module
+
+The ORM is Prisma 7 (`apps/api/prisma7.config.ts`). Its schema is not TypeScript, so the word
+"model" names two different files, one on each side:
+
+| Where                                            | Holds                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------- |
+| `apps/api/prisma/models/<module>/*.prisma`       | The **tables**: Prisma models, enums, relations, indexes            |
+| `apps/api/src/<module>/models/<entity>.model.ts` | Their **types** for the Nest module, plus the domain types Prisma cannot express |
+
+### The tables
+
+`apps/api/prisma/` is the schema folder: Prisma reads every `.prisma` file under it, recursively,
+and nothing outside it. A `.prisma` file under `src/` is never read.
+
+```
+apps/api/prisma/
+├── schema.prisma                   generator and datasource only
+├── migrations/                     SQL generated by Prisma, committed
+└── models/
+    ├── auth/auth.prisma            Better Auth tables, written by `auth generate`, never by hand
+    └── <module>/<entity>.prisma    one folder per Nest module, named like src/<module>/
+```
+
+- One `.prisma` file per main table, holding its enums and the tables only reached through it.
+- A relation may point to a model of another file: `prisma validate` 7.10.1 accepts it, and it
+  refuses the file when the opposite field is missing.
+- Better Auth tables change only through its configuration and `auth generate`. The back-relations
+  to AREA tables (`workflows Workflow[]` on `User`) are the only lines added by hand.
+
+### The client
+
+`prisma generate` writes the typed client to `apps/api/generated/prisma/`. It is not committed:
+Turbo runs `db:generate` before every API task. One `PrismaService`, in `src/database/`, builds it
+with the `@prisma/adapter-pg` driver adapter and is injected into the repos.
+
+### The model file of a module
+
+It re-exports the generated types and enums the module uses, and adds the domain types. It defines
+no table and contains no code that runs.
+
+```ts
+// src/workflows/models/workflow.model.ts
+export type { ProcessedEvent, Workflow, WorkflowRun } from '../../../generated/prisma/client.js';
+export { WorkflowRunStatus } from '../../../generated/prisma/client.js';
+
+// The shape of the jsonb column, which Prisma types as JsonValue only.
+export type WorkflowDefinition = {
+  trigger: { serviceId: string; actionId: string; params: Record<string, unknown> };
+  reactions: { serviceId: string; reactionId: string; params: Record<string, unknown> }[];
+};
+```
+
+### Who imports the generated client
+
+| File                            | Imports `generated/prisma`                                        |
+| ------------------------------- | ----------------------------------------------------------------- |
+| `models/<entity>.model.ts`      | Yes, to re-export it                                              |
+| `src/database/**`               | Yes, to build the client                                          |
+| Tests (`*.spec.ts`, `test/`)    | Yes                                                               |
+| Repos, services, controllers    | No: they import `../models/<entity>.model.js`                     |
+
+`apps/api/eslint.config.mjs` enforces the last row with `no-restricted-imports`. Only a repo calls
+`this.prisma.<model>` (§8, rules 2 and 3).
+
+### Changing the schema
+
+1. Edit the `.prisma` file of the module, then `bunx prisma format` from `apps/api`.
+2. `bun run --cwd apps/api db:migrate --name <change>` against the local PostgreSQL: Prisma writes
+   `prisma/migrations/<timestamp>_<change>/migration.sql` and applies it.
+3. Reread the SQL and commit it with the schema. A migration already on `main` is never edited:
+   the next change is a new migration.
+4. Update `docs/database/schema.dbml` in the same pull request.
+5. CI applies every migration to an empty PostgreSQL 17 with `db:deploy`, then runs the e2e tests.
+
+## 10. Procedure
 
 1. **Boundary**: existing module or new one? One sentence of justification.
-2. **Needs**: HTTP → controller, DTOs, Swagger, Bruno. New table → model, repo, migration generated
-   by the ORM's tool (never hand-written SQL when the tool generates it), fixture. Third-party
+2. **Needs**: HTTP → controller, DTOs, Swagger, Bruno. New table → `.prisma` file, model file, repo,
+   migration generated by `db:migrate` (never hand-written SQL), DBML update, fixture (§9). Third-party
    service → client. Scheduling → cron. Queue → jobs. Observability → monitor.
 3. **Scaffold in this order**: module, models, migration, DTOs, repos, helpers, service, clients,
    controller, crons or jobs, fixtures and specs (skills `write-unit-tests`,
@@ -223,6 +298,8 @@ proof it predates the change.
 
 - [ ] One file per responsibility, named `<entity>.<role>.ts`, no redundant prefix, no `utils`
 - [ ] Repos import only models; services never import another module's repo nor the ORM
+- [ ] Tables in `prisma/models/<module>/`; the generated client imported only by model files,
+      `src/database/` and tests; migration SQL reread and committed with `docs/database/schema.dbml`
 - [ ] Third-party calls only in a `*.client.ts`
 - [ ] No `forwardRef`, or its reason in the commit body and a follow-up issue
 - [ ] Routes: REST conventions, Swagger decorators, Bruno file
@@ -230,7 +307,7 @@ proof it predates the change.
 - [ ] `jobs/index.ts` (if any) does not export a processor
 - [ ] Lint, typecheck, test and build of `@area/api` green, with their output read
 
-## 10. Antipatterns
+## 11. Antipatterns
 
 - **Hybrid service** that returns HTTP DTOs: the controller maps, the service returns domain data.
 - **Orchestrating repo** that injects another repo or a service.
@@ -241,8 +318,11 @@ proof it predates the change.
   `areas.service.ts`): that is a client.
 - **Barrel that re-exports everything** (`export * from './repos'`): only the public surface.
 - **Processor imported by a producer**: import the queue module and types only.
+- **Repo or service importing `generated/prisma`**: import the module's `models/<entity>.model.js`.
+- **A table written in a `.ts` file or a `.prisma` file under `src/`**: Prisma reads only
+  `apps/api/prisma/`.
 
-## 11. Report
+## 12. Report
 
 When asked to create a module or add X: state the boundary, list the files to create with their
 exact paths in the order of step 3, recall the migration and Swagger/Bruno obligations when they
