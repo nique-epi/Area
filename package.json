@@ -24,5 +24,8 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.6.3",
     "turbo": "^2.11.13"
+  },
+  "overrides": {
+    "effect": "3.22.6"
   }
 }
