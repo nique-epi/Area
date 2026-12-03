@@ -4,7 +4,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { setupApp } from '../src/app.setup.js';
-import { PrismaService } from '../src/prisma/prisma.service.js';
+import { PrismaService } from '../src/database/index.js';
 
 const SESSION_COOKIE_NAME = 'better-auth.session_token';
 const PASSWORD = 'correct-horse-battery-staple';

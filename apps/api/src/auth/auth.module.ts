@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service.js';
-import { AUTH, createAuth } from './auth.js';
+import { PrismaService } from '../database/index.js';
+import { AUTH } from './constants/auth.constants.js';
+import { createAuth } from './services/helpers/auth.helper.js';
 
 @Global()
 @Module({

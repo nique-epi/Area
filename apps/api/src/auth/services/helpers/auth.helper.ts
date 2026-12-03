@@ -1,15 +1,9 @@
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
-import type { PrismaClient } from '../../generated/prisma/client.js';
+import type { PrismaService } from '../../../database/index.js';
+import { AUTH_BASE_PATH } from '../../constants/auth.constants.js';
 
-export const AUTH = Symbol('AUTH');
-
-export const AUTH_BASE_PATH = '/api/auth';
-
-// Express 5 wildcard syntax: every path under the base path.
-export const AUTH_ROUTES = `${AUTH_BASE_PATH}/{*splat}`;
-
-export function createAuth(prisma: PrismaClient) {
+export function createAuth(prisma: PrismaService) {
   return betterAuth({
     database: prismaAdapter(prisma, { provider: 'postgresql' }),
     secret: process.env.BETTER_AUTH_SECRET,

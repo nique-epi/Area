@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
-import { AuthModule } from './auth/auth.module.js';
+import { AuthModule } from './auth/index.js';
 import { HealthController } from './health/health.controller.js';
-import { PrismaModule } from './prisma/prisma.module.js';
+import { DatabaseModule } from './database/index.js';
 
 @Module({
-  imports: [PrismaModule, AuthModule],
+  imports: [DatabaseModule, AuthModule],
   controllers: [HealthController],
 })
 export class AppModule {}

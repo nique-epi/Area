@@ -1,6 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { toNodeHandler } from 'better-auth/node';
-import { AUTH, AUTH_ROUTES, type Auth } from './auth/auth.js';
+import { AUTH, AUTH_ROUTES, type Auth } from './auth/index.js';
 
 // Better Auth reads the raw request stream, so it is mounted before the body
 // parsers. The app must be created with `bodyParser: false`.
