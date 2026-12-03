@@ -1,6 +1,6 @@
 Project area {
   database_type: 'PostgreSQL'
-  Note: 'AREA application server database. Source of truth: apps/api/prisma/schema.prisma.'
+  Note: 'AREA application server database. Source of truth: the .prisma files of apps/api/prisma/.'
 }
 
 // Better Auth core tables.

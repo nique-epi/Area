@@ -3,7 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "db:generate": {
-      "inputs": ["prisma/schema.prisma", "prisma7.config.ts"],
+      "inputs": ["prisma/**/*.prisma", "prisma7.config.ts"],
       "outputs": ["generated/**"]
     },
     "dev": {
