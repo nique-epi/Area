@@ -7,8 +7,8 @@ import { Queue } from 'bullmq';
 import { PrismaClient } from '../generated/prisma/client.js';
 import { DatabaseModule } from '../src/database/index.js';
 import { QueueModule } from '../src/queue/index.js';
-import { RunsModule, RunsService } from '../src/runs/index.js';
-import { RUNS_QUEUE } from '../src/runs/jobs/index.js';
+import { RunsModule, RunsService } from '../src/workflows/runs/index.js';
+import { RUNS_QUEUE } from '../src/workflows/runs/jobs/index.js';
 import { WorkerModule } from '../src/worker.module.js';
 
 const RUNS_DONE_TIMEOUT_MS = 10_000;

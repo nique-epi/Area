@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../../database/index.js';
+import { PrismaService } from '../../../database/index.js';
 import {
   type WorkflowRun,
   WorkflowRunStatus,
