@@ -3,6 +3,9 @@ services:
     build:
       context: .
       dockerfile: apps/api/docker/Dockerfile
+    environment:
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:8080}
     ports:
       - "8080:8080"
 
