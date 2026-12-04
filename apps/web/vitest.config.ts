@@ -7,5 +7,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
+    // next-intl imports `next/navigation` without an extension, which only resolves once inlined.
+    server: { deps: { inline: ['next-intl'] } },
   },
 });
