@@ -1,9 +1,6 @@
 import { rm } from 'node:fs/promises';
 import packageJson from '../package.json' with { type: 'json' };
 
-// Bundles the API (src/main.ts) and the worker (src/worker.ts) into dist/ for
-// the Bun runtime. Dependencies stay
-// external: the image installs them next to the bundle.
 await rm('./dist', { recursive: true, force: true });
 
 const result = await Bun.build({
