@@ -21,6 +21,7 @@ Why: the user validates the plan on the code they will read, not on a descriptio
 ### The code of a plan went through the tools, and a prediction is called a prediction
 
 1. **Code shown in a plan is formatted by the project's formatter, not wrapped by hand**: write it to a scratch file, run the formatter on it as if it were at its future path (from the repository root, so the project's config applies), and paste the result. A line wrapped by counting columns is not a formatted line.
+   Feed the code on standard input, naming its future path, so the config of the folder it will live in applies: from the repository root, `bunx biome format --stdin-file-path=apps/web/src/<file>.ts < <scratch file>` for web and mobile; from `apps/api`, `bunx prettier --stdin-filepath src/<file>.ts < <scratch file>` for the API. Given as an argument, a file outside the repository is formatted with the defaults of its own folder, not the project's.
 2. **Say which formatter version produced it**, and whether it is the version the CI runs.
 3. **"These tests will fail without the fix" is a prediction until it is run.** Write it as one in the plan, then report the measured list, including the tests that did not behave as predicted and why.
 
