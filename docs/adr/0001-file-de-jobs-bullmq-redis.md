@@ -21,18 +21,20 @@ Le serveur est une application NestJS 12 exécutée par Bun 1.4.5, avec PostgreS
 
 ## Options étudiées
 
-Trois combinaisons ont été intégrées dans la même application NestJS sous Bun (POC jobs, ARE-31).
+Quatre intégrations ont été écrites dans la même application NestJS sous Bun (POC jobs, ARE-31) :
+pg-boss avec Prisma, pg-boss avec Drizzle, BullMQ sur Redis et BullMQ sur PostgreSQL. Le tableau
+retient les trois voies de stockage.
 Chacune a passé les 8 mêmes vérifications : démarrage, exécution, doublon, dix envois simultanés,
 retries, envoi interrompu, poll planifié, arrêt propre.
 
-| Critère                                               | BullMQ + Redis                     | BullMQ + PostgreSQL | pg-boss + PostgreSQL                           |
-| ----------------------------------------------------- | ---------------------------------- | ------------------- | ---------------------------------------------- |
-| Délai entre l'envoi et la fin du run                  | 22 ms                              | non mesuré          | environ 505 ms (intervalle de polling minimal) |
-| Module NestJS officiel                                | oui (`@nestjs/bullmq`)             | oui                 | non (intégration écrite à la main)             |
-| Code d'intégration écrit                              | 74 lignes                          | non mesuré          | 112 lignes                                     |
-| Reprise après la mort d'un worker                     | 6,4 s                              | non testé           | 6,7 s                                          |
-| Envoi du job et écriture en base dans une transaction | non : ordre d'écriture à respecter | non                 | oui                                            |
-| Services à exploiter                                  | PostgreSQL et Redis                | PostgreSQL seul     | PostgreSQL seul                                |
+| Critère                                               | BullMQ + Redis                     | BullMQ + PostgreSQL                    | pg-boss + PostgreSQL                           |
+| ----------------------------------------------------- | ---------------------------------- | -------------------------------------- | ---------------------------------------------- |
+| Délai entre l'envoi et la fin du run                  | 22 ms                              | environ 70 ms                          | environ 505 ms (intervalle de polling minimal) |
+| Module NestJS officiel                                | oui (`@nestjs/bullmq`)             | oui                                    | non (intégration écrite à la main)             |
+| Code d'intégration écrit                              | 74 lignes                          | 17 lignes de plus que BullMQ sur Redis | 112 lignes                                     |
+| Reprise après la mort d'un worker                     | 6,4 s                              | non testé                              | 6,7 s                                          |
+| Envoi du job et écriture en base dans une transaction | non : ordre d'écriture à respecter | non                                    | oui                                            |
+| Services à exploiter                                  | PostgreSQL et Redis                | PostgreSQL seul                        | PostgreSQL seul                                |
 
 Kafka et RabbitMQ ont été écartés : ce sont des transporteurs de messages. Ni l'un ni l'autre
 n'offre nativement les tâches répétées, la déduplication et les retries différés dont le moteur a
@@ -51,7 +53,8 @@ utilisent BullMQ sur Redis.
 
 **Le worker est un process séparé de l'API, issu du même code.**
 
-- `src/main.ts` démarre l'API HTTP, qui ne fait que mettre des jobs en file.
+- `src/main.ts` démarre l'API HTTP. Elle ne traitera jamais de job : elle se contentera d'en mettre
+  en file. Aucune route ne le fait encore ; la première branchera `RunsModule` dans `AppModule`.
 - `src/worker.ts` démarre `WorkerModule` par `NestFactory.createApplicationContext`, sans serveur
   HTTP. C'est le seul module qui déclare les processors (`*.processor.ts`).
 - Un travail long ou bloqué ne ralentit donc jamais les réponses de l'API, et le nombre de workers
