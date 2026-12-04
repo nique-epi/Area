@@ -69,7 +69,7 @@ utilisent BullMQ sur Redis.
 
 - **Redis devient un service à exploiter.** Il faut le déployer, le protéger par mot de passe et
   activer sa persistance sur disque. Sans persistance, un redémarrage de Redis perd les jobs en
-  file. Le conteneur Redis et celui du worker relèvent de T03.
+  file. Le Compose démarre Redis depuis la PR #11 ; le conteneur du worker relève de T03.
 - **La déduplication repose sur un ordre d'écriture**, faute de transaction commune entre Redis et
   PostgreSQL : vérifier que l'événement est inconnu, ajouter le job sous un identifiant
   déterministe, puis inscrire l'événement dans `ProcessedEvent`. Un arrêt entre l'ajout et
@@ -87,7 +87,7 @@ utilisent BullMQ sur Redis.
 ## Lancer en local
 
 ```bash
-docker run --rm -d --name area-redis -p 6379:6379 redis:8-alpine
+docker compose up -d redis
 bun run --cwd apps/api dev          # API
 bun run --cwd apps/api dev:worker   # worker
 ```
