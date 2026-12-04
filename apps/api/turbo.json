@@ -23,7 +23,7 @@
     },
     "test:e2e": {
       "dependsOn": ["$TURBO_EXTENDS$", "db:generate"],
-      "env": ["DATABASE_URL", "BETTER_AUTH_SECRET", "BETTER_AUTH_URL"]
+      "env": ["DATABASE_URL", "BETTER_AUTH_SECRET", "BETTER_AUTH_URL", "REDIS_URL"]
     }
   }
 }
