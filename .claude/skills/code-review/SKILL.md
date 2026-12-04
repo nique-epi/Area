@@ -26,10 +26,23 @@ A review that doesn't follow this rule isn't a review: it's a reading.
 
 ## 1. Launch procedure
 
-1. **Delegate to a `Sonnet 5` sub-agent** (`model: sonnet`), never do the review
-   yourself in the main context. Reason: the review must be done by a
-   reader who did NOT write the code and does not have the bias of intent.
+1. **Delegate to the `code-reviewer` subagent** (`.claude/agents/code-reviewer.md`: Sonnet,
+   read-only, this skill preloaded), never do the review yourself in the main context.
+   Reason: the review must be done by a reader who did NOT write the code and does not have
+   the bias of intent.
+   - **When**: as soon as a feature is finished (commits done, gates green), before announcing
+     it ready, pushing the branch or opening its PR. The project hooks enforce it
+     (`.claude/settings.json`, `.claude/hooks/review-gate.ts`): the end of a turn that leaves
+     committed, unreviewed work on a feature branch asks once (per HEAD) for the review, and
+     `git push` / `gh pr create` of a feature branch are refused while its HEAD has no recorded
+     review or a `NO-GO`. A new commit after the review needs a new review, and a commit and a
+     publish chained in one command are refused. Pushes of `main`, of tags and deletions are
+     not gated.
+   - **Deep review**: for a large or cross-app branch, the user can run the
+     `/feature-review` workflow (`.claude/workflows/feature-review.js`): one reviewer per
+     touched app, two skeptics per finding, then a `code-reviewer` report that records the verdict.
 2. **The agent's brief must contain**, explicitly:
+   - the **repository path** (the worktree when there is one) and the **branch**;
    - the **exact diff** to review (`git diff <base>...HEAD` command or the list of files);
    - the **functional context** (what the PR is supposed to do, and why);
    - the **path to this rule** + the `.claude/rules/` relevant to the diff;
@@ -220,7 +233,12 @@ These rules take precedence over exhaustiveness. A noisy report doesn't get read
 ## Not verified
 
 <what could not be verified, and why>
+
+Reviewed-Head: <full SHA of the reviewed HEAD>
 ```
+
+The `Reviewed-Head` line and the `## Verdict` line are read by the project hooks to record the
+review: keep them exactly in this form.
 
 **Verdict**: `NO-GO` only if there is at least one `Critical`.
 `GO-with-changes` if `Warning`s must be addressed before merge.
@@ -232,7 +250,7 @@ These rules take precedence over exhaustiveness. A noisy report doesn't get read
 - ❌ **Before (incorrect)**: "I reread the PR, looks clean to me, a few style
   remarks" — no severity, no location, no scenario, review done in the
   main context by the person who wrote the code.
-- ✅ **After (correct)**: Sonnet 5 agent briefed with the diff + this rule + the real gates →
+- ✅ **After (correct)**: `code-reviewer` subagent briefed with the diff + this rule + the real gates →
   structured report, `Warning` on `session.repo.ts:41` ("the session list is
   projected via `getRawMany()`, which `ClassSerializerInterceptor` doesn't filter → the
   `@Exclude()` set on the token is inoperative and the token goes to the client"), explicit
