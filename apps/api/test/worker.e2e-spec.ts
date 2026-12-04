@@ -102,4 +102,16 @@ describe('worker (e2e)', () => {
       { timeout: RUNS_DONE_TIMEOUT_MS, interval: 100 },
     );
   });
+
+  it('keeps a single run when the same job is executed again after a worker died', async () => {
+    const job = { runId: randomUUID(), workflowId };
+    await runs.execute(job);
+
+    await runs.execute(job);
+
+    const stored = await runsOf([job.runId]);
+    expect(stored).toHaveLength(1);
+    expect(stored[0]).toMatchObject({ workflowId, status: 'SUCCEEDED' });
+    expect(stored[0].endedAt).toBeInstanceOf(Date);
+  });
 });
