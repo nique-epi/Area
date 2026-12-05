@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import * as rootParams from 'next/root-params';
 import { hasLocale } from 'next-intl';
 import { getRequestConfig } from 'next-intl/server';
-import { routing } from './routing';
+import { routing } from '@/i18n/routing';
 
 export default getRequestConfig(async () => {
   const locale = await rootParams.locale();
@@ -12,6 +12,6 @@ export default getRequestConfig(async () => {
 
   return {
     locale,
-    messages: (await import(`../../messages/${locale}.json`)).default,
+    messages: (await import(`@/messages/${locale}.json`)).default,
   };
 });

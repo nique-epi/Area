@@ -1,9 +1,9 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import en from '../../../messages/en.json';
-import fr from '../../../messages/fr.json';
-import HomePage from './page';
+import HomePage from '@/app/[locale]/page';
+import en from '@/messages/en.json';
+import fr from '@/messages/fr.json';
 
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),

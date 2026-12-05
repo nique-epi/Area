@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { LOCALE_NAMES, routing } from '@/i18n/routing';
-import './globals.css';
+import '@/app/globals.css';
 
 export const metadata: Metadata = {
   title: 'Page not found · AREA',

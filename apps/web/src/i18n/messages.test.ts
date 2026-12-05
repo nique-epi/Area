@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import en from '../../messages/en.json';
-import fr from '../../messages/fr.json';
+import en from '@/messages/en.json';
+import fr from '@/messages/fr.json';
 
 function keysOf(messages: object, prefix = ''): string[] {
   return Object.entries(messages).flatMap(([key, value]) =>
