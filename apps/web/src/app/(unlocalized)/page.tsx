@@ -2,8 +2,6 @@ import { LOCALE_NAMES, routing } from '@/i18n/routing';
 
 const DEFAULT_LOCALE_PATH = `/${routing.defaultLocale}`;
 
-// A static export has no server to redirect `/`: the browser follows the meta refresh,
-// and the links stay for agents that ignore it.
 export default function RootPage() {
   return (
     <>

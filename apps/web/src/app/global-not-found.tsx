@@ -6,7 +6,6 @@ export const metadata: Metadata = {
   title: 'Page not found · AREA',
 };
 
-// An unmatched URL carries no known locale, so the page offers every language.
 export default function GlobalNotFound() {
   return (
     <html lang={routing.defaultLocale}>

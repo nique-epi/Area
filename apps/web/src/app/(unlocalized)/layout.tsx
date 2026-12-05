@@ -6,7 +6,6 @@ export const metadata: Metadata = {
   title: 'AREA',
 };
 
-// Root layout of the pages outside `[locale]`, which only send the reader to a localized page.
 export default function UnlocalizedLayout({
   children,
 }: {
