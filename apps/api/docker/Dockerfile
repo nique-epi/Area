@@ -17,8 +17,7 @@ RUN bun install --frozen-lockfile --filter @area/api
 COPY . .
 RUN bun run --cwd apps/api db:generate && bun run --cwd apps/api build
 
-# Applies the pending migrations with the Prisma CLI of the build stage, then
-# exits. Compose runs it before the server.
+# Applies the pending migrations with the Prisma CLI of the build stage, then exits.
 FROM build AS migrate
 WORKDIR /repo/apps/api
 USER bun

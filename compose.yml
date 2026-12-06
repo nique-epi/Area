@@ -1,9 +1,8 @@
-# One URL for the migrations and the server: both reach the postgres service.
 # The password goes in as typed: a character a URL reserves (@ : / #) breaks it.
 x-database-url: &database-url postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
 
 services:
-  # Applies the pending migrations and exits; the server starts once it succeeded.
+  # Applies the pending migrations and exits.
   migrate:
     build:
       context: .
@@ -14,7 +13,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    restart: "no"
 
   server:
     build:
