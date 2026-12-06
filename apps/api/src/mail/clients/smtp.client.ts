@@ -12,6 +12,19 @@ export type MailMessage = {
   html: string;
 };
 
+export class SmtpConfigError extends Error {
+  override name = 'SmtpConfigError';
+}
+
+function readPort(value: string | undefined): number {
+  if (!value) return DEFAULT_SMTP_PORT;
+  const port = Number(value);
+  if (!Number.isInteger(port) || port <= 0) {
+    throw new SmtpConfigError(`SMTP_PORT is not a port number: "${value}"`);
+  }
+  return port;
+}
+
 @Injectable()
 export class SmtpClient implements OnModuleDestroy {
   private readonly transporter: Transporter;
@@ -21,14 +34,19 @@ export class SmtpClient implements OnModuleDestroy {
     const host = process.env.SMTP_HOST;
     const from = process.env.MAIL_FROM;
     if (!host || !from) {
-      throw new Error('SMTP_HOST and MAIL_FROM must be set to send emails');
+      throw new SmtpConfigError(
+        'SMTP_HOST and MAIL_FROM must be set to send emails',
+      );
     }
-    const port = Number(process.env.SMTP_PORT ?? DEFAULT_SMTP_PORT);
+    const port = readPort(process.env.SMTP_PORT);
     const user = process.env.SMTP_USER;
+    const secure = port === IMPLICIT_TLS_SMTP_PORT;
     this.transporter = createTransport({
       host,
       port,
-      secure: port === IMPLICIT_TLS_SMTP_PORT,
+      secure,
+      // Credentials never leave before the STARTTLS upgrade.
+      requireTLS: Boolean(user) && !secure,
       auth: user ? { user, pass: process.env.SMTP_PASSWORD } : undefined,
     });
     this.from = from;
