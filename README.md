@@ -56,6 +56,7 @@ Le web est un client de l'API et rien d'autre : `bun run lint` échoue s'il cont
 ## Docker
 
 ```bash
+cp .env.example .env
 docker compose up --build
 ```
 
@@ -64,6 +65,9 @@ docker compose up --build
 | `server`        | API                                                                     | 8080 |
 | `client_web`    | Web, servi par nginx ; expose l'APK sur `/client.apk`                   | 8081 |
 | `client_mobile` | Construit l'APK Android, le copie dans le volume partagé, puis s'arrête |      |
+| `postgres`      | Base de données, identifiants lus dans `.env`                           | 5432 |
+| `redis`         | File des jobs du worker                                                 | 6379 |
+| `mailpit`       | Capte les emails envoyés par le serveur, interface web                  | 8025 |
 
 Les trois Dockerfiles (`apps/*/docker/Dockerfile`) prennent la racine du dépôt comme contexte. Pour obtenir l'APK seul :
 

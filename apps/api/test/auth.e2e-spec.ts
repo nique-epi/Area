@@ -5,28 +5,39 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { setupApp } from '../src/app.setup.js';
 import { PrismaService } from '../src/database/index.js';
+import { SmtpClient } from '../src/mail/clients/smtp.client.js';
+import { SmtpCapture } from './support/smtp-capture.js';
 
 const SESSION_COOKIE_NAME = 'better-auth.session_token';
 const PASSWORD = 'correct-horse-battery-staple';
 
 describe('auth (e2e)', () => {
   let app: NestExpressApplication;
+  const smtp = new SmtpCapture();
   const email = `${randomUUID()}@example.test`;
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(SmtpClient)
+      .useValue(smtp)
+      .compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({
       bodyParser: false,
     });
     setupApp(app);
     await app.init();
 
-    await request(app.getHttpServer())
+    const server = app.getHttpServer();
+    await request(server)
       .post('/api/auth/sign-up/email')
       .send({ name: 'Auth test', email, password: PASSWORD })
       .expect(200);
+    // Sign-in needs a verified email.
+    await request(server)
+      .get(await smtp.verificationPath(email))
+      .expect(302);
   });
 
   afterAll(async () => {

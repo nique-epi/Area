@@ -85,6 +85,11 @@ Never report a gate as green without having read its real output.
   Claude reads a matching file (see Claude Code's [memory docs](https://code.claude.com/docs/en/memory),
   "Path-specific rules"). Situational rules live in skills under `.claude/skills/`
   (`code-review`, `git-safety`, `commit-and-pr`) and load when their description matches the task.
+- `.claude/agents/code-reviewer.md` is the review subagent; `.claude/settings.json` wires the hooks
+  of `.claude/hooks/review-gate.ts`, which ask for that review when a turn ends on committed,
+  unreviewed feature work and refuse `git push` / `gh pr create` until the branch's HEAD has a
+  recorded review that is not `NO-GO`. `.claude/workflows/feature-review.js` is the deeper,
+  multi-agent review, run on demand with `/feature-review`. The hooks need `bun` on the `PATH`.
 
 | Situation               | Rule to apply                                                                                                                                                                                |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -93,9 +98,12 @@ Never report a gate as green without having read its real output.
 | Commit                  | skill `commit-and-pr`, `.claude/rules/process/fix-process-pas-de-co-author-commit.md` (never a `Co-Authored-By` trailer)                                                                     |
 | Name a branch           | `.claude/rules/process/fix-process-nom-de-branche-type-slash-description.md` (`<type>/<id>-<description>`)                                                                                   |
 | Open a PR               | skill `commit-and-pr` (PR in English, draft until validated)                                                                                                                                 |
-| Review code             | skill `code-review`                                                                                                                                                                          |
+| Finish a feature        | subagent `code-reviewer` before announcing it ready or pushing (skill `code-review`); `/feature-review` for a large or cross-app branch                                                      |
+| Review code             | skill `code-review`, run through the subagent `code-reviewer`                                                                                                                                |
 | Add/change an API route | `.claude/rules/api/fix-architecture-routes-rest-conventions.md`, `.claude/rules/api/swagger-api-docs.md` (Swagger decorators), `.claude/rules/api/bruno-api-tests.md` (one `.bru` per route) |
 | Add mobile code         | `.claude/rules/mobile/fix-architecture-mobile-feature-first.md` (feature-first layout, `src/app/` = routes only)                                                                             |
+| Add an API module       | skill `architecture-module-conventions` (in `apps/api/.claude/skills/`, loaded once a file under `apps/api/` is read)                                                                        |
+| Write an API test       | skill `write-unit-tests` (pure logic, no mocks) or `write-integration-tests` (real DI and database)                                                                                          |
 | Make a mistake          | `.claude/rules/process/errors-learning.md` (the mistake produces a new rule, filed under the matching subfolder)                                                                             |
 
 - Commits follow Conventional Commits with a **mandatory** scope (`api`, `web`, `mobile`,
