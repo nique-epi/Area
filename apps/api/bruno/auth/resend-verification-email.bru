@@ -1,0 +1,30 @@
+meta {
+  name: Resend verification email
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/auth/send-verification-email
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{signUpEmail}}"
+  }
+}
+
+docs {
+  Sends a new verification link when the first email was lost or the link
+  expired. The answer is the same whether or not the account exists or is
+  already verified, so it reveals nothing about the email.
+}
+
+tests {
+  test("accepts the request", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().status).to.equal(true);
+  });
+}
