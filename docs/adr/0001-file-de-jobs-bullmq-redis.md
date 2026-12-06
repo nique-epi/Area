@@ -32,9 +32,15 @@ retries, envoi interrompu, poll planifié, arrêt propre.
 | Délai entre l'envoi et la fin du run                  | 22 ms                              | environ 70 ms                          | environ 505 ms (intervalle de polling minimal) |
 | Module NestJS officiel                                | oui (`@nestjs/bullmq`)             | oui                                    | non (intégration écrite à la main)             |
 | Code d'intégration écrit                              | 74 lignes                          | 17 lignes de plus que BullMQ sur Redis | 112 lignes                                     |
-| Reprise après la mort d'un worker                     | 6,4 s                              | non testé                              | 6,7 s                                          |
+| Reprise après la mort d'un worker, réglages courts    | 6,4 s                              | non testé                              | 6,7 s                                          |
 | Envoi du job et écriture en base dans une transaction | non : ordre d'écriture à respecter | non                                    | oui                                            |
 | Services à exploiter                                  | PostgreSQL et Redis                | PostgreSQL seul                        | PostgreSQL seul                                |
+
+- La reprise a été mesurée avec des réglages courts : `lockDuration` 5 s et `stalledInterval` 2 s
+  pour BullMQ, `expireInSeconds` 5 et une supervision toutes les 2 s pour pg-boss. Le worker garde
+  les défauts de BullMQ, avec lesquels le POC a mesuré une reprise en 60,4 s.
+- En mode notification (`useListenNotify`), pg-boss descend à 47 à 59 ms. Un retry différé attend
+  alors un passage de secours, toutes les 30 s par défaut.
 
 Kafka et RabbitMQ ont été écartés : ce sont des transporteurs de messages. Ni l'un ni l'autre
 n'offre nativement les tâches répétées, la déduplication et les retries différés dont le moteur a
@@ -49,7 +55,8 @@ utilisent BullMQ sur Redis.
 
 - C'est la file la plus utilisée de l'écosystème Node. C'est aussi la seule à avoir un module
   NestJS officiel, et celle des plateformes d'automatisation écrites en Node.
-- C'est l'intégration la plus courte et la plus réactive mesurée.
+- C'est l'intégration la plus courte et la plus réactive mesurée. pg-boss en mode notification
+  s'en approche (47 à 59 ms), mais ses retries différés attendent alors jusqu'à 30 s.
 
 **Le worker est un process séparé de l'API, issu du même code.**
 
