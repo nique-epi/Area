@@ -14,7 +14,10 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "check": "turbo run lint typecheck test test:e2e build",
-    "test:e2e": "turbo run test:e2e"
+    "test:e2e": "turbo run test:e2e",
+    "db:migrate": "bun run --cwd apps/api db:migrate",
+    "db:deploy": "bun run --cwd apps/api db:deploy",
+    "db:status": "bun run --cwd apps/api db:status"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
