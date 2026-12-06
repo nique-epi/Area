@@ -19,7 +19,7 @@ RUN bun run --cwd apps/api db:generate && bun run --cwd apps/api build
 
 FROM base AS deps
 COPY --from=manifests /repo .
-RUN bun install --frozen-lockfile --production --filter @area/api
+RUN bun install --frozen-lockfile --production --omit=peer --filter @area/api
 
 FROM oven/bun:${BUN_VERSION}-slim AS runner
 LABEL org.opencontainers.image.title="area-api" \
