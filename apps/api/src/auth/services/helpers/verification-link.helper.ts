@@ -1,10 +1,23 @@
-import { decodeJwt } from 'jose';
+import { jwtVerify } from 'jose';
 
-// The signature is not checked here: Better Auth checks it in the route.
-export function readTokenEmail(token: string): string | null {
+// The algorithm Better Auth signs verification tokens with.
+const VERIFICATION_TOKEN_ALGORITHMS = ['HS256'];
+
+// Checked the way Better Auth's route checks it: an unsigned or forged token
+// must not reveal whether an account with that email is verified.
+export async function readVerifiedTokenEmail(
+  token: string,
+  secret: string,
+): Promise<string | null> {
   try {
-    const { email } = decodeJwt(token);
-    return typeof email === 'string' ? email.toLowerCase() : null;
+    const { payload } = await jwtVerify(
+      token,
+      new TextEncoder().encode(secret),
+      { algorithms: VERIFICATION_TOKEN_ALGORITHMS },
+    );
+    return typeof payload.email === 'string'
+      ? payload.email.toLowerCase()
+      : null;
   } catch {
     return null;
   }

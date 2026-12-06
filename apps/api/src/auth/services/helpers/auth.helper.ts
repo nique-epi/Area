@@ -11,7 +11,7 @@ import {
 } from '../../constants/auth.constants.js';
 import {
   appendErrorParam,
-  readTokenEmail,
+  readVerifiedTokenEmail,
 } from './verification-link.helper.js';
 
 type VerifyEmailQuery = { token?: string; callbackURL?: string } | undefined;
@@ -22,7 +22,9 @@ type VerifyEmailQuery = { token?: string; callbackURL?: string } | undefined;
 const rejectUsedVerificationLink = createAuthMiddleware(async (ctx) => {
   if (ctx.path !== VERIFY_EMAIL_PATH) return;
   const query = ctx.query as VerifyEmailQuery;
-  const email = query?.token ? readTokenEmail(query.token) : null;
+  const email = query?.token
+    ? await readVerifiedTokenEmail(query.token, ctx.context.secret)
+    : null;
   if (!email) return;
   const found = await ctx.context.internalAdapter.findUserByEmail(email);
   if (!found?.user.emailVerified) return;

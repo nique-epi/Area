@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import { SignJWT } from 'jose';
 import request, { type Response } from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { setupApp } from '../src/app.setup.js';
@@ -14,6 +15,19 @@ const SESSION_COOKIE = /^better-auth\.session_token=/;
 
 function cookiesOf(response: Response): string[] {
   return ([] as string[]).concat(response.headers['set-cookie'] ?? []);
+}
+
+function signWithOtherSecret(email: string): Promise<string> {
+  return new SignJWT({ email })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setExpirationTime('1h')
+    .sign(new TextEncoder().encode('not-the-server-secret-of-32-bytes!!'));
+}
+
+function unsigned(email: string): string {
+  const part = (value: object) =>
+    Buffer.from(JSON.stringify(value)).toString('base64url');
+  return `${part({ alg: 'none' })}.${part({ email })}.`;
 }
 
 function withoutCallback(path: string): string {
@@ -113,6 +127,22 @@ describe('sign-up email verification (e2e)', () => {
       .get(withoutCallback(path))
       .expect(401);
     expect(response.body).toMatchObject({ code: 'EMAIL_ALREADY_VERIFIED' });
+  });
+
+  // A different answer would tell anyone which emails have a verified account.
+  it('answers a forged link for a verified email like any invalid link', async () => {
+    const server = app.getHttpServer();
+
+    for (const token of [await signWithOtherSecret(email), unsigned(email)]) {
+      await request(server)
+        .get(`/api/auth/verify-email?token=${token}&callbackURL=%2F`)
+        .expect(302)
+        .expect('Location', '/?error=INVALID_TOKEN');
+      const response = await request(server)
+        .get(`/api/auth/verify-email?token=${token}`)
+        .expect(401);
+      expect(response.body).toMatchObject({ code: 'INVALID_TOKEN' });
+    }
   });
 
   it('refuses an invalid link', async () => {
