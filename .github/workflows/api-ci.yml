@@ -52,6 +52,11 @@ jobs:
       # Test-only values: the CI database and secret are thrown away after the run.
       BETTER_AUTH_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
       BETTER_AUTH_URL: http://localhost:8080
+      # Nothing listens there: the e2e tests replace the SMTP client, and the
+      # app only needs the settings to boot.
+      SMTP_HOST: localhost
+      SMTP_PORT: "1025"
+      MAIL_FROM: AREA <no-reply@area.test>
 
     steps:
       - uses: actions/checkout@v7
