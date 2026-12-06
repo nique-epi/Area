@@ -268,7 +268,7 @@ export type WorkflowDefinition = {
 ### Changing the schema
 
 1. Edit the `.prisma` file of the module, then `bunx prisma format` from `apps/api`.
-2. `bun run --cwd apps/api db:migrate --name <change>` against the local PostgreSQL: Prisma writes
+2. `bun run db:migrate --name <change>` against the local PostgreSQL: Prisma writes
    `prisma/migrations/<timestamp>_<change>/migration.sql` and applies it.
 3. Reread the SQL and commit it with the schema. A migration already on `main` is never edited:
    the next change is a new migration.

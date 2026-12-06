@@ -22,8 +22,8 @@ the migration SQL is right.
 `docker compose up` applies the migrations by itself. The `migrate` service runs
 `prisma migrate deploy` once PostgreSQL is healthy, then exits, and `server` starts only after it
 succeeded. On a database that is already up to date it applies nothing. When a migration fails,
-`docker compose up` stops with `service "migrate" didn't complete successfully`, the server does
-not start, and `docker compose logs migrate` shows the SQL error.
+`docker compose up` stops with `service "migrate" didn't complete successfully` and
+`docker compose logs migrate` shows the SQL error.
 
 After pulling a new migration, run `docker compose up --build` without naming a service. With
 `docker compose up --build server`, Compose 2.38 rebuilds the `migrate` image but starts its old
