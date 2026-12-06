@@ -39,8 +39,13 @@ By hand, from the repository root:
 | `docker compose run --rm migrate`    | Apply the pending migrations to the Compose database               |
 
 A failed migration stays recorded in the database, and Prisma refuses to apply anything until it
-is settled: fix the SQL, run `bunx prisma migrate resolve --rolled-back <migration>` from
-`apps/api`, then apply again.
+is settled. Fix the SQL, mark the migration as rolled back in the database where it failed, then
+apply again:
+
+| Database                   | Command                                                                                 |
+| -------------------------- | --------------------------------------------------------------------------------------- |
+| The one of `apps/api/.env` | `bunx prisma migrate resolve --rolled-back <migration>`, from `apps/api`                |
+| The Compose one            | `docker compose run --rm migrate bunx prisma migrate resolve --rolled-back <migration>` |
 
 ## Tables
 
