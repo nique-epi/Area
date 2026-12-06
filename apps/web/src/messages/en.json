@@ -8,5 +8,8 @@
   },
   "LocaleSwitcher": {
     "label": "Language"
+  },
+  "NotFound": {
+    "title": "Page not found"
   }
 }
