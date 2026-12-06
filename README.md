@@ -66,8 +66,11 @@ docker compose up --build
 | `client_web`    | Web, servi par nginx ; expose l'APK sur `/client.apk`                   | 8081 |
 | `client_mobile` | Construit l'APK Android, le copie dans le volume partagé, puis s'arrête |      |
 | `postgres`      | Base de données, identifiants lus dans `.env`                           | 5432 |
+| `migrate`       | Applique les migrations Prisma en attente, puis s'arrête                |      |
 | `redis`         | File des jobs du worker                                                 | 6379 |
 | `mailpit`       | Capte les emails envoyés par le serveur, interface web                  | 8025 |
+
+Les migrations sont appliquées à chaque `docker compose up`, sans commande manuelle : `server` ne démarre qu'une fois `migrate` terminé sans erreur. Les commandes pour le faire à la main sont dans [docs/database](docs/database/README.md#migrations).
 
 Les trois Dockerfiles (`apps/*/docker/Dockerfile`) prennent la racine du dépôt comme contexte. Pour obtenir l'APK seul :
 

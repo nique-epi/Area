@@ -274,6 +274,8 @@ export type WorkflowDefinition = {
    the next change is a new migration.
 4. Update `docs/database/schema.dbml` in the same pull request.
 5. CI applies every migration to an empty PostgreSQL 17 with `db:deploy`, then runs the e2e tests.
+6. `docker compose up` applies them too: the `migrate` service runs `db:deploy` before `server`
+   starts.
 
 ## 10. Procedure
 
