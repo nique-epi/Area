@@ -47,7 +47,7 @@ Both processes read and write PostgreSQL. The API listens on port 8080 by defaul
 
 ## The API describes itself
 
-The running API serves the description of its routes, built from its controllers: a page to browse at `/docs`, and the OpenAPI document at `/docs/json` and `/docs/yaml`. The clients read that document as the contract, so a route missing from it is a defect.
+The running API serves the description of its routes, built from its controllers: a page to browse at `/docs`, and the OpenAPI document at `/docs/json` and `/docs/yaml`. That document is the contract the clients are written against, so a route missing from it is a defect. No client reads it by program yet.
 
 ## Authentication
 
