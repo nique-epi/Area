@@ -287,6 +287,25 @@ above: the unit is the **sentence**, the target is **160**.
 - ✅ **After (correct)**: `-m "<sentence 1>." -m "<sentence 2>." -m "<sentence 3>."` → three
   lines, each under 160.
 
+## Recurrence (2026-12-07) — the hook let a 270-character line through in a worktree
+
+On the pull request of three corrective rules, a commit made in a worktree carried its whole body
+in one `-m`, 270 characters long. The commit went through, exit 0: no hook ran. In a worktree
+`git config core.hooksPath` answers `.husky/_`, a folder the install generates and git ignores,
+so it exists in the main checkout only. `repo-ci.yml` refused the commit after the push, on
+`body-max-line-length`.
+
+Rule added: **the hook is not the check.** Before pushing a branch, run commitlint on its commits
+from the main checkout, which has the dependencies, and read its exit code:
+`bunx commitlint --from origin/main --to "$head" > "$out" 2>&1; echo "exit: $?"`, `head` holding
+the SHA of the branch's last commit and `out` the path of a scratch file. It reads commits of
+any worktree, since they share the repository.
+
+- ❌ **Before (incorrect)**: `git commit -m "<title>" -m "<three sentences, 270 characters>"` in a
+  worktree → exit 0 → push → Repo CI red.
+- ✅ **After (correct)**: one `-m` per sentence, then commitlint run from the main checkout
+  exits 0 before the push.
+
 ---
 
 <!-- source: .claude/rules/process/fix-format-pull-requests-en-anglais.md -->
