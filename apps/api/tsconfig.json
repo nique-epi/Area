@@ -13,6 +13,11 @@
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
     "skipLibCheck": true,
+    "paths": {
+      "@/*": ["./src/*"],
+      "@generated/*": ["./generated/*"],
+      "@test/*": ["./test/*"]
+    },
     "types": ["bun", "node", "vitest/globals"]
   },
   "include": ["src", "test", "scripts", "*.ts"]
