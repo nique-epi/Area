@@ -77,11 +77,12 @@ brings its own scope.
 
 **Applications** — the repo is a Bun + Turborepo workspace, so the application is a
 legitimate scope when the change is transverse to it (`apps/api`, `apps/web`, `apps/mobile`,
-as in `feat(api): scaffold the nestjs server`):
+`apps/docs`, as in `feat(api): scaffold the nestjs server`):
 
 - `api`
 - `web`
 - `mobile`
+- `docs` — the documentation site (`apps/docs`) and the files under `docs/`
 
 **Business domains** (a module of `apps/api` such as `auth`, `areas`, `services`, a service
 such as `github` or `discord`, a feature of the web or mobile client): only `health` exists

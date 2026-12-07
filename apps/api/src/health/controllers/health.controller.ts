@@ -1,7 +1,7 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AllowAnonymous } from '@thallesp/nestjs-better-auth';
-import { HealthStatusDto } from '../validators/health.dto.ts';
+import { HealthStatusDto } from '@/health/validators/health.dto.ts';
 
 @AllowAnonymous()
 @ApiTags('health')

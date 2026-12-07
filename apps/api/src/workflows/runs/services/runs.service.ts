@@ -6,8 +6,8 @@ import {
   EXECUTE_RUN_JOB,
   type ExecuteRunJob,
   RUNS_QUEUE,
-} from '../jobs/index.ts';
-import { WorkflowRunRepo } from '../repos/workflow-run.repo.ts';
+} from '@/workflows/runs/jobs/index.ts';
+import { WorkflowRunRepo } from '@/workflows/runs/repos/workflow-run.repo.ts';
 
 /** Queues the runs of a workflow and executes them in the worker. */
 @Injectable()

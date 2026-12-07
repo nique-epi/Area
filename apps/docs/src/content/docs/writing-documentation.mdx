@@ -1,0 +1,168 @@
+---
+title: Writing documentation
+description: Where a page goes, how a section is written, the colors of a diagram and the components that draw one.
+---
+
+import BarChart from '../../components/BarChart.astro';
+import Pipeline from '../../components/Pipeline.astro';
+
+This site is written for a developer who will use a feature tomorrow without opening its code. It stays worth reading only if every page states what the code really does, in the same voice. This page shows the tools; the full procedure is the `document-feature` skill (`.claude/skills/document-feature/`), which coding agents follow and which people can read.
+
+## Run the site
+
+```bash
+bunx turbo run dev --filter=@area/docs
+```
+
+Serves the site on `http://localhost:4321/Area/` and reloads on every change.
+
+```bash
+bunx turbo run build --filter=@area/docs
+```
+
+Builds the site into `apps/docs/dist/` and checks every internal link. The CI runs this command on each pull request that touches the site.
+
+## Where a page goes
+
+Each page serves one need, after [Diátaxis](https://diataxis.fr/): a reader who studies wants an explanation, a reader at work wants a reference or a how-to guide. A page that mixes them serves neither.
+
+| The reader wants to… | Kind | Where |
+|---|---|---|
+| Understand how the project is built, and why | Explanation | "Understand the project" and "Subsystems" on this site |
+| Look up a fact: a route, a table, a limit | Reference | `docs/api/`, `docs/database/` |
+| Know why a decision was taken | Decision record | `docs/adr/` |
+| Install, run or check the project | How-to | the root `README.md` |
+
+A fact is written in one place and linked from the others. Two copies drift apart within a month.
+
+## A section, in the house style
+
+- English, American spelling, present tense. "You" only to guide the reader.
+- One concept per section, 50 to 200 words. Every sentence carries a fact the reader can rely on.
+- Say plainly what does not exist: "Not yet written". A value expected to change is marked **provisional**.
+- A sentence names a thing by what it does ("the worker consumes the queue"), not by its class or its file. Backticks are for what the reader types or searches as is: a command, a route, a value.
+- On a subsystem page, file paths live in the closing table "Where to intervene" and nowhere else. The other pages, this one included, name a folder or a file only where it is the subject.
+- Tables for parallel facts: a state table, a "Where to intervene" table.
+
+## The colors of a diagram
+
+A color means one role, the same on every page. Color is never the only cue: a box also carries its name, and a planned part is dashed and labeled.
+
+```mermaid
+flowchart LR
+  accTitle: The colors of a diagram
+  accDescr: Six boxes, one per role. Client is blue, server is violet, worker is pink, store is teal and drawn as a cylinder, third party is amber, and planned is dashed with no fill.
+  Client["Client"]:::client ~~~ Server["Server"]:::server ~~~ Worker["Worker"]:::worker ~~~ Store[("Store")]:::store ~~~ External["Third party"]:::external ~~~ Planned["Planned"]:::planned
+  classDef client fill:#1d4ed8,stroke:#1d4ed8,color:#ffffff
+  classDef server fill:#6d28d9,stroke:#6d28d9,color:#ffffff
+  classDef worker fill:#be185d,stroke:#be185d,color:#ffffff
+  classDef store fill:#0f766e,stroke:#0f766e,color:#ffffff
+  classDef external fill:#b45309,stroke:#b45309,color:#ffffff
+  classDef planned fill:transparent,stroke:#64748b,stroke-width:2px,stroke-dasharray:6 4
+```
+
+| Role | Class | Color | Used for |
+|---|---|---|---|
+| Client | `client` | `#1d4ed8` | the web client, the mobile client, their containers |
+| Server | `server` | `#6d28d9` | the API process, a module of the server |
+| Worker | `worker` | `#be185d` | the worker process, a job |
+| Store | `store` | `#0f766e` | PostgreSQL, Redis, a volume; drawn as a cylinder |
+| Third party | `external` | `#b45309` | a service AREA calls, a browser, anything outside the project |
+| Planned | `planned` | dashed, no fill | a part that is not written yet |
+
+The same colors are the variables `--area-client` to `--area-planned` of `src/styles/theme.css`, which the components below read. White text on each of them passes the WCAG contrast ratio of 4.5 to 1.
+
+## Mermaid: structure and exchanges
+
+A Mermaid diagram is a fenced code block. It starts with `accTitle` and `accDescr`, which give a screen reader the same information as the picture, and ends with the `classDef` lines of the roles it uses.
+
+````md
+```mermaid
+flowchart LR
+  accTitle: The two processes of the server
+  accDescr: The API reads and writes PostgreSQL. The worker takes jobs from Redis.
+  Api["API"]:::server -- "SQL" --> Postgres[("PostgreSQL")]:::store
+  Redis[("Redis")]:::store e1@-- "jobs" --> Worker["Worker"]:::worker
+  e1@{ animation: slow }
+  classDef server fill:#6d28d9,stroke:#6d28d9,color:#ffffff
+  classDef worker fill:#be185d,stroke:#be185d,color:#ffffff
+  classDef store fill:#0f766e,stroke:#0f766e,color:#ffffff
+```
+````
+
+| The question is about… | Draw |
+|---|---|
+| What is linked to what | `flowchart LR`, every arrow in the same direction |
+| An exchange that comes back: a request and its answer | `sequenceDiagram`, five participants at most |
+| The states of one thing | `stateDiagram-v2` |
+| The tables and their links | `erDiagram` |
+
+An arrow says what crosses it ("SQL", "jobs"), never "uses". `e1@{ animation: slow }` makes the dashes of the arrow `e1` move: use it on the one path the diagram is about, and nowhere else. The movement stops for a reader who asked their system to reduce motion.
+
+## `Pipeline`: a path, step by step
+
+Use it when the question is "what happens, in which order". A pulse travels the steps once when the figure scrolls into view, and again on "Replay".
+
+<Pipeline
+  label="An example path in three steps: a request reaches the API, the API queues a job, and the worker executes it."
+  steps={[
+    { title: 'Request', detail: 'from a client', tone: 'client' },
+    { title: 'API', detail: 'queues a job', tone: 'server' },
+    { title: 'Worker', detail: 'executes it', tone: 'worker' },
+  ]}
+/>
+
+```mdx
+import Pipeline from '../../components/Pipeline.astro';
+
+<Pipeline
+  label="An example path in three steps: a request reaches the API, the API queues a job, and the worker executes it."
+  steps={[
+    { title: 'Request', detail: 'from a client', tone: 'client' },
+    { title: 'API', detail: 'queues a job', tone: 'server' },
+    { title: 'Worker', detail: 'executes it', tone: 'worker' },
+  ]}
+/>
+```
+
+`label` is read by a screen reader in place of the picture: write the whole path in it. `planned: true` on a step draws it dashed with a "planned" badge. Six steps at most, two to four words each.
+
+## `BarChart`: measured numbers
+
+Use it only for numbers that were measured, and say where in `source`. Every value is printed beside its bar. A bar without `tone` is drawn in neutral gray: in a comparison of options, only the one retained takes a `tone`.
+
+<BarChart
+  label="An example: files of each kind in a folder"
+  unit="files"
+  bars={[
+    { name: 'Pages', value: 5, tone: 'server' },
+    { name: 'Components', value: 2, tone: 'client' },
+  ]}
+  source="Counted in apps/docs/src when this page was written; an example of the component, not a figure to rely on."
+/>
+
+```mdx
+import BarChart from '../../components/BarChart.astro';
+
+<BarChart
+  label="An example: files of each kind in a folder"
+  unit="files"
+  bars={[
+    { name: 'Pages', value: 5, tone: 'server' },
+    { name: 'Components', value: 2, tone: 'client' },
+  ]}
+  source="Counted in apps/docs/src when this page was written; an example of the component, not a figure to rely on."
+/>
+```
+
+A page that uses a component is an `.mdx` file; a page without one stays `.md`.
+
+## Before a diagram ships
+
+1. It answers one question, written in the sentence just above it.
+2. Seven boxes at most, one to four words each. The detail goes in a table under the diagram.
+3. Every arrow goes the same way and carries a label.
+4. Every color is one of the six roles, and nothing is told by color alone.
+5. It has `accTitle` and `accDescr`, or a `label`.
+6. It is checked in the browser, in the light and the dark theme, at the width of the page.
+7. No diagram is better than a confusing one: if it says nothing the text does not say better, it goes.

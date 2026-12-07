@@ -122,3 +122,12 @@ jobs:
           target: migrate
           push: false
           cache-from: type=gha,scope=api
+
+      - name: Build the worker
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/api/docker/Dockerfile
+          target: worker
+          push: false
+          cache-from: type=gha,scope=api

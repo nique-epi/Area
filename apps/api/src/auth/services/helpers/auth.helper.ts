@@ -1,8 +1,8 @@
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
-import type { PrismaService } from '../../../database/index.ts';
-import type { MailService } from '../../../mail/index.ts';
+import type { PrismaService } from '@/database/index.ts';
+import type { MailService } from '@/mail/index.ts';
 import {
   AUTH_BASE_PATH,
   CLIENT_IP_HEADER,
@@ -11,11 +11,11 @@ import {
   USED_VERIFICATION_LINK_ERROR,
   VERIFICATION_LINK_TTL_SECONDS,
   VERIFY_EMAIL_PATH,
-} from '../../constants/auth.constants.ts';
+} from '@/auth/constants/auth.constants.ts';
 import {
   appendErrorParam,
   readVerifiedTokenEmail,
-} from './verification-link.helper.ts';
+} from '@/auth/services/helpers/verification-link.helper.ts';
 
 type VerifyEmailQuery = { token?: string; callbackURL?: string } | undefined;
 

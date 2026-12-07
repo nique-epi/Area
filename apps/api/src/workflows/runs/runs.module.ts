@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { RunsQueueModule } from './jobs/index.ts';
-import { WorkflowRunRepo } from './repos/workflow-run.repo.ts';
-import { RunsService } from './services/runs.service.ts';
+import { RunsQueueModule } from '@/workflows/runs/jobs/index.ts';
+import { WorkflowRunRepo } from '@/workflows/runs/repos/workflow-run.repo.ts';
+import { RunsService } from '@/workflows/runs/services/runs.service.ts';
 
 @Module({
   imports: [RunsQueueModule],

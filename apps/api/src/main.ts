@@ -1,7 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { setupApiDocs } from './app.docs.ts';
-import { AppModule } from './app.module.ts';
+import { setupApiDocs } from '@/app.docs.ts';
+import { AppModule } from '@/app.module.ts';
 
 const DEFAULT_PORT = 8080;
 

@@ -11,6 +11,7 @@
       "**",
       "!apps/api",
       "!apps/web/AGENTS.md",
+      "!apps/mobile/uniwind-types.d.ts",
       "!**/bun.lock",
       "!docs/design/**/source",
       "!.claude"
@@ -44,6 +45,19 @@
       "react": "recommended"
     }
   },
+  "overrides": [
+    {
+      "includes": ["**/*.astro"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedVariables": "off",
+            "noUnusedImports": "off"
+          }
+        }
+      }
+    }
+  ],
   "assist": {
     "actions": {
       "source": {

@@ -12,7 +12,7 @@ is used in**, not only the case that brought you there.
 If the code under test needs an external dependency, **it is not a unit test**: it is an
 integration test, follow the `write-integration-tests` skill instead.
 
-Read `apps/api/AGENTS.md` first: the API is ESM (relative imports end in `.ts`), tests run on
+Read `apps/api/AGENTS.md` first: the API is ESM (imports go through the `@/` alias and end in `.ts`), tests run on
 **Vitest** with `globals: true` (`describe`, `it`, `expect` need no import), and unit specs sit
 **beside the code** as `<unit>.spec.ts` under `src/` (`vitest.config.ts` includes `src/**/*.spec.ts`).
 
@@ -55,7 +55,7 @@ Forbidden in a unit spec:
 const repo = { findById: vi.fn(async () => fakeArea) };
 const service = new AreaService(repo as any);
 
-vi.mock('../services/github.client.ts', () => ({ … }));
+vi.mock('@/areas/services/github.client.ts', () => ({ … }));
 
 vi.spyOn(clock, 'now').mockReturnValue(0);
 ```
@@ -154,8 +154,8 @@ apps/api/src/areas/services/helpers/
 ```
 
 ```ts
-import { nextRunAt } from './trigger-schedule.helper.js';
-import { everyFiveMinutes, monthlyOnThe31st } from './test-helpers/synthetic-schedules.test-helper.js';
+import { nextRunAt } from '@/areas/services/helpers/trigger-schedule.helper.ts';
+import { everyFiveMinutes, monthlyOnThe31st } from '@/areas/services/helpers/test-helpers/synthetic-schedules.test-helper.ts';
 
 describe('nextRunAt', () => {
   describe('valid schedules', () => {

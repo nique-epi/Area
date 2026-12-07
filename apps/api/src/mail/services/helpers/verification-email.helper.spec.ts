@@ -1,4 +1,4 @@
-import { buildVerificationEmail } from './verification-email.helper.ts';
+import { buildVerificationEmail } from '@/mail/services/helpers/verification-email.helper.ts';
 
 const URL_WITH_QUERY =
   'http://localhost:8080/api/auth/verify-email?token=abc&callbackURL=%2F';

@@ -4,12 +4,12 @@ import { NestFactory } from '@nestjs/core';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Queue } from 'bullmq';
-import { PrismaClient } from '../generated/prisma/client.ts';
-import { DatabaseModule } from '../src/database/index.ts';
-import { QueueModule } from '../src/queue/index.ts';
-import { RunsModule, RunsService } from '../src/workflows/runs/index.ts';
-import { RUNS_QUEUE } from '../src/workflows/runs/jobs/index.ts';
-import { WorkerModule } from '../src/worker.module.ts';
+import { PrismaClient } from '@generated/prisma/client.ts';
+import { DatabaseModule } from '@/database/index.ts';
+import { QueueModule } from '@/queue/index.ts';
+import { RunsModule, RunsService } from '@/workflows/runs/index.ts';
+import { RUNS_QUEUE } from '@/workflows/runs/jobs/index.ts';
+import { WorkerModule } from '@/worker.module.ts';
 
 const RUNS_DONE_TIMEOUT_MS = 10_000;
 

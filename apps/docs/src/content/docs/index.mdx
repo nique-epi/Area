@@ -1,0 +1,57 @@
+---
+title: AREA
+description: Developer documentation of AREA, an automation platform that links an Action of one service to a REAction of another.
+template: splash
+head:
+  - tag: title
+    content: AREA documentation
+hero:
+  title: Developer documentation
+  tagline: AREA links an Action of one service to a REAction of another, in the spirit of IFTTT or Zapier. This site explains how the project is built and where to change it.
+  actions:
+    - text: Read the overview
+      link: /Area/overview/
+      icon: right-arrow
+    - text: Run the project
+      link: https://github.com/nique-epi/area#getting-started
+      icon: external
+      variant: secondary
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+## The project
+
+<CardGrid>
+  <Card title="One server, two clients" icon="laptop">
+    The application server holds every business rule. The web client and the mobile client display and forward: they talk to the server and to nothing else.
+  </Card>
+  <Card title="Runs without a client open" icon="rocket">
+    A worker process takes workflow runs from a Redis queue, so a workflow will not depend on a browser or a phone being open. No route queues a run yet.
+  </Card>
+</CardGrid>
+
+## Start here
+
+<CardGrid>
+  <LinkCard
+    title="Overview"
+    description="The three parts, the path of an AREA and what exists today, in three diagrams."
+    href="/Area/overview/"
+  />
+  <LinkCard
+    title="Project layout"
+    description="What each folder holds, what it never holds, and where a new file goes."
+    href="/Area/project-layout/"
+  />
+  <LinkCard
+    title="Application server"
+    description="The API and the worker, the life of a workflow run, and why the queue is BullMQ on Redis."
+    href="/Area/server/"
+  />
+  <LinkCard
+    title="Writing documentation"
+    description="Where a page goes, the colors of a diagram and the components that draw one."
+    href="/Area/writing-documentation/"
+  />
+</CardGrid>
