@@ -22,20 +22,20 @@ mobile client ─┘       (REST API)
 
 - The **application server** holds all the business logic and is the only part that calls third-party services.
 - The **web client** and the **mobile client** display and forward: they only talk to the API and hold no business rules.
-- `GET /about.json`, on the server, will describe the client host, the current time and every service with its actions and reactions: it is the contract of what the platform offers.
+- `GET /about.json`, on the server, describes the client host, the current time and every service with its actions and reactions: it is the contract of what the platform offers.
 
 ### Status
 
-The three apps start, are tested, build, and run with Docker Compose. The server has its accounts and the base of workflow runs; services, actions and reactions are not written yet.
+The three apps start, are tested, build, and run with Docker Compose. The server has its accounts, the base of workflow runs and the contract of a service connector; no real service, action or reaction is written yet.
 
-| Part        | What exists today                                                                                                                   |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Server      | `GET /health/live`; sign-up, sign-in and email verification under `/api/auth/*` ([docs/api/auth.md](docs/api/auth.md))              |
-| Worker      | A second process of the server that takes workflow runs from a Redis queue ([ADR 0001](docs/adr/0001-file-de-jobs-bullmq-redis.md)) |
-| Database    | PostgreSQL schema for accounts, service connections, workflows and runs ([docs/database](docs/database/README.md))                  |
-| Web         | A home page in English and French, and the APK served at `/client.apk`                                                              |
-| Mobile      | A home screen; the screen design is in [docs/design/mobile](docs/design/mobile/README.md)                                           |
-| Coming next | Services, actions, reactions, `GET /about.json`, the client screens                                                                 |
+| Part        | What exists today                                                                                                                                                                                                                  |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server      | `GET /health/live`; sign-up, sign-in and email verification under `/api/auth/*` ([docs/api/auth.md](docs/api/auth.md)); `GET /about.json` and the service catalogue `GET /services` ([docs/connectors](docs/connectors/README.md)) |
+| Worker      | A second process of the server that takes workflow runs from a Redis queue ([ADR 0001](docs/adr/0001-file-de-jobs-bullmq-redis.md))                                                                                                |
+| Database    | PostgreSQL schema for accounts, service connections, workflows and runs ([docs/database](docs/database/README.md))                                                                                                                 |
+| Web         | A home page in English and French, and the APK served at `/client.apk`                                                                                                                                                             |
+| Mobile      | A home screen; the screen design is in [docs/design/mobile](docs/design/mobile/README.md)                                                                                                                                          |
+| Coming next | Real services, actions, reactions, the client screens                                                                                                                                                                              |
 
 ## Repository layout
 
