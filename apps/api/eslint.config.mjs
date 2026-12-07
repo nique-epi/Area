@@ -4,6 +4,11 @@ import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended'
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+const relativeImport = {
+  regex: '^\\.{1,2}/',
+  message: 'Import through the @/, @generated/ or @test/ alias.',
+};
+
 export default tseslint.config(
   { ignores: ['dist', 'generated', 'eslint.config.mjs'] },
   eslint.configs.recommended,
@@ -19,6 +24,12 @@ export default tseslint.config(
     },
   },
   {
+    files: ['src/**/*.ts', 'test/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [relativeImport] }],
+    },
+  },
+  {
     // The generated Prisma client is reached through a module's models file,
     // never imported directly by repos, services or controllers.
     files: ['src/**/*.ts'],
@@ -29,10 +40,16 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ['**/generated/prisma', '**/generated/prisma/**'],
+              group: [
+                '**/generated/prisma',
+                '**/generated/prisma/**',
+                '@generated/prisma',
+                '@generated/prisma/**',
+              ],
               message:
                 'Import Prisma types from the module models file (models/<entity>.model.ts).',
             },
+            relativeImport,
           ],
         },
       ],
