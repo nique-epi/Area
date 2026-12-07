@@ -138,7 +138,7 @@ Compose refuses to start until `.env` sets `BETTER_AUTH_SECRET`.
 
 The migrations are applied on every `docker compose up`, with no manual command: `server` starts only once `migrate` has finished without an error. The commands to run them by hand are in [docs/database](docs/database/README.md#migrations).
 
-The three Dockerfiles (`apps/*/docker/Dockerfile`) use the repository root as their build context. To get the APK alone:
+The three Dockerfiles (`apps/*/docker/Dockerfile`) use the repository root as their build context. The API one also builds the worker, with `--target worker`. To get the APK alone:
 
 ```bash
 docker build -f apps/mobile/docker/Dockerfile --target apk --output . .

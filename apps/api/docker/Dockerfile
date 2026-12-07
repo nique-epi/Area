@@ -27,16 +27,26 @@ FROM base AS deps
 COPY --from=manifests /repo .
 RUN bun install --frozen-lockfile --production --omit=peer --filter @area/api
 
-FROM oven/bun:${BUN_VERSION}-slim AS runner
-LABEL org.opencontainers.image.title="area-api" \
-      org.opencontainers.image.description="AREA application server" \
-      org.opencontainers.image.source="https://github.com/nique-epi/area"
+# What the server and the worker both run: the production dependencies and the bundle.
+FROM oven/bun:${BUN_VERSION}-slim AS runtime
+LABEL org.opencontainers.image.source="https://github.com/nique-epi/area"
 WORKDIR /app
 ENV NODE_ENV=production \
-    TZ=UTC \
-    PORT=8080
+    TZ=UTC
 COPY --from=deps --chown=bun:bun /repo/node_modules ./node_modules
 COPY --from=build --chown=bun:bun /repo/apps/api/dist ./dist
 USER bun
+
+# The queue consumers, without HTTP: docker build --target worker.
+FROM runtime AS worker
+LABEL org.opencontainers.image.title="area-worker" \
+      org.opencontainers.image.description="AREA worker"
+CMD ["bun", "dist/worker.js"]
+
+# Last stage, so a build without --target still produces the server.
+FROM runtime AS runner
+LABEL org.opencontainers.image.title="area-api" \
+      org.opencontainers.image.description="AREA application server"
+ENV PORT=8080
 EXPOSE 8080
 CMD ["bun", "dist/main.js"]
