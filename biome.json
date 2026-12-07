@@ -12,6 +12,7 @@
       "!apps/api",
       "!apps/web/AGENTS.md",
       "!**/bun.lock",
+      "!docs/design/**/source",
       "!.claude"
     ]
   },
