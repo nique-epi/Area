@@ -16,6 +16,7 @@ Three parts, each one a deliverable, in a TypeScript monorepo (Bun workspace + T
 | Application server | `apps/api`    | NestJS (ESM) run by Bun, Vitest, ESLint + Prettier   | All the business logic, REST API, the only part that calls the services |
 | Web client         | `apps/web`    | Next.js static export served by nginx, Vitest, Biome | UI in a browser, talks to the API only                                  |
 | Mobile client      | `apps/mobile` | Expo (React Native) with Expo Router, Jest, Biome    | Android app, talks to the API only                                      |
+| Documentation site | `apps/docs`   | Starlight on Astro, Mermaid, Biome                   | Developer documentation, deployed to GitHub Pages                       |
 | Shared code        | `packages/*`  | (empty for now)                                      | Code shared between the apps                                            |
 
 Exact versions are in each app's `package.json`; the README lists them. Each app has an
@@ -39,7 +40,8 @@ area/
 ├── apps/
 │   ├── api/       # NestJS: src/<module>/ (today health/), test/*.e2e-spec.ts, bruno/ (to come), docker/
 │   ├── web/       # Next.js App Router: src/app/, scripts/check-client-only.ts, docker/ (nginx)
-│   └── mobile/    # Expo: src/app/ (routes only), src/features/, src/core/, src/__tests__/, docker/
+│   ├── mobile/    # Expo: src/app/ (routes only), src/features/, src/core/, src/__tests__/, docker/
+│   └── docs/      # Starlight: src/content/docs/ (pages), src/components/ (diagrams), src/styles/
 ├── packages/      # shared code (empty)
 ├── .claude/       # rules/ and skills/ for agents (see below)
 ├── .github/       # workflows (api-ci, web-ci, mobile-ci, repo-ci) and PR template
@@ -61,7 +63,7 @@ Install once at the root: `bun install` (one `bun.lock`; it also installs the hu
 | Typecheck         | `bun run typecheck`                                                                       |
 | Unit tests        | `bun run test`                                                                            |
 | API e2e tests     | `bun run test:e2e`                                                                        |
-| Build             | `bun run build` (API bundle, web static export, Android Metro bundle)                     |
+| Build             | `bun run build` (API bundle, web static export, Android Metro bundle, documentation site) |
 | Everything, as CI | `bun run check`, plus `bunx biome ci .` (what `repo-ci.yml` runs on every PR)             |
 | One app only      | any task as `bunx turbo run <task> --filter=@area/api` (or `@area/web`, `@area/mobile`)   |
 | Docker            | `docker compose up --build`                                                               |
@@ -69,7 +71,8 @@ Install once at the root: `bun install` (one `bun.lock`; it also installs the hu
 
 CI: one workflow per app (`api-ci.yml`, `web-ci.yml`, `mobile-ci.yml`: lint, typecheck, tests,
 build, Docker image; the mobile one uploads the APK), triggered only when that app, `packages/`
-or the root config changes; `repo-ci.yml` runs commitlint on the PR's commits, `biome ci .` and
+or the root config changes; `docs-ci.yml` lints and builds the documentation site and deploys it to
+GitHub Pages on a push to `main`; `repo-ci.yml` runs commitlint on the PR's commits, `biome ci .` and
 `bun audit` on every PR.
 
 Never report a gate as green without having read its real output.
@@ -84,7 +87,8 @@ Never report a gate as green without having read its real output.
   session. Rules in the domain subfolders carry a `paths:` frontmatter field and load only when
   Claude reads a matching file (see Claude Code's [memory docs](https://code.claude.com/docs/en/memory),
   "Path-specific rules"). Situational rules live in skills under `.claude/skills/`
-  (`code-review`, `git-safety`, `commit-and-pr`) and load when their description matches the task.
+  (`code-review`, `git-safety`, `commit-and-pr`, `document-feature`) and load when their description
+  matches the task.
 - `.claude/agents/code-reviewer.md` is the review subagent; `.claude/settings.json` wires the hooks
   of `.claude/hooks/review-gate.ts`, which ask for that review when a turn ends on committed,
   unreviewed feature work and refuse `git push` / `gh pr create` until the branch's HEAD has a
@@ -99,6 +103,7 @@ Never report a gate as green without having read its real output.
 | Name a branch           | `.claude/rules/process/fix-process-nom-de-branche-type-slash-description.md` (`<type>/<id>-<description>`)                                                                                   |
 | Open a PR               | skill `commit-and-pr` (PR in English, draft until validated)                                                                                                                                 |
 | Finish a feature        | subagent `code-reviewer` before announcing it ready or pushing (skill `code-review`); `/feature-review` for a large or cross-app branch                                                      |
+| Document a feature      | skill `document-feature`, before committing the feature or opening its pull request (pages of `apps/docs`, `docs/`, README, diagrams)                                                        |
 | Review code             | skill `code-review`, run through the subagent `code-reviewer`                                                                                                                                |
 | Add/change an API route | `.claude/rules/api/fix-architecture-routes-rest-conventions.md`, `.claude/rules/api/swagger-api-docs.md` (Swagger decorators), `.claude/rules/api/bruno-api-tests.md` (one `.bru` per route) |
 | Add mobile code         | `.claude/rules/mobile/fix-architecture-mobile-feature-first.md` (feature-first layout, `src/app/` = routes only)                                                                             |
