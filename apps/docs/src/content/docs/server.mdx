@@ -12,6 +12,7 @@ This page tells you where to look when you need to change something. It describe
 | Part | State |
 |---|---|
 | Liveness probe | Available |
+| API description (OpenAPI) | Available |
 | Authentication | Available |
 | Database access | Available |
 | Email | Available |
@@ -43,6 +44,10 @@ flowchart LR
 | Worker | `bun run --cwd apps/api dev:worker` |
 
 Both processes read and write PostgreSQL. The API listens on port 8080 by default. The worker is a NestJS application without an HTTP server, and it is the only process that consumes the queue. The API does not import the runs module yet, so no route queues a run today: the dashed arrow is planned.
+
+## The API describes itself
+
+The running API serves the description of its routes, built from its controllers: a page to browse at `/docs`, and the OpenAPI document at `/docs/json` and `/docs/yaml`. The clients read that document as the contract, so a route missing from it is a defect.
 
 ## Authentication
 
