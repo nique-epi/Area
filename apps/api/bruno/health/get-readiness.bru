@@ -1,0 +1,24 @@
+meta {
+  name: Get readiness
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/health/ready
+  body: none
+  auth: none
+}
+
+tests {
+  test("serves requests with its database and Redis up", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().status).to.be.oneOf(["ok", "degraded"]);
+    expect(res.getBody().details.database.status).to.equal("up");
+    expect(res.getBody().details.redis.status).to.equal("up");
+  });
+
+  test("reports the worker separately", function () {
+    expect(res.getBody().details.worker.status).to.be.oneOf(["up", "degraded"]);
+  });
+}
