@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Connexion</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#0a0a0a}a:hover{color:#404040}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #ffffff; color: #0a0a0a; font-family: ui-sans-serif,system-ui,-apple-system,Roboto,sans-serif; display: flex; flex-direction: column; position: relative; overflow: hidden; -webkit-font-smoothing: antialiased">
+
+<div style="height: 56px; padding: 0 8px; display: flex; align-items: center; gap: 4px; flex-shrink: 0; border-bottom: 0">
+<a href="Main.dc.html" aria-label="Retour à l'adresse du serveur" style="width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: #0a0a0a; display: flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+<span style="line-height: 18px; color: #636363; font-size: 14px">192.168.1.20:8080</span>
+</div>
+<div style="flex: 1; padding: 8px 20px 32px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; line-height: 18px; color: #636363; font-weight: 500">Étape 2 sur 2</span>
+<h1 style="margin: 0; font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.4px">Connexion</h1>
+</div>
+<div role="tablist" style="display: flex; padding: 4px; background: #f5f5f5; border-radius: 10px">
+<sc-for list="{{modes}}" as="m" hint-placeholder-count="2"><button role="tab" aria-selected="{{m.selected}}" style="flex: 1; height: 36px; border: 0; border-radius: 7px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; background: {{m.bg}}; color: {{m.fg}}; box-shadow: {{m.shadow}}" onClick="{{m.pick}}">{{m.label}}</button></sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="em" style="font-size: 14px; font-weight: 500">Email</label><input id="em" type="email" value="lea.martin@exemple.fr" style="width: 100%; height: 44px; padding: 0 12px; border: 1px solid #e5e5e5; border-radius: 8px; background: #ffffff; font: inherit; font-size: 16px; color: #0a0a0a; box-shadow: 0 1px 2px rgba(0,0,0,.05); outline: none"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="pw" style="font-size: 14px; font-weight: 500">Mot de passe</label><div style="position: relative"><input id="pw" type="password" value="motdepasse" style="width: 100%; height: 44px; padding: 0 12px; border: 1px solid #e5e5e5; border-radius: 8px; background: #ffffff; font: inherit; font-size: 16px; color: #0a0a0a; box-shadow: 0 1px 2px rgba(0,0,0,.05); outline: none; padding-right: 48px"><button aria-label="Afficher le mot de passe" style="width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: #0a0a0a; display: flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; text-decoration: none; position: absolute; right: 0; top: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="color:#737373"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+<sc-if value="{{signup}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; line-height: 18px; color: #636363">Un email de confirmation vous sera envoyé.</span></sc-if>
+<div role="status" style="display: flex; gap: 12px; padding: 12px 14px; border: 1px solid #e5e5e5; border-radius: 10px; font-size: 14px; line-height: 20px; background: #fffbeb; border-color: #fde68a; color: #78350f"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span>Ce compte n'est pas encore confirmé. Ouvrez le lien reçu par email, puis reconnectez-vous.</span></div>
+<a href="Workflows.dc.html" style="height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid transparent; font: inherit; font-size: 15px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; cursor: pointer; white-space: nowrap; background: #171717; color: #fafafa; width: 100%">{{cta}}</a>
+<div style="color: #636363; display: flex; align-items: center; gap: 12px; font-size: 13px"><div style="height: 1px; background: #e5e5e5; flex: 1"></div>ou<div style="height: 1px; background: #e5e5e5; flex: 1"></div></div>
+<button style="height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid transparent; font: inherit; font-size: 15px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; cursor: pointer; white-space: nowrap; background: #ffffff; border-color: #e5e5e5; color: #0a0a0a; box-shadow: 0 1px 2px rgba(0,0,0,.05); width: 100%"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10c.8-2.3 3-4.1 5.6-4.1z"/></svg>Continuer avec Google</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { mode: 'in' };
+}
+renderVals() {
+const tabLook = (on) => ({ bg: on ? '#ffffff' : 'transparent', fg: on ? '#0a0a0a' : '#636363', shadow: on ? '0 1px 3px rgba(0,0,0,.1)' : 'none' });
+const modes = [{ id: 'in', label: 'Se connecter' }, { id: 'up', label: 'Créer un compte' }].map((m) => ({
+...m,
+selected: this.state.mode === m.id ? 'true' : 'false',
+...tabLook(this.state.mode === m.id),
+pick: () => this.setState({ mode: m.id })
+}));
+const signup = this.state.mode === 'up';
+return { modes, signup, cta: signup ? 'Créer le compte' : 'Se connecter' };
+}
+}
+</script>
+</body>
+</html>
