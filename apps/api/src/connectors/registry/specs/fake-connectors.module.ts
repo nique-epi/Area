@@ -1,4 +1,4 @@
-import { Injectable, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { Connector } from '../decorators/connector.decorator.js';
 import type {
   NodeDefinition,
@@ -7,11 +7,11 @@ import type {
 
 /** Test connector that receives and sends messages on a channel. */
 @Connector()
-@Injectable()
 export class EchoConnector implements ServiceConnector {
   readonly id = 'echo';
   readonly name = 'Echo';
   readonly description = 'Test service that repeats what it receives.';
+  readonly history: string[] = [];
   readonly actions: NodeDefinition[] = [
     {
       id: 'message_received',
@@ -51,7 +51,6 @@ export class EchoConnector implements ServiceConnector {
 
 /** Test connector with one action and no reaction. */
 @Connector()
-@Injectable()
 export class ClockConnector implements ServiceConnector {
   readonly id = 'clock';
   readonly name = 'Clock';

@@ -6,10 +6,12 @@ import {
   ConnectorDefinitionError,
   RegistryService,
 } from '../services/registry.service.js';
-import { EchoConnector, FakeConnectorsModule } from './connector.fixture.js';
+import {
+  EchoConnector,
+  FakeConnectorsModule,
+} from './fake-connectors.module.js';
 
 @Connector()
-@Injectable()
 class EchoTwinConnector extends EchoConnector {}
 
 @Injectable()
@@ -32,8 +34,11 @@ async function bootRegistry(...imports: Type[]) {
 }
 
 describe('RegistryService discovery', () => {
-  it('lists every connector of every module, sorted by id', async () => {
-    const moduleRef = await bootRegistry(FakeConnectorsModule);
+  it.each([
+    ['lists every connector of every module, sorted by id', []],
+    ['ignores a provider without the connector decorator', [PlainModule]],
+  ])('%s', async (_, extraModules: Type[]) => {
+    const moduleRef = await bootRegistry(FakeConnectorsModule, ...extraModules);
     expect(
       moduleRef
         .get(RegistryService)
@@ -46,17 +51,6 @@ describe('RegistryService discovery', () => {
   it('lists nothing when no connector is declared', async () => {
     const moduleRef = await bootRegistry();
     expect(moduleRef.get(RegistryService).list()).toEqual([]);
-    await moduleRef.close();
-  });
-
-  it('ignores a provider without the connector decorator', async () => {
-    const moduleRef = await bootRegistry(FakeConnectorsModule, PlainModule);
-    expect(
-      moduleRef
-        .get(RegistryService)
-        .list()
-        .map(({ id }) => id),
-    ).toEqual(['clock', 'echo']);
     await moduleRef.close();
   });
 

@@ -1,8 +1,23 @@
 import type {
   NodeDefinition,
+  ParameterSchema,
   ServiceConnector,
 } from '../../models/connector.model.js';
+import {
+  ClockConnector,
+  EchoConnector,
+} from '../../specs/fake-connectors.module.js';
 import { catalogueProblems } from './connector.helper.js';
+
+const parameters = (
+  properties: ParameterSchema['properties'],
+  required: string[],
+): ParameterSchema => ({
+  type: 'object',
+  properties,
+  required,
+  additionalProperties: false,
+});
 
 const node = (
   id: string,
@@ -11,12 +26,7 @@ const node = (
   id,
   name: id,
   description: `${id} node`,
-  parameters: {
-    type: 'object',
-    properties: {},
-    required: [],
-    additionalProperties: false,
-  },
+  parameters: parameters({}, []),
   publishes: [],
   ...overrides,
 });
@@ -39,26 +49,9 @@ describe('catalogueProblems', () => {
   });
 
   it('finds nothing in consistent connectors', () => {
-    const github = connector('github', {
-      actions: [
-        node('issue_opened', {
-          parameters: {
-            type: 'object',
-            properties: {
-              repository: { type: 'string', description: 'owner/name' },
-            },
-            required: ['repository'],
-            additionalProperties: false,
-          },
-          publishes: [
-            { key: 'title', type: 'string', description: 'Issue title' },
-            { key: 'number', type: 'number', description: 'Issue number' },
-          ],
-        }),
-      ],
-      reactions: [node('create_issue')],
-    });
-    expect(catalogueProblems([github, connector('discord')])).toEqual([]);
+    expect(
+      catalogueProblems([new EchoConnector(), new ClockConnector()]),
+    ).toEqual([]);
   });
 
   it('reports two connectors with the same id', () => {
@@ -90,14 +83,7 @@ describe('catalogueProblems', () => {
   it('reports a required parameter that is not declared', () => {
     const github = connector('github', {
       actions: [
-        node('issue_opened', {
-          parameters: {
-            type: 'object',
-            properties: {},
-            required: ['repository'],
-            additionalProperties: false,
-          },
-        }),
+        node('issue_opened', { parameters: parameters({}, ['repository']) }),
       ],
     });
     expect(catalogueProblems([github])).toEqual([

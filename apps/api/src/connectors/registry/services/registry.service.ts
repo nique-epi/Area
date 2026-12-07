@@ -1,6 +1,6 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { DiscoveryService } from '@nestjs/core';
-import { Connector } from '../decorators/connector.decorator.js';
+import { CONNECTOR_KEY } from '../decorators/connector.decorator.js';
 import type { ServiceConnector } from '../models/connector.model.js';
 import { catalogueProblems } from './helpers/connector.helper.js';
 
@@ -18,7 +18,7 @@ export class RegistryService implements OnModuleInit {
 
   onModuleInit(): void {
     const connectors = this.discovery
-      .getProviders({ metadataKey: Connector.KEY })
+      .getProviders({ metadataKey: CONNECTOR_KEY })
       .map((wrapper) => wrapper.instance as ServiceConnector);
     const problems = catalogueProblems(connectors);
     if (problems.length > 0) {

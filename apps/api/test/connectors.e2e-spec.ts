@@ -1,24 +1,36 @@
-import type { INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import type { App } from 'supertest/types.js';
 import type { AboutResponseDto } from '../src/about/validators/about.dto.js';
 import { AppModule } from '../src/app.module.js';
+import { setupApp } from '../src/app.setup.js';
 import type { CatalogResponseDto } from '../src/connectors/catalog/validators/catalog.dto.js';
+import type { ServiceConnector } from '../src/connectors/registry/index.js';
 import {
   ClockConnector,
   EchoConnector,
   FakeConnectorsModule,
-} from '../src/connectors/registry/specs/connector.fixture.js';
+} from '../src/connectors/registry/specs/fake-connectors.module.js';
+
+const contractOf = ({
+  id,
+  name,
+  description,
+  actions,
+  reactions,
+}: ServiceConnector) => ({ id, name, description, actions, reactions });
 
 describe('service discovery (e2e)', () => {
-  let app: INestApplication<App>;
+  let app: NestExpressApplication;
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule, FakeConnectorsModule],
     }).compile();
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication<NestExpressApplication>({
+      bodyParser: false,
+    });
+    setupApp(app);
     await app.init();
   });
 
@@ -64,30 +76,13 @@ describe('service discovery (e2e)', () => {
     ]);
   });
 
-  it('GET /services gives each node with its parameters and published keys', async () => {
+  it('GET /services gives each node with its parameters and published keys, and nothing else of the connector', async () => {
     const response = await request(app.getHttpServer())
       .get('/services')
       .expect(200);
-    const clock = new ClockConnector();
-    const echo = new EchoConnector();
 
     expect(response.body as CatalogResponseDto).toEqual({
-      services: [
-        {
-          id: clock.id,
-          name: clock.name,
-          description: clock.description,
-          actions: clock.actions,
-          reactions: clock.reactions,
-        },
-        {
-          id: echo.id,
-          name: echo.name,
-          description: echo.description,
-          actions: echo.actions,
-          reactions: echo.reactions,
-        },
-      ],
+      services: [new ClockConnector(), new EchoConnector()].map(contractOf),
     });
   });
 });

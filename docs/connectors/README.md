@@ -68,16 +68,15 @@ Deux services différents peuvent avoir un nœud de même `id`.
 ## Ajouter un connecteur
 
 1. Créer le module du service dans `apps/api/src/connectors/<service>/`.
-2. Y écrire une classe marquée `@Connector()` et `@Injectable()` qui implémente
-   `ServiceConnector`, et la déclarer dans les `providers` du module.
+2. Y écrire une classe marquée `@Connector()` qui implémente `ServiceConnector`, et la déclarer
+   dans les `providers` du module. `@Connector()` rend la classe injectable ; le compilateur refuse
+   une classe qui n'implémente pas `ServiceConnector`.
 3. Importer ce module dans `AppModule` (et dans `WorkerModule` quand le worker en aura besoin).
 
-Rien d'autre à toucher : ni le registre, ni les routes. Exemple complet :
-[`apps/api/src/connectors/registry/specs/connector.fixture.ts`](../../apps/api/src/connectors/registry/specs/connector.fixture.ts).
+Rien d'autre à toucher : ni le registre, ni les routes.
 
 ```ts
 @Connector()
-@Injectable()
 export class GithubConnector implements ServiceConnector {
   readonly id = 'github';
   readonly name = 'GitHub';
