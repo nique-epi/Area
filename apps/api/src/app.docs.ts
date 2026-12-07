@@ -4,8 +4,6 @@ import packageJson from '../package.json' with { type: 'json' };
 
 export const API_DOCS_PATH = 'docs';
 
-// Served in every environment: the description is the public contract of the
-// web and mobile clients and holds no secret.
 export function setupApiDocs(app: NestExpressApplication): void {
   const config = new DocumentBuilder()
     .setTitle('AREA API')
