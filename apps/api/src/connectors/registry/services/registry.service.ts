@@ -1,7 +1,10 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { DiscoveryService } from '@nestjs/core';
 import { CONNECTOR_KEY } from '../decorators/connector.decorator.js';
-import type { ServiceConnector } from '../models/connector.model.js';
+import type {
+  ServiceConnector,
+  ServiceDefinition,
+} from '../models/connector.model.js';
 import { catalogueProblems } from './helpers/connector.helper.js';
 
 /** Error thrown at boot when the discovered connectors are inconsistent. */
@@ -9,10 +12,19 @@ export class ConnectorDefinitionError extends Error {
   override readonly name = 'ConnectorDefinitionError';
 }
 
-/** Holds every service connector of the application, discovered at boot. */
+/** Error thrown when no connector serves the requested service. */
+export class UnknownServiceError extends Error {
+  override readonly name = 'UnknownServiceError';
+
+  constructor(readonly serviceId: string) {
+    super(`no connector serves the service "${serviceId}"`);
+  }
+}
+
+/** Finds every service connector at boot and gives them out by service id. */
 @Injectable()
 export class RegistryService implements OnModuleInit {
-  private connectors: ServiceConnector[] = [];
+  private connectors = new Map<string, ServiceConnector>();
 
   constructor(private readonly discovery: DiscoveryService) {}
 
@@ -20,14 +32,28 @@ export class RegistryService implements OnModuleInit {
     const connectors = this.discovery
       .getProviders({ metadataKey: CONNECTOR_KEY })
       .map((wrapper) => wrapper.instance as ServiceConnector);
-    const problems = catalogueProblems(connectors);
+    const problems = catalogueProblems(
+      connectors.map(({ definition }) => definition),
+    );
     if (problems.length > 0) {
       throw new ConnectorDefinitionError(problems.join('; '));
     }
-    this.connectors = connectors.toSorted((a, b) => (a.id < b.id ? -1 : 1));
+    this.connectors = new Map(
+      connectors
+        .map((connector) => [connector.definition.id, connector] as const)
+        .toSorted(([a], [b]) => (a < b ? -1 : 1)),
+    );
   }
 
-  list(): ServiceConnector[] {
-    return this.connectors;
+  get(serviceId: string): ServiceConnector {
+    const connector = this.connectors.get(serviceId);
+    if (!connector) {
+      throw new UnknownServiceError(serviceId);
+    }
+    return connector;
+  }
+
+  definitions(): ServiceDefinition[] {
+    return [...this.connectors.values()].map(({ definition }) => definition);
   }
 }

@@ -33,11 +33,16 @@ export type NodeDefinition = {
   publishes: PublishedKey[];
 };
 
-/** A third-party service with the actions and reactions it offers. */
+/** What a third-party service offers, as plain data the clients can read. */
+export type ServiceDefinition = {
+  id: string;
+  name: string;
+  description: string;
+  actions: NodeDefinition[];
+  reactions: NodeDefinition[];
+};
+
+/** The server side of a third-party service. */
 export interface ServiceConnector {
-  readonly id: string;
-  readonly name: string;
-  readonly description: string;
-  readonly actions: NodeDefinition[];
-  readonly reactions: NodeDefinition[];
+  readonly definition: ServiceDefinition;
 }

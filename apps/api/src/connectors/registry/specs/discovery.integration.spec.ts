@@ -5,6 +5,7 @@ import { RegistryModule } from '../registry.module.js';
 import {
   ConnectorDefinitionError,
   RegistryService,
+  UnknownServiceError,
 } from '../services/registry.service.js';
 import {
   EchoConnector,
@@ -42,7 +43,7 @@ describe('RegistryService discovery', () => {
     expect(
       moduleRef
         .get(RegistryService)
-        .list()
+        .definitions()
         .map(({ id }) => id),
     ).toEqual(['clock', 'echo']);
     await moduleRef.close();
@@ -50,7 +51,23 @@ describe('RegistryService discovery', () => {
 
   it('lists nothing when no connector is declared', async () => {
     const moduleRef = await bootRegistry();
-    expect(moduleRef.get(RegistryService).list()).toEqual([]);
+    expect(moduleRef.get(RegistryService).definitions()).toEqual([]);
+    await moduleRef.close();
+  });
+
+  it('gives out the connector of a service by its id', async () => {
+    const moduleRef = await bootRegistry(FakeConnectorsModule);
+    expect(moduleRef.get(RegistryService).get('echo')).toBe(
+      moduleRef.get(EchoConnector),
+    );
+    await moduleRef.close();
+  });
+
+  it('refuses a service no connector serves', async () => {
+    const moduleRef = await bootRegistry(FakeConnectorsModule);
+    expect(() => moduleRef.get(RegistryService).get('github')).toThrow(
+      UnknownServiceError,
+    );
     await moduleRef.close();
   });
 

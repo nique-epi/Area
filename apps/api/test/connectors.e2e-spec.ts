@@ -5,20 +5,11 @@ import type { AboutResponseDto } from '../src/about/validators/about.dto.js';
 import { AppModule } from '../src/app.module.js';
 import { setupApp } from '../src/app.setup.js';
 import type { CatalogResponseDto } from '../src/connectors/catalog/validators/catalog.dto.js';
-import type { ServiceConnector } from '../src/connectors/registry/index.js';
 import {
   ClockConnector,
   EchoConnector,
   FakeConnectorsModule,
 } from '../src/connectors/registry/specs/fake-connectors.module.js';
-
-const contractOf = ({
-  id,
-  name,
-  description,
-  actions,
-  reactions,
-}: ServiceConnector) => ({ id, name, description, actions, reactions });
 
 describe('service discovery (e2e)', () => {
   let app: NestExpressApplication;
@@ -82,7 +73,10 @@ describe('service discovery (e2e)', () => {
       .expect(200);
 
     expect(response.body as CatalogResponseDto).toEqual({
-      services: [new ClockConnector(), new EchoConnector()].map(contractOf),
+      services: [
+        new ClockConnector().definition,
+        new EchoConnector().definition,
+      ],
     });
   });
 });

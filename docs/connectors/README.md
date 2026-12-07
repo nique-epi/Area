@@ -12,13 +12,18 @@ ou des deux réponses le met à jour dans la même pull request.
 
 Le contrat est dans [`apps/api/src/connectors/registry/models/connector.model.ts`](../../apps/api/src/connectors/registry/models/connector.model.ts).
 
-| Champ de `ServiceConnector` | Contenu                                                                                        |
-| --------------------------- | ---------------------------------------------------------------------------------------------- |
-| `id`                        | Clé stable du service (`github`). C'est elle que `ServiceConnection.serviceId` stocke en base. |
-| `name`                      | Nom affiché (`GitHub`)                                                                         |
-| `description`               | Une phrase sur le service                                                                      |
-| `actions`                   | Les actions, une `NodeDefinition` chacune                                                      |
-| `reactions`                 | Les réactions, une `NodeDefinition` chacune                                                    |
+Un connecteur (`ServiceConnector`) porte sa description dans un seul champ, `definition`, de type
+`ServiceDefinition`. C'est de la donnée pure, servie telle quelle aux clients. Le reste du
+connecteur (le code qui appelle le service, ses dépendances injectées) n'en fait pas partie et ne
+peut donc jamais se retrouver dans une réponse.
+
+| Champ de `ServiceDefinition` | Contenu                                                                                        |
+| ---------------------------- | ---------------------------------------------------------------------------------------------- |
+| `id`                         | Clé stable du service (`github`). C'est elle que `ServiceConnection.serviceId` stocke en base. |
+| `name`                       | Nom affiché (`GitHub`)                                                                         |
+| `description`                | Une phrase sur le service                                                                      |
+| `actions`                    | Les actions, une `NodeDefinition` chacune                                                      |
+| `reactions`                  | Les réactions, une `NodeDefinition` chacune                                                    |
 
 Une action et une réaction se décrivent de la même façon (`NodeDefinition`) :
 
@@ -31,7 +36,8 @@ Une action et une réaction se décrivent de la même façon (`NodeDefinition`) 
 | `publishes`   | Les clés que le nœud publie pour les nœuds suivants du workflow |
 
 Le contrat ne porte aujourd'hui que la description. Les méthodes qui interrogent un service ou
-exécutent une réaction s'y ajouteront avec le polling et le moteur d'exécution.
+exécutent une réaction s'ajouteront à côté de `definition` avec le polling et le moteur
+d'exécution.
 
 ### Les paramètres
 
@@ -51,6 +57,15 @@ Un client peut le passer à n'importe quel validateur JSON Schema ou générateu
 d'une issue : `{ key: 'title', type: 'string', description: 'Issue title' }`. `type` vaut
 `string`, `number` ou `boolean`.
 
+## Le registre
+
+`RegistryService` trouve les connecteurs au démarrage et les range par `id` de service. Il offre :
+
+| Méthode         | Rôle                                                                                            |
+| --------------- | ----------------------------------------------------------------------------------------------- |
+| `get(id)`       | Le connecteur du service `id`. Lève `UnknownServiceError` si aucun connecteur ne le sert.       |
+| `definitions()` | Les `ServiceDefinition` de tous les services, triées par `id` : ce que servent les deux routes. |
+
 ## Les vérifications au démarrage
 
 Le registre refuse de démarrer l'application (`ConnectorDefinitionError`, un message par problème,
@@ -68,7 +83,8 @@ Deux services différents peuvent avoir un nœud de même `id`.
 ## Ajouter un connecteur
 
 1. Créer le module du service dans `apps/api/src/connectors/<service>/`.
-2. Y écrire une classe marquée `@Connector()` qui implémente `ServiceConnector`, et la déclarer
+2. Y écrire une classe marquée `@Connector()` qui implémente `ServiceConnector` (sa description
+   dans `definition`), et la déclarer
    dans les `providers` du module. `@Connector()` rend la classe injectable ; le compilateur refuse
    une classe qui n'implémente pas `ServiceConnector`.
 3. Importer ce module dans `AppModule` (et dans `WorkerModule` quand le worker en aura besoin).
@@ -78,26 +94,30 @@ Rien d'autre à toucher : ni le registre, ni les routes.
 ```ts
 @Connector()
 export class GithubConnector implements ServiceConnector {
-  readonly id = 'github';
-  readonly name = 'GitHub';
-  readonly description = 'Code hosting and issues.';
-  readonly actions: NodeDefinition[] = [
-    {
-      id: 'issue_opened',
-      name: 'Issue opened',
-      description: 'An issue was opened in a repository.',
-      parameters: {
-        type: 'object',
-        properties: {
-          repository: { type: 'string', description: 'owner/name' },
+  readonly definition: ServiceDefinition = {
+    id: 'github',
+    name: 'GitHub',
+    description: 'Code hosting and issues.',
+    actions: [
+      {
+        id: 'issue_opened',
+        name: 'Issue opened',
+        description: 'An issue was opened in a repository.',
+        parameters: {
+          type: 'object',
+          properties: {
+            repository: { type: 'string', description: 'owner/name' },
+          },
+          required: ['repository'],
+          additionalProperties: false,
         },
-        required: ['repository'],
-        additionalProperties: false,
+        publishes: [
+          { key: 'title', type: 'string', description: 'Issue title' },
+        ],
       },
-      publishes: [{ key: 'title', type: 'string', description: 'Issue title' }],
-    },
-  ];
-  readonly reactions: NodeDefinition[] = [];
+    ],
+    reactions: [],
+  };
 }
 ```
 
@@ -131,12 +151,15 @@ description de ses actions et réactions. Les services sont triés par `id`.
 
 - `client.host` : l'adresse IP que le serveur voit pour le client (`req.ip` d'Express).
 - `server.current_time` : l'heure du serveur en secondes Unix.
-- `services[].name` et `actions[].name` : les `id` du connecteur et du nœud.
+- `services[].name` et `actions[].name` : les `id` du service et du nœud.
+
+Le controller passe l'IP du client, `definitions()` et l'heure au helper pur `toAboutResponse`,
+qui construit ce document.
 
 ## `GET /services`
 
-Sans session. Donne, pour chaque service, la définition complète de ses actions et réactions :
-c'est ce qu'un client lit pour construire le formulaire d'un nœud et proposer ses clés publiées.
+Sans session. Donne la `ServiceDefinition` de chaque service, telle quelle : c'est ce qu'un client
+lit pour construire le formulaire d'un nœud et proposer ses clés publiées.
 
 ```json
 {

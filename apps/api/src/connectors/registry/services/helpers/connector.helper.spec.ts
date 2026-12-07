@@ -1,7 +1,7 @@
 import type {
   NodeDefinition,
   ParameterSchema,
-  ServiceConnector,
+  ServiceDefinition,
 } from '../../models/connector.model.js';
 import {
   ClockConnector,
@@ -31,10 +31,10 @@ const node = (
   ...overrides,
 });
 
-const connector = (
+const service = (
   id: string,
-  overrides: Partial<ServiceConnector> = {},
-): ServiceConnector => ({
+  overrides: Partial<ServiceDefinition> = {},
+): ServiceDefinition => ({
   id,
   name: id,
   description: `${id} service`,
@@ -44,34 +44,37 @@ const connector = (
 });
 
 describe('catalogueProblems', () => {
-  it('finds nothing when there is no connector', () => {
+  it('finds nothing when there is no service', () => {
     expect(catalogueProblems([])).toEqual([]);
   });
 
-  it('finds nothing in consistent connectors', () => {
+  it('finds nothing in consistent services', () => {
     expect(
-      catalogueProblems([new EchoConnector(), new ClockConnector()]),
+      catalogueProblems([
+        new EchoConnector().definition,
+        new ClockConnector().definition,
+      ]),
     ).toEqual([]);
   });
 
-  it('reports two connectors with the same id', () => {
-    expect(
-      catalogueProblems([connector('github'), connector('github')]),
-    ).toEqual(['two connectors use the id "github"']);
+  it('reports two services with the same id', () => {
+    expect(catalogueProblems([service('github'), service('github')])).toEqual([
+      'two connectors use the id "github"',
+    ]);
   });
 
-  it('reports an id once however many connectors share it', () => {
+  it('reports an id once however many services share it', () => {
     expect(
       catalogueProblems([
-        connector('github'),
-        connector('github'),
-        connector('github'),
+        service('github'),
+        service('github'),
+        service('github'),
       ]),
     ).toEqual(['two connectors use the id "github"']);
   });
 
   it('reports an action and a reaction with the same id', () => {
-    const github = connector('github', {
+    const github = service('github', {
       actions: [node('issue')],
       reactions: [node('issue')],
     });
@@ -81,7 +84,7 @@ describe('catalogueProblems', () => {
   });
 
   it('reports a required parameter that is not declared', () => {
-    const github = connector('github', {
+    const github = service('github', {
       actions: [
         node('issue_opened', { parameters: parameters({}, ['repository']) }),
       ],
@@ -92,7 +95,7 @@ describe('catalogueProblems', () => {
   });
 
   it('reports a key published twice by the same node', () => {
-    const github = connector('github', {
+    const github = service('github', {
       actions: [
         node('issue_opened', {
           publishes: [
@@ -108,8 +111,8 @@ describe('catalogueProblems', () => {
   });
 
   it('lets two services use the same node id', () => {
-    const github = connector('github', { actions: [node('new_message')] });
-    const discord = connector('discord', { actions: [node('new_message')] });
+    const github = service('github', { actions: [node('new_message')] });
+    const discord = service('discord', { actions: [node('new_message')] });
     expect(catalogueProblems([github, discord])).toEqual([]);
   });
 });

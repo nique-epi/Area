@@ -1,14 +1,14 @@
 import type {
   NodeDefinition,
-  ServiceConnector,
+  ServiceDefinition,
 } from '../../models/connector.model.js';
 
 const repeated = (values: string[]) => [
   ...new Set(values.filter((value, index) => values.indexOf(value) !== index)),
 ];
 
-function nodeProblems(connectorId: string, node: NodeDefinition): string[] {
-  const where = `${connectorId}.${node.id}`;
+function nodeProblems(serviceId: string, node: NodeDefinition): string[] {
+  const where = `${serviceId}.${node.id}`;
   const declared = Object.keys(node.parameters.properties);
   return [
     ...node.parameters.required
@@ -20,22 +20,22 @@ function nodeProblems(connectorId: string, node: NodeDefinition): string[] {
   ];
 }
 
-function connectorProblems(connector: ServiceConnector): string[] {
-  const nodes = [...connector.actions, ...connector.reactions];
+function serviceProblems(service: ServiceDefinition): string[] {
+  const nodes = [...service.actions, ...service.reactions];
   return [
     ...repeated(nodes.map(({ id }) => id)).map(
-      (id) => `${connector.id} declares "${id}" twice`,
+      (id) => `${service.id} declares "${id}" twice`,
     ),
-    ...nodes.flatMap((node) => nodeProblems(connector.id, node)),
+    ...nodes.flatMap((node) => nodeProblems(service.id, node)),
   ];
 }
 
-/** Lists what makes a set of connectors inconsistent; empty when they are valid. */
-export function catalogueProblems(connectors: ServiceConnector[]): string[] {
+/** Lists what makes a set of service definitions inconsistent; empty when they are valid. */
+export function catalogueProblems(services: ServiceDefinition[]): string[] {
   return [
-    ...repeated(connectors.map(({ id }) => id)).map(
+    ...repeated(services.map(({ id }) => id)).map(
       (id) => `two connectors use the id "${id}"`,
     ),
-    ...connectors.flatMap(connectorProblems),
+    ...services.flatMap(serviceProblems),
   ];
 }
