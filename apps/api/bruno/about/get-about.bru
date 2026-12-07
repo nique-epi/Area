@@ -1,0 +1,26 @@
+meta {
+  name: Get about.json
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/about.json
+  auth: none
+}
+
+docs {
+  Describes the platform: the address the server sees for the client, the
+  server time in Unix seconds, and every service with its actions and
+  reactions. Needs no session.
+}
+
+tests {
+  test("describes the client, the time and the services", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.client.host).to.be.a("string");
+    expect(body.server.current_time).to.be.a("number");
+    expect(body.server.services).to.be.an("array");
+  });
+}
