@@ -5,7 +5,7 @@ description: 'Writes or updates the AREA documentation (the Starlight site in ap
 
 # Documenting a feature
 
-The site (`apps/docs`, deployed to <https://nique-epi.github.io/area/> by `docs-ci.yml`) is read by the team and by the Epitech jury. It stays worth reading only if every page sounds like the same author and states what the code really does. This skill puts a finished feature on the right pages, in the style of the pages already merged (`overview.mdx`, `server.mdx`, `project-layout.md`), draws what needs drawing, and checks that the site still builds.
+The site (`apps/docs`, deployed to <https://nique-epi.github.io/Area/> by `docs-ci.yml`) is read by the team and by the Epitech jury. It stays worth reading only if every page sounds like the same author and states what the code really does. This skill puts a finished feature on the right pages, in the style of the pages already merged (`overview.mdx`, `server.mdx`, `project-layout.md`), draws what needs drawing, and checks that the site still builds.
 
 The reader to write for: a developer who will use the feature tomorrow without opening its code.
 
@@ -54,7 +54,7 @@ Pages of the site live in `apps/docs/src/content/docs/`. A new page also gets it
 
 A fact is written in one place and linked from the others: two copies drift apart within a month. The subsystem page says what exists and how to use it; the reason for a choice between alternatives goes to an ADR, which the page links. An accepted ADR is never rewritten: a new decision gets a new record that supersedes it.
 
-Internal links carry the site base and the anchor: `/area/server/#a-workflow-run`. The build checks them. A link to a file of the repository is the full GitHub URL: `https://github.com/nique-epi/area/blob/main/<path>`.
+Internal links carry the site base and the anchor: `/Area/server/#a-workflow-run`. The build checks them. A link to a file of the repository is the full GitHub URL: `https://github.com/nique-epi/area/blob/main/<path>`.
 
 ## 4. Write in the house style
 
@@ -123,7 +123,7 @@ Add the section where the concept belongs (not at the end), then update the page
 
 ### New subsystem page
 
-Mirror `server.mdx`. The file name is the slug: `web.mdx` is served at `/area/web/`.
+Mirror `server.mdx`. The file name is the slug: `web.mdx` is served at `/Area/web/`.
 
 ````markdown
 ---
@@ -131,7 +131,7 @@ title: Web client
 description: What the web client does, how its parts fit together and where to find them in the code.
 ---
 
-<One paragraph: what the subsystem is responsible for, what it knows nothing about, and a link to the [Overview](/area/overview/).>
+<One paragraph: what the subsystem is responsible for, what it knows nothing about, and a link to the [Overview](/Area/overview/).>
 
 This page tells you where to look when you need to change something. It describes what exists today and says plainly what does not exist yet.
 
@@ -170,7 +170,7 @@ Sections stay in their order. A command goes in its own `bash` block, followed b
 
    The exit code must be 0 and the log must say "All internal links are valid".
 3. Format and lint: `bunx biome ci .` from the repository root.
-4. Look at every diagram you added or changed in the browser (`bunx turbo run dev --filter=@area/docs`, then `http://localhost:4321/area/`): in the light and the dark theme, at the width of the page and at the width of a phone, with the checks of `references/diagrams.md`. A diagram that was not looked at is not finished.
+4. Look at every diagram you added or changed in the browser (`bunx turbo run dev --filter=@area/docs`, then `http://localhost:4321/Area/`): in the light and the dark theme, at the width of the page and at the width of a phone, with the checks of `references/diagrams.md`. A diagram that was not looked at is not finished.
 5. Reread the first paragraph of every section you touched as someone who has not read the code: it must say what the thing is and where it lives without the rest of the page.
 
 ## 8. Report

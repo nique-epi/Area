@@ -105,13 +105,13 @@ bun run --cwd apps/api dev:worker
 
 ## Documentation
 
-The developer documentation is a site in `apps/docs`: the overview of the project, the layout of the repository and one page per subsystem, with their diagrams. It is deployed to <https://nique-epi.github.io/area/> on every push to `main` that changes the site.
+The developer documentation is a site in `apps/docs`: the overview of the project, the layout of the repository and one page per subsystem, with their diagrams. It is deployed to <https://nique-epi.github.io/Area/> on every push to `main` that changes the site.
 
 ```bash
 bunx turbo run dev --filter=@area/docs
 ```
 
-Serves the site on <http://localhost:4321/area/>. `bun run dev` starts it with the three apps. How a page and a diagram are written is on the site, under "Writing documentation".
+Serves the site on <http://localhost:4321/Area/>. `bun run dev` starts it with the three apps. How a page and a diagram are written is on the site, under "Writing documentation".
 
 ## Checks
 

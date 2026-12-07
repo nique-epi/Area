@@ -2,7 +2,7 @@
 
 This app's versions of Astro and Starlight are likely newer than what you know. Read <https://docs.astro.build/en/getting-started/> and <https://starlight.astro.build/getting-started/> for the versions pinned in `package.json` before changing the config or a component.
 
-The site is served under the base `/area` (`astro.config.mjs`). Starlight does not add it to a link written in a page: an internal link is written `/area/<page>/`, and the build fails on one that leads nowhere (`starlight-links-validator`).
+The site is served under the base `/Area` (`astro.config.mjs`). Starlight does not add it to a link written in a page: an internal link is written `/Area/<page>/`, and the build fails on one that leads nowhere (`starlight-links-validator`).
 
 Mermaid diagrams are drawn in the browser by `astro-mermaid`, so `bun run build` passes on a diagram that does not parse. Open the page in `bun run dev` after changing a diagram.
 

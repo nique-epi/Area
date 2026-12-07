@@ -44,7 +44,7 @@ apps/api/
 └── docker/
 ```
 
-A unit test sits beside the file it tests (`*.spec.ts`); a test that needs the database or Redis goes to `test/`. See [Application server](/area/server/).
+A unit test sits beside the file it tests (`*.spec.ts`); a test that needs the database or Redis goes to `test/`. See [Application server](/Area/server/).
 
 ## `apps/web`: the web client
 
@@ -80,7 +80,7 @@ A dependency is added with `bunx expo install <package>` from `apps/mobile`, nev
 
 ## `apps/docs`: this site
 
-Starlight on Astro. See [Writing documentation](/area/writing-documentation/).
+Starlight on Astro. See [Writing documentation](/Area/writing-documentation/).
 
 ```
 apps/docs/

@@ -5,7 +5,7 @@ import mermaid from 'astro-mermaid';
 import starlightLinksValidator from 'starlight-links-validator';
 
 const REPOSITORY = 'https://github.com/nique-epi/area';
-const BASE = '/area';
+const BASE = '/Area';
 
 export default defineConfig({
   site: 'https://nique-epi.github.io',
