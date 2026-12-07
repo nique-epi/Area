@@ -16,7 +16,8 @@ guesses the shape from the controller code. (Rule taken from the Novra project, 
 `@nestjs/swagger` builds the document from the controllers. `apps/api/src/app.docs.ts` holds
 `setupApiDocs`, called by `setupApp`, so `main.ts` and the e2e tests serve the same docs:
 
-- Swagger UI at `/docs`, the JSON description at `/docs-json`;
+- Swagger UI at `/docs`, the description at `/docs/json` and `/docs/yaml` (set with
+  `jsonDocumentUrl` and `yamlDocumentUrl`; the library's default is `/docs-json`);
 - served in every environment, production included: the image runs with
   `NODE_ENV=production` and the subject requires the description while the stack runs. It holds
   no secret;
