@@ -22,9 +22,9 @@ describe('API docs (e2e)', () => {
     expect(response.text).toContain('swagger-ui');
   });
 
-  it('GET /docs-json describes GET /health/live and its response', async () => {
+  it('GET /docs/json describes GET /health/live and its response', async () => {
     const response = await request(app.getHttpServer())
-      .get('/docs-json')
+      .get('/docs/json')
       .expect(200);
     const document = response.body as OpenAPIObject;
     expect(document.paths['/health/live']).toMatchObject({
@@ -45,5 +45,13 @@ describe('API docs (e2e)', () => {
       properties: { status: { type: 'string', enum: ['ok'], example: 'ok' } },
       required: ['status'],
     });
+  });
+
+  it('GET /docs/yaml serves the same document as YAML', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/docs/yaml')
+      .expect(200);
+    expect(response.type).toBe('text/yaml');
+    expect(response.text).toContain('/health/live:');
   });
 });
