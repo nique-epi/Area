@@ -47,7 +47,9 @@ Both processes read and write PostgreSQL. The API listens on port 8080 by defaul
 
 ## The API describes itself
 
-The running API serves the description of its routes, built from its controllers: a page to browse at `/docs`, and the OpenAPI document at `/docs/json` and `/docs/yaml`. That document is the contract the clients are written against, so a route missing from it is a defect. No client reads it by program yet.
+The running API serves the description of its routes, built from its controllers: a page to browse at `/docs`, and the OpenAPI document at `/docs/json` and `/docs/yaml`. That document is the contract the clients are written against, so a route missing from it is a defect.
+
+The web and mobile clients call the API through a client generated from that document: one function per route, named after its controller and method (`healthLive` for the liveness probe), and one type per DTO. `bun run api-client:generate` exports the document without starting the API, so without a database, then regenerates the client. A change to a route or a DTO is committed with the regenerated client; the API CI regenerates it and fails when the two differ.
 
 ## Authentication
 
@@ -120,6 +122,7 @@ The cost is a second service to run: Redis must be deployed, protected and persi
 | You want to… | Look at |
 |---|---|
 | Add a route | a controller in `src/<module>/`; it is private unless marked `@AllowAnonymous()` |
+| Change what the API description says, or how its operations are named | `src/app.docs.ts`; then `bun run api-client:generate` |
 | Change the sign-in rules or a rate limit | `src/auth/services/helpers/auth.helper.ts`, `src/auth/constants/auth.constants.ts` |
 | Change what a run does | `execute()` in `src/workflows/runs/services/runs.service.ts` |
 | Add a queue consumer | a `*.processor.ts` file, declared in `src/worker.module.ts` |
