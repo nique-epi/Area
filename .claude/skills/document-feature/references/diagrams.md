@@ -20,7 +20,7 @@ How to draw a diagram for the site in `apps/docs`: which kind, which colors, how
 Write the question the picture answers, in one sentence: "which part talks to which", "what happens between queuing a run and its end". That sentence goes just above the diagram.
 
 - No question, or a question the text already answers in two lines: no diagram.
-- Parallel facts (a thing, its state, its folder): a table.
+- Parallel facts (a thing, its state): a table.
 - Questions asked in order ("is it X? then…"): a table (question, answer if yes), never a decision tree with sentences in diamonds.
 - A list of steps one person follows: a numbered list.
 
@@ -44,7 +44,7 @@ Rules that hold for every kind:
 - Every arrow carries a label that says what crosses it: "HTTP", "SQL", "jobs", "copies the APK". Never "uses".
 - No crossing arrows. If two arrows cross, remove a box from the picture and say in the text what was left out, or split the diagram.
 - A part that is not written yet is drawn with the `planned` role and the word "planned". It is redrawn filled in the change that makes it exist.
-- The detail goes in a table under the diagram, one row per box or per arrow: what happens, where in the code.
+- The detail goes in a table under the diagram, one row per box or per arrow: what happens, told with the roles of the page. Where to change it goes in the closing "Where to intervene" table.
 
 ## 3. The palette
 
@@ -100,9 +100,9 @@ flowchart LR
 ```mermaid
 sequenceDiagram
   accTitle: The life of a workflow run
-  accDescr: A caller asks RunsService to enqueue a run. RunsService adds a job to the Redis queue and returns the run identifier at once. Later the worker takes the job and executes it.
+  accDescr: A caller asks the runs service to enqueue a run. The runs service adds a job to the Redis queue and returns the run identifier at once. Later the worker takes the job and executes it.
   participant C as Caller
-  participant S as RunsService
+  participant S as Runs service
   participant Q as Redis queue
   C->>S: enqueue(workflowId)
   S->>Q: add job

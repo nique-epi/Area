@@ -59,9 +59,9 @@ What happens between queuing a run and its end? The runs service queues a run an
 ```mermaid
 sequenceDiagram
   accTitle: The life of a workflow run
-  accDescr: A caller asks RunsService to enqueue a run. RunsService adds a job to the Redis queue and returns the run identifier at once. Later the worker takes the job and calls RunsService to execute it, which writes the run as RUNNING, then as SUCCEEDED, in PostgreSQL.
+  accDescr: A caller asks the runs service to enqueue a run. The runs service adds a job to the Redis queue and returns the run identifier at once. Later the worker takes the job and calls the runs service to execute it, which writes the run as RUNNING, then as SUCCEEDED, in PostgreSQL.
   participant C as Caller
-  participant S as RunsService
+  participant S as Runs service
   participant Q as Redis queue
   participant W as Worker
   participant D as PostgreSQL

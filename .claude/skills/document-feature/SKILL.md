@@ -82,8 +82,9 @@ When using the thing is clearer shown than told, add one short code example (und
 
 - A sentence names a thing by what it does: "the worker consumes the queue", not "`ExecuteRunProcessor` consumes `RUNS_QUEUE`". A reader who does not know the code must follow the paragraph.
 - Backticks are for what the reader types or searches as is: a command, a route, a value, a decorator, a table name. Two per paragraph at most; a paragraph that needs more is a table.
-- File paths live in two places only: `project-layout.md`, which is the map, and the closing table "Where to intervene" of a subsystem page. No path in a heading, in the running text, in a box of a diagram or in another table of a subsystem page. Two exceptions: the folder of the subsystem, once, in the opening sentence of its page; and a table whose subject is where things go in the repository, as on `writing-documentation.mdx`.
-- A sequence diagram may name the methods called (`enqueue`, `execute`), since it shows calls. The text and the table under it use the roles.
+- On a subsystem page, file paths live in the closing table "Where to intervene" and nowhere else: no path in a heading, in the running text, in a box of a diagram or in another table. One exception: the folder of the subsystem, once, in the opening sentence.
+- The other pages name a folder or a file only where it is the subject: `project-layout.md` is the map of the repository, `overview.mdx` names the folder of each part, `writing-documentation.mdx` says where a page and its tools live.
+- A sequence diagram may name the methods called (`enqueue`, `execute`), since it shows calls. Its participants, its description, the text and the table under it use the roles ("Runs service").
 - A value is given as its value ("7 days", "port 8080"), without the name of the constant that holds it.
 - Every quantity has its unit: milliseconds, requests per minute, days.
 - One word per thing, the one of the Vocabulary table of `overview.mdx`: service, Action, REAction, workflow, run. The code and the database say `workflow`; "AREA" names the product and, for a user, a workflow.
