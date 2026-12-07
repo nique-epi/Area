@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Historique d'un workflow</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#0a0a0a}a:hover{color:#404040}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #ffffff; color: #0a0a0a; font-family: ui-sans-serif,system-ui,-apple-system,Roboto,sans-serif; display: flex; flex-direction: column; position: relative; overflow: hidden; -webkit-font-smoothing: antialiased">
+
+<div style="height: 56px; padding: 0 8px; display: flex; align-items: center; gap: 4px; border-bottom: 1px solid #e5e5e5; flex-shrink: 0">
+<a href="Workflows.dc.html" aria-label="Retour aux workflows" style="width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: #0a0a0a; display: flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+<h1 style="flex: 1; margin: 0; font-size: 17px; font-weight: 600; padding-left: 4px">Historique</h1>
+<button aria-label="Rafraîchir l'historique" style="width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: #0a0a0a; display: flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+</div>
+<div style="background: #ffffff; border: 1px solid #e5e5e5; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.05); margin: 16px 16px 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<span style="font-size: 17px; font-weight: 600">Issue Linear terminée → mail</span>
+<span style="display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; background: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d">Actif</span>
+</div>
+<div style="height: 1px; background: #e5e5e5"></div>
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 20px">
+<div style="display: flex; gap: 10px"><span style="font-size: 12px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: #636363; width: 56px; flex-shrink: 0; padding-top: 2px">Quand</span><span>Une issue Linear passe à « Terminé »</span></div>
+<div style="display: flex; gap: 10px"><span style="font-size: 12px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: #636363; width: 56px; flex-shrink: 0; padding-top: 2px">Alors</span><span>Envoyer un mail avec Gmail</span></div>
+</div>
+</div>
+<div style="padding: 0 16px 4px"><div role="tablist" aria-label="Filtrer les exécutions" style="display: flex; padding: 4px; background: #f5f5f5; border-radius: 10px">
+<sc-for list="{{filters}}" as="f" hint-placeholder-count="3"><button role="tab" aria-selected="{{f.selected}}" style="flex: 1; height: 36px; border: 0; border-radius: 7px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; background: {{f.bg}}; color: {{f.fg}}; box-shadow: {{f.shadow}}" onClick="{{f.pick}}">{{f.label}}</button></sc-for>
+</div></div>
+<div style="flex: 1; overflow: hidden; display: flex; flex-direction: column">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: #636363; padding: 14px 20px 4px">{{g.day}}</div>
+<sc-for list="{{g.runs}}" as="r" hint-placeholder-count="3">
+<a href="Run.dc.html" style="padding: 0 16px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: #0a0a0a; min-height: 60px">
+<span style="width: 32px; height: 32px; border-radius: 16px; background: {{r.bg}}; color: {{r.fg}}; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+<sc-if value="{{r.ok}}" hint-placeholder-val="{{ true }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></sc-if><sc-if value="{{r.ko}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></sc-if>
+</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 15px; font-weight: 500">{{r.label}} · {{r.time}}</span>
+<span style="color: #636363; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.detail}}</span>
+</span>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+</a>
+</sc-for>
+</sc-for>
+</div>
+<div style="line-height: 18px; color: #636363; padding: 10px 20px 28px; text-align: center; font-size: 12px">Mis à jour à 09:24 · tirez vers le bas pour rafraîchir</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { filter: 'all' };
+}
+renderVals() {
+const tabLook = (on) => ({ bg: on ? '#ffffff' : 'transparent', fg: on ? '#0a0a0a' : '#636363', shadow: on ? '0 1px 3px rgba(0,0,0,.1)' : 'none' });
+const run = (ok, time, detail) => ({ ok, ko: !ok, time, detail, label: ok ? 'Réussie' : 'Échec', bg: ok ? '#f0fdf4' : '#fef2f2', fg: ok ? '#15803d' : '#b91c1c' });
+const all = [
+{ day: "Aujourd'hui", runs: [
+run(true, '09:12', 'ARE-96 terminée → mail envoyé à l\'équipe'),
+run(false, '08:47', 'Gmail : jeton expiré, reconnectez le service')
+] },
+{ day: 'Hier', runs: [
+run(true, '17:30', 'ARE-95 terminée → mail envoyé à l\'équipe'),
+run(true, '14:05', 'ARE-94 terminée → mail envoyé à l\'équipe'),
+run(true, '10:21', 'ARE-98 terminée → mail envoyé à l\'équipe')
+] }
+];
+const f = this.state.filter;
+const keep = (r) => f === 'all' || (f === 'ok' ? r.ok : r.ko);
+const groups = all.map((g) => ({ ...g, runs: g.runs.filter(keep) })).filter((g) => g.runs.length > 0);
+const filters = [{ id: 'all', label: 'Toutes' }, { id: 'ok', label: 'Réussies' }, { id: 'ko', label: 'Échecs' }].map((x) => ({
+...x,
+selected: f === x.id ? 'true' : 'false',
+...tabLook(f === x.id),
+pick: () => this.setState({ filter: x.id })
+}));
+return { groups, filters };
+}
+}
+</script>
+</body>
+</html>
