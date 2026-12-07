@@ -1,0 +1,24 @@
+meta {
+  name: Verify email
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/auth/verify-email?token={{verificationToken}}
+  body: none
+  auth: none
+}
+
+docs {
+  Paste the token of the link received in Mailpit (http://localhost:8025) into
+  the verificationToken variable. A second run with the same token answers 401
+  EMAIL_ALREADY_VERIFIED.
+}
+
+tests {
+  test("verifies the email", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().status).to.equal(true);
+  });
+}

@@ -67,6 +67,7 @@ docker compose up --build
 | `client_mobile` | Construit l'APK Android, le copie dans le volume partagé, puis s'arrête |      |
 | `postgres`      | Base de données, identifiants lus dans `.env`                           | 5432 |
 | `redis`         | File des jobs du worker                                                 | 6379 |
+| `mailpit`       | Capte les emails envoyés par le serveur, interface web                  | 8025 |
 
 Les trois Dockerfiles (`apps/*/docker/Dockerfile`) prennent la racine du dépôt comme contexte. Pour obtenir l'APK seul :
 

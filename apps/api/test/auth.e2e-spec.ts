@@ -8,16 +8,22 @@ import {
   signUpUser,
   uniqueEmail,
 } from './test-helpers/auth-app.test-helper.js';
+import { SmtpCapture } from './support/smtp-capture.js';
 
 const SESSION_COOKIE_NAME = 'better-auth.session_token';
 
 describe('auth (e2e)', () => {
   let app: NestExpressApplication;
+  const smtp = new SmtpCapture();
   const email = uniqueEmail();
 
   beforeAll(async () => {
-    app = await createAuthTestApp();
+    app = await createAuthTestApp(smtp);
     await signUpUser(app, email);
+    // Sign-in needs a verified email.
+    await request(app.getHttpServer())
+      .get(await smtp.verificationPath(email))
+      .expect(302);
   });
 
   afterAll(async () => {
