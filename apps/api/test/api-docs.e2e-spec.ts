@@ -47,6 +47,90 @@ describe('API docs (e2e)', () => {
     });
   });
 
+  it('GET /docs/json describes GET /about.json and its response', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/docs/json')
+      .expect(200);
+    const document = response.body as OpenAPIObject;
+    expect(document.paths['/about.json']).toMatchObject({
+      get: {
+        tags: ['about'],
+        responses: {
+          '200': {
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/AboutResponseDto' },
+              },
+            },
+          },
+        },
+      },
+    });
+    expect(document.components?.schemas?.AboutServerDto).toMatchObject({
+      properties: {
+        current_time: { type: 'integer' },
+        services: {
+          type: 'array',
+          items: { $ref: '#/components/schemas/AboutServiceDto' },
+        },
+      },
+      required: ['current_time', 'services'],
+    });
+    expect(document.components?.schemas?.AboutClientDto).toMatchObject({
+      properties: { host: { type: 'string' } },
+      required: ['host'],
+    });
+  });
+
+  it('GET /docs/json describes GET /services with the parameters and published keys', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/docs/json')
+      .expect(200);
+    const document = response.body as OpenAPIObject;
+    expect(document.paths['/services']).toMatchObject({
+      get: {
+        tags: ['services'],
+        responses: {
+          '200': {
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/CatalogResponseDto' },
+              },
+            },
+          },
+        },
+      },
+    });
+    expect(document.components?.schemas?.CatalogNodeDto).toMatchObject({
+      properties: {
+        parameters: { $ref: '#/components/schemas/ParameterSchemaDto' },
+        publishes: {
+          type: 'array',
+          items: { $ref: '#/components/schemas/PublishedKeyDto' },
+        },
+      },
+      required: ['id', 'name', 'description', 'parameters', 'publishes'],
+    });
+    expect(document.components?.schemas?.ParameterSchemaDto).toMatchObject({
+      properties: {
+        properties: {
+          type: 'object',
+          additionalProperties: {
+            oneOf: [
+              { $ref: '#/components/schemas/StringParameterDto' },
+              { $ref: '#/components/schemas/NumberParameterDto' },
+              { $ref: '#/components/schemas/BooleanParameterDto' },
+            ],
+          },
+        },
+        additionalProperties: { type: 'boolean', enum: [false] },
+      },
+    });
+    expect(document.components?.schemas?.StringParameterDto).toMatchObject({
+      required: ['type', 'description'],
+    });
+  });
+
   it('GET /docs/yaml serves the same document as YAML', async () => {
     const response = await request(app.getHttpServer())
       .get('/docs/yaml')

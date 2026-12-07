@@ -51,6 +51,10 @@ d'exécution.
 
 Un client peut le passer à n'importe quel validateur JSON Schema ou générateur de formulaire.
 
+Ajouter un type de paramètre à ce sous-ensemble (dans `connector.model.ts`) demande aussi sa
+description Swagger dans `apps/api/src/connectors/catalog/validators/catalog.dto.ts` : la
+compilation échoue tant que `PARAMETER_DTOS` n'a pas de classe pour ce type.
+
 ### Les clés publiées
 
 `publishes` liste ce que le nœud met à disposition de la suite du workflow, par exemple le titre
