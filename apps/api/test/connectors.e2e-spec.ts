@@ -4,7 +4,12 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import type { AboutResponseDto } from '../src/about/validators/about.dto.js';
 import { AppModule } from '../src/app.module.js';
-import { FakeConnectorsModule } from '../src/connectors/registry/specs/connector.fixture.js';
+import type { CatalogResponseDto } from '../src/connectors/catalog/validators/catalog.dto.js';
+import {
+  ClockConnector,
+  EchoConnector,
+  FakeConnectorsModule,
+} from '../src/connectors/registry/specs/connector.fixture.js';
 
 describe('service discovery (e2e)', () => {
   let app: INestApplication<App>;
@@ -57,5 +62,32 @@ describe('service discovery (e2e)', () => {
         ],
       },
     ]);
+  });
+
+  it('GET /services gives each node with its parameters and published keys', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/services')
+      .expect(200);
+    const clock = new ClockConnector();
+    const echo = new EchoConnector();
+
+    expect(response.body as CatalogResponseDto).toEqual({
+      services: [
+        {
+          id: clock.id,
+          name: clock.name,
+          description: clock.description,
+          actions: clock.actions,
+          reactions: clock.reactions,
+        },
+        {
+          id: echo.id,
+          name: echo.name,
+          description: echo.description,
+          actions: echo.actions,
+          reactions: echo.reactions,
+        },
+      ],
+    });
   });
 });

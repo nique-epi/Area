@@ -1,0 +1,22 @@
+meta {
+  name: List services
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/services
+  auth: none
+}
+
+docs {
+  Lists every service with, for each action and reaction, its parameters as
+  JSON Schema and the keys it publishes. Needs no session.
+}
+
+tests {
+  test("lists the services", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().services).to.be.an("array");
+  });
+}
