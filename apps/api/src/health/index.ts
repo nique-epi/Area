@@ -1,1 +1,1 @@
-export { HealthModule } from './health.module.ts';
+export { HealthModule } from '@/health/health.module.ts';

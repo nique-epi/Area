@@ -1,2 +1,2 @@
-export { DatabaseModule } from './database.module.ts';
-export { PrismaService } from './services/prisma.service.ts';
+export { DatabaseModule } from '@/database/database.module.ts';
+export { PrismaService } from '@/database/services/prisma.service.ts';

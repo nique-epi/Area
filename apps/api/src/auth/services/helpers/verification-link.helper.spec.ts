@@ -2,7 +2,7 @@ import { SignJWT } from 'jose';
 import {
   appendErrorParam,
   readVerifiedTokenEmail,
-} from './verification-link.helper.ts';
+} from '@/auth/services/helpers/verification-link.helper.ts';
 
 const SECRET = 'unit-test-secret-of-at-least-32-bytes';
 const OTHER_SECRET = 'another-secret-of-at-least-32-bytes!!';

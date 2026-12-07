@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
-import { CLIENT_IP_HEADER } from '../../constants/auth.constants.ts';
+import { CLIENT_IP_HEADER } from '@/auth/constants/auth.constants.ts';
 
 // Better Auth reads the client IP from a request header only. The API faces
 // its clients directly, so the header is written from the socket address and

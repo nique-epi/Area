@@ -3,7 +3,7 @@ import { createTransport, type Transporter } from 'nodemailer';
 import {
   DEFAULT_SMTP_PORT,
   IMPLICIT_TLS_SMTP_PORT,
-} from '../constants/mail.constants.ts';
+} from '@/mail/constants/mail.constants.ts';
 
 export type MailMessage = {
   to: string;

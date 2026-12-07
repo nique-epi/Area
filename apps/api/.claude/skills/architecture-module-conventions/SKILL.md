@@ -23,8 +23,8 @@ Three concrete goals:
 When a request leaves this layout (a service at the root of `src/`, a repo that calls a service, a
 helper in a `utils.ts`), **propose the compliant version before writing**.
 
-Read `apps/api/AGENTS.md` first (NestJS version newer than you know, ESM with `.js` relative
-imports, Vitest). `@nestjs/swagger` is set up (see `.claude/rules/api/swagger-api-docs.md`);
+Read `apps/api/AGENTS.md` first (NestJS version newer than you know, ESM with `.ts` imports
+through the `@/` alias, Vitest). `@nestjs/swagger` is set up (see `.claude/rules/api/swagger-api-docs.md`);
 `class-validator`, `class-transformer` and a global `ValidationPipe` are not installed yet: the PR
 that adds the first business route sets them up, after reading their chapters in the NestJS docs.
 The layout below is the target for every module, `health/` included.
@@ -192,9 +192,11 @@ It never decides anything.
 4. **`forwardRef` is a smell, not a solution**: extract the shared concept into a third module. If
    that cannot happen in this change, write why in the commit body and open a follow-up issue.
 5. **Barrels re-export only**, with no code that runs at import.
-6. **Imports**: relative and ending in `.ts` (ESM, see `AGENTS.md`); another module is imported
-   through its `index.js` barrel, never through its internal files; `import type` for type-only
-   imports; nothing imported "just in case".
+6. **Imports**: through the `@/` alias (`src/`), `@generated/`, `@test/` or `@package.json`, never a
+   relative path,
+   and ending in `.ts` (ESM, see `AGENTS.md`); `bun run lint` refuses a relative import. Another
+   module is imported through its `index.ts` barrel (`@/database/index.ts`), never through its
+   internal files; `import type` for type-only imports; nothing imported "just in case".
 7. **The barrel is the public surface**: the module class, its exported services, and the types
    and DTOs that other modules need to call them (the domain types those services return, the
    DTOs a caller passes). Each is re-exported by name; repos, clients, helpers and models used
@@ -243,8 +245,8 @@ no table and contains no code that runs.
 
 ```ts
 // src/workflows/models/workflow.model.ts
-export type { ProcessedEvent, Workflow, WorkflowRun } from '../../../generated/prisma/client.js';
-export { WorkflowRunStatus } from '../../../generated/prisma/client.js';
+export type { ProcessedEvent, Workflow, WorkflowRun } from '@generated/prisma/client.ts';
+export { WorkflowRunStatus } from '@generated/prisma/client.ts';
 
 // The shape of the jsonb column, which Prisma types as JsonValue only.
 export type WorkflowDefinition = {
@@ -260,7 +262,7 @@ export type WorkflowDefinition = {
 | `models/<entity>.model.ts`      | Yes, to re-export it                                              |
 | `src/database/**`               | Yes, to build the client                                          |
 | Tests (`*.spec.ts`, `test/`)    | Yes                                                               |
-| Repos, services, controllers    | No: they import `../models/<entity>.model.js`                     |
+| Repos, services, controllers    | No: they import `@/<module>/models/<entity>.model.ts`             |
 
 `apps/api/eslint.config.mjs` enforces the last row with `no-restricted-imports`. Only a repo calls
 `this.prisma.<model>` (§8, rules 2 and 3).
@@ -318,9 +320,9 @@ proof it predates the change.
   sub-modules under a domain folder.
 - **Service that calls a platform directly** (`fetch('https://api.github.com/…')` in
   `areas.service.ts`): that is a client.
-- **Barrel that re-exports everything** (`export * from './repos'`): only the public surface.
+- **Barrel that re-exports everything** (`export * from '@/areas/repos/index.ts'`): only the public surface.
 - **Processor imported by a producer**: import the queue module and types only.
-- **Repo or service importing `generated/prisma`**: import the module's `models/<entity>.model.js`.
+- **Repo or service importing `generated/prisma`**: import the module's `@/<module>/models/<entity>.model.ts`.
 - **A table written in a `.ts` file or a `.prisma` file under `src/`**: Prisma reads only
   `apps/api/prisma/`.
 

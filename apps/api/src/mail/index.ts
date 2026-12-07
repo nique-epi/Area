@@ -1,2 +1,2 @@
-export { MailModule } from './mail.module.ts';
-export { MailService } from './services/mail.service.ts';
+export { MailModule } from '@/mail/mail.module.ts';
+export { MailService } from '@/mail/services/mail.service.ts';

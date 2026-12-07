@@ -1,1 +1,1 @@
-export { QueueModule } from './queue.module.ts';
+export { QueueModule } from '@/queue/queue.module.ts';

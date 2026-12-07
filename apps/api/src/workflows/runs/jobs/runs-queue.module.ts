@@ -1,6 +1,9 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
-import { RUN_JOB_RETENTION, RUNS_QUEUE } from './constants.ts';
+import {
+  RUN_JOB_RETENTION,
+  RUNS_QUEUE,
+} from '@/workflows/runs/jobs/constants.ts';
 
 /** Registers the queue of workflow runs, for the producers and the worker. */
 @Module({

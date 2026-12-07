@@ -1,6 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import packageJson from '../package.json' with { type: 'json' };
+import packageJson from '@package.json' with { type: 'json' };
 
 export const API_DOCS_PATH = 'docs';
 export const API_DOCS_JSON_PATH = `${API_DOCS_PATH}/json`;
