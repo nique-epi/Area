@@ -14,7 +14,10 @@ guesses the shape from the controller code. (Rule taken from the Novra project, 
 ## Setup
 
 `@nestjs/swagger` builds the document from the controllers. `apps/api/src/app.docs.ts` holds
-`setupApiDocs`, called by `setupApp`, so `main.ts` and the e2e tests serve the same docs:
+`createApiDocument`, the only place that builds it, and `setupApiDocs`, which serves it.
+`main.ts` and the e2e test helper call `setupApiDocs`; `apps/api/scripts/export-openapi.ts`
+calls `createApiDocument` to write the file the web and mobile client is generated from. All
+three see the same document:
 
 - Swagger UI at `/docs`, the description at `/docs/json` and `/docs/yaml` (set with
   `jsonDocumentUrl` and `yamlDocumentUrl`; the library's default is `/docs-json`);
@@ -24,7 +27,10 @@ guesses the shape from the controller code. (Rule taken from the Novra project, 
 - the Nest CLI plugin does not run (the API is bundled by `Bun.build`): every DTO property
   carries its decorator;
 - Better Auth routes (`/api/auth/*`) are mounted outside Nest and are not in the generated
-  document.
+  document;
+- each operation id is `<controller without the Controller suffix>_<method>`
+  (`HealthController.live` → `Health_live`); orval names the client function after it
+  (`healthLive`).
 
 ## Rule to apply
 
@@ -55,6 +61,9 @@ guesses the shape from the controller code. (Rule taken from the Novra project, 
    Add the docs change to the same commit as the route.
 6. Documented routes also keep their Bruno file (see `bruno-api-tests.md`): both are part of
    "done".
+7. **Regenerate the client in the same commit**: `bun run api-client:generate` after any route
+   or DTO change, and commit `packages/api-client` with it. `api-ci.yml` regenerates it and
+   fails when the committed client differs.
 
 ## Example
 
