@@ -1,2 +1,2 @@
-export { RunsModule } from './runs.module.js';
-export { RunsService } from './services/runs.service.js';
+export { RunsModule } from './runs.module.ts';
+export { RunsService } from './services/runs.service.ts';

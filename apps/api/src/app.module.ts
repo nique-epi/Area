@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { AuthModule } from './auth/index.js';
-import { DatabaseModule } from './database/index.js';
-import { HealthModule } from './health/index.js';
+import { AuthModule } from './auth/index.ts';
+import { DatabaseModule } from './database/index.ts';
+import { HealthModule } from './health/index.ts';
 
 @Module({
   imports: [DatabaseModule, AuthModule, HealthModule],

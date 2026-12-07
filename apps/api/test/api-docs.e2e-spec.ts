@@ -1,7 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { OpenAPIObject } from '@nestjs/swagger';
 import request from 'supertest';
-import { createAuthTestApp } from './test-helpers/auth-app.test-helper.js';
+import { createAuthTestApp } from './test-helpers/auth-app.test-helper.ts';
 
 describe('API docs (e2e)', () => {
   let app: NestExpressApplication;

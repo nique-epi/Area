@@ -1,14 +1,14 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
-import { PrismaService } from '../src/database/index.js';
+import { PrismaService } from '../src/database/index.ts';
 import {
   TEST_PASSWORD,
   createAuthTestApp,
   deleteUser,
   signUpUser,
   uniqueEmail,
-} from './test-helpers/auth-app.test-helper.js';
-import { SmtpCapture } from './support/smtp-capture.js';
+} from './test-helpers/auth-app.test-helper.ts';
+import { SmtpCapture } from './support/smtp-capture.ts';
 
 const SESSION_COOKIE_NAME = 'better-auth.session_token';
 

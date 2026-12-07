@@ -1,4 +1,4 @@
-import { HealthController } from './health.controller.js';
+import { HealthController } from './health.controller.ts';
 
 describe('HealthController', () => {
   it('reports the process as live', () => {
