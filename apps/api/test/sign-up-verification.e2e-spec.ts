@@ -3,11 +3,11 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { SignJWT } from 'jose';
 import request, { type Response } from 'supertest';
-import { AppModule } from '../src/app.module.ts';
-import { PrismaService } from '../src/database/index.ts';
-import { SmtpClient } from '../src/mail/clients/smtp.client.ts';
-import { VERIFICATION_EMAIL_SUBJECT } from '../src/mail/constants/mail.constants.ts';
-import { SmtpCapture } from './support/smtp-capture.ts';
+import { AppModule } from '@/app.module.ts';
+import { PrismaService } from '@/database/index.ts';
+import { SmtpClient } from '@/mail/clients/smtp.client.ts';
+import { VERIFICATION_EMAIL_SUBJECT } from '@/mail/constants/mail.constants.ts';
+import { SmtpCapture } from '@test/support/smtp-capture.ts';
 
 const PASSWORD = 'correct-horse-battery-staple';
 const SESSION_COOKIE = /^better-auth\.session_token=/;

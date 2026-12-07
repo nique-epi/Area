@@ -1,4 +1,4 @@
-import { VERIFICATION_EMAIL_SUBJECT } from '../../constants/mail.constants.ts';
+import { VERIFICATION_EMAIL_SUBJECT } from '@/mail/constants/mail.constants.ts';
 
 export type VerificationEmail = {
   subject: string;

@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
-import { CLIENT_IP_HEADER } from '../../constants/auth.constants.ts';
-import { forwardClientIp } from './client-ip.helper.ts';
+import { CLIENT_IP_HEADER } from '@/auth/constants/auth.constants.ts';
+import { forwardClientIp } from '@/auth/services/helpers/client-ip.helper.ts';
 
 function run(ip: string | undefined, headers: Record<string, string> = {}) {
   const req = { ip, headers } as unknown as Request;
