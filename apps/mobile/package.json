@@ -13,6 +13,7 @@
     "test": "jest"
   },
   "dependencies": {
+    "@area/api-client": "workspace:*",
     "@expo/html-elements": "^0.12.5",
     "@gluestack-ui/core": "^5.0.16",
     "@gluestack-ui/utils": "^5.0.6",
