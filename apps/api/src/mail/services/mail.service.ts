@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { SmtpClient } from '../clients/smtp.client.js';
-import { buildVerificationEmail } from './helpers/verification-email.helper.js';
+import { SmtpClient } from '../clients/smtp.client.ts';
+import { buildVerificationEmail } from './helpers/verification-email.helper.ts';
 
 @Injectable()
 export class MailService {
