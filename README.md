@@ -69,7 +69,7 @@ docker compose up --build
 | `redis`         | File des jobs du worker                                                 | 6379 |
 | `mailpit`       | Capte les emails envoyés par le serveur, interface web                  | 8025 |
 
-Les trois Dockerfiles (`apps/*/docker/Dockerfile`) prennent la racine du dépôt comme contexte. Pour obtenir l'APK seul :
+Les trois Dockerfiles (`apps/*/docker/Dockerfile`) prennent la racine du dépôt comme contexte. Celui de l'API construit aussi le worker, avec `--target worker`. Pour obtenir l'APK seul :
 
 ```bash
 docker build -f apps/mobile/docker/Dockerfile --target apk --output . .
