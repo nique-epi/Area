@@ -25,7 +25,7 @@ Conceptual source: Vladimir Khorikov, _Unit Testing: Principles, Practices and P
 If the code has no external dependency and the logic is purely internal, it is a unit test: follow
 the `write-unit-tests` skill.
 
-Read `apps/api/AGENTS.md` first (ESM, `.js` relative imports, Vitest with `vi.fn()`).
+Read `apps/api/AGENTS.md` first (ESM, `.ts` imports through the `@/` alias, Vitest with `vi.fn()`).
 
 ## 0. Prerequisites not in the repo yet
 
@@ -115,8 +115,8 @@ a rate-limit error, and returns values that vary between calls when the real one
 
 ```ts
 import { Test, type TestingModule } from '@nestjs/testing';
-import { AreasModule } from '../areas.module.js';
-import { AreasService } from '../services/areas.service.js';
+import { AreasModule } from '@/areas/areas.module.ts';
+import { AreasService } from '@/areas/services/areas.service.ts';
 
 let tx: TestTransaction;
 let moduleRef: TestingModule;

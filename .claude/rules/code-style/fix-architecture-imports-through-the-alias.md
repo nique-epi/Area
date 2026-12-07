@@ -2,9 +2,10 @@
 paths:
   - 'apps/web/**'
   - 'apps/mobile/**'
+  - 'apps/api/**'
 ---
 
-# RULE: The clients import through the `@/` alias — never a relative path
+# RULE: Every app imports through its aliases — never a relative path
 
 ## Context
 
@@ -42,6 +43,33 @@ outside `src/`, where the alias cannot reach it.
 
    Calibrated on the ARE-74 branch before the fix (commit `f6da682`): it printed the twelve imports
    of the seven files, CSS imports included, and nothing after it.
+
+### The API follows the same rule, with three aliases
+
+PR #23 was asked to drop its relative imports in review, while the API skill still said imports were
+relative. The team made the clients' rule the rule of the API too.
+
+1. **In `apps/api`, every import of a file of the app goes through an alias declared in
+   `apps/api/tsconfig.json`**, and keeps its `.ts` extension:
+   - `@/` for `src/`: `import { PrismaService } from '@/database/index.ts';`, also inside a module;
+   - `@generated/` for the Prisma client, which Prisma writes outside `src/`
+     (`@generated/prisma/client.ts`, imported only by a module's `models/` file, `src/database/`
+     and the tests);
+   - `@test/` for the e2e helpers under `test/` (`@test/support/smtp-capture.ts`).
+2. **`bun run lint` refuses a relative import** in `src/` and `test/` (`no-restricted-imports`, in
+   `apps/api/eslint.config.mjs`). Only `scripts/build.ts` keeps `../package.json`: it is the build
+   tool, not code of the app.
+3. **A guard written on a path pattern is checked against the alias form too.** The Prisma guard
+   matched `**/generated/prisma/**`, which `@generated/prisma/client.ts` does not match: a service
+   importing the client through the alias passed the lint until `@generated/prisma/**` was added.
+4. **Before committing, list the relative imports of the API**; this must print nothing:
+
+   ```bash
+   git grep -n -E "from '\.\.?/|import\(['\`]\.\.?/|^import '\.\.?/" -- apps/api/src apps/api/test
+   ```
+
+   Calibrated on `c64ac3b` (the `main` the conversion started from): it printed the 87 imports of
+   the 38 files, and nothing after the conversion.
 
 ## Example
 
