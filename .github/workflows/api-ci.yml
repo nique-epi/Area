@@ -114,6 +114,15 @@ jobs:
           cache-from: type=gha,scope=api
           cache-to: type=gha,mode=max,scope=api
 
+      - name: Build the migrate target
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/api/docker/Dockerfile
+          target: migrate
+          push: false
+          cache-from: type=gha,scope=api
+
       - name: Build the worker
         uses: docker/build-push-action@v7
         with:

@@ -73,7 +73,7 @@ compiles, passes its tests and ships.
   with verbs in the path and its own status codes. The team decided (2026-12-03) to keep them
   as the library ships them rather than wrap them in a REST facade. Better Auth offers no way
   to rename them (only `basePath` and `disabledPaths`). The comment sits next to the mounting
-  in `apps/api/src/app.setup.ts`. This exception covers only these routes: every controller
+  in `apps/api/src/auth/auth.module.ts`, where `@thallesp/nestjs-better-auth` mounts them. This exception covers only these routes: every controller
   the team writes follows the rules above.
 
 ## Example

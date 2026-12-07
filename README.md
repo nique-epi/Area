@@ -130,10 +130,13 @@ Compose refuses to start until `.env` sets `BETTER_AUTH_SECRET`.
 | `client_web`    | Web client, served by nginx; exposes the APK at `/client.apk` | 8081                    |
 | `client_mobile` | Builds the Android APK, copies it to the shared volume, exits |                         |
 | `postgres`      | Database, credentials read from `.env`                        | 5432                    |
+| `migrate`       | Applies the pending Prisma migrations, then exits             |                         |
 | `redis`         | Job queue of the worker                                       | 6379                    |
 | `mailpit`       | Catches the emails the server sends, with a web interface     | 8025 (web), 1025 (SMTP) |
 
 `postgres`, `redis` and `mailpit` only listen on `127.0.0.1`.
+
+The migrations are applied on every `docker compose up`, with no manual command: `server` starts only once `migrate` has finished without an error. The commands to run them by hand are in [docs/database](docs/database/README.md#migrations).
 
 The three Dockerfiles (`apps/*/docker/Dockerfile`) use the repository root as their build context. The API one also builds the worker, with `--target worker`. To get the APK alone:
 

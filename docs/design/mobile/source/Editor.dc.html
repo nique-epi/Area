@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Nouveau workflow</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#0a0a0a}a:hover{color:#404040}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #ffffff; color: #0a0a0a; font-family: ui-sans-serif,system-ui,-apple-system,Roboto,sans-serif; display: flex; flex-direction: column; position: relative; overflow: hidden; -webkit-font-smoothing: antialiased">
+
+<div style="height: 56px; padding: 0 8px; display: flex; align-items: center; gap: 4px; border-bottom: 1px solid #e5e5e5; flex-shrink: 0; padding-right: 12px">
+<a href="Workflows.dc.html" aria-label="Fermer sans enregistrer" style="width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: #0a0a0a; display: flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+<h1 style="flex: 1; margin: 0; font-size: 17px; font-weight: 600; padding-left: 4px">Nouveau workflow</h1>
+<a href="Workflows.dc.html" style="border-radius: 8px; border: 1px solid transparent; font: inherit; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; cursor: pointer; white-space: nowrap; background: #171717; color: #fafafa; height: 36px; padding: 0 12px; font-size: 14px">Enregistrer</a>
+</div>
+<div style="flex: 1; padding: 16px; display: flex; flex-direction: column; overflow: hidden">
+<div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 20px"><label for="wname" style="font-size: 14px; font-weight: 500">Nom du workflow</label><input id="wname" value="Issue Linear terminée → mail" style="width: 100%; height: 44px; padding: 0 12px; border: 1px solid #e5e5e5; border-radius: 8px; background: #ffffff; font: inherit; font-size: 16px; color: #0a0a0a; box-shadow: 0 1px 2px rgba(0,0,0,.05); outline: none"></div>
+<span style="font-size: 12px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: #636363; margin-bottom: 8px">Quand · action</span>
+<div style="background: #ffffff; border: 1px solid #e5e5e5; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.05); padding: 14px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px">
+<span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 10px; background: #f5f5f5; border: 1px solid #e5e5e5; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0">Li</span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="color: #636363; font-size: 13px">Linear</span><span style="font-size: 15px; font-weight: 600">Issue passée à un statut</span></span>
+<a href="Picker.dc.html" style="border-radius: 8px; border: 1px solid transparent; font: inherit; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; cursor: pointer; white-space: nowrap; background: #ffffff; border-color: #e5e5e5; color: #0a0a0a; box-shadow: 0 1px 2px rgba(0,0,0,.05); height: 36px; padding: 0 12px; font-size: 14px">Changer</a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="wstatus" style="font-size: 14px; font-weight: 500">Statut</label>
+<button id="wstatus" style="width: 100%; height: 44px; padding: 0 12px; border: 1px solid #e5e5e5; border-radius: 8px; background: #ffffff; font: inherit; font-size: 16px; color: #0a0a0a; box-shadow: 0 1px 2px rgba(0,0,0,.05); outline: none; display: flex; align-items: center; justify-content: space-between; text-align: left; cursor: pointer">Terminé<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="color:#737373"><path d="M6 9l6 6 6-6"/></svg></button></div>
+</div>
+<div aria-hidden="true" style="width: 1px; height: 20px; margin-left: 34px; background: #d4d4d4"></div>
+<span style="font-size: 12px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: #636363; margin-bottom: 8px">Alors · réactions</span>
+<div style="background: #ffffff; border: 1px solid #e5e5e5; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.05); padding: 14px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px">
+<span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 10px; background: #f5f5f5; border: 1px solid #e5e5e5; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0">Gm</span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="color: #636363; font-size: 13px">Gmail · étape 1</span><span style="font-size: 15px; font-weight: 600">Envoyer un mail</span></span>
+<button aria-label="Supprimer la réaction Envoyer un mail" style="width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: #0a0a0a; display: flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; text-decoration: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#737373"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="wto" style="font-size: 14px; font-weight: 500">Destinataire</label><input id="wto" value="equipe@exemple.fr" style="width: 100%; height: 44px; padding: 0 12px; border: 1px solid #e5e5e5; border-radius: 8px; background: #ffffff; font: inherit; font-size: 16px; color: #0a0a0a; box-shadow: 0 1px 2px rgba(0,0,0,.05); outline: none"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span id="wsubj" style="font-size: 14px; font-weight: 500">Objet</span>
+<div role="textbox" aria-labelledby="wsubj" style="width: 100%; border: 1px solid #e5e5e5; border-radius: 8px; background: #ffffff; font: inherit; font-size: 16px; color: #0a0a0a; box-shadow: 0 1px 2px rgba(0,0,0,.05); outline: none; height: auto; min-height: 44px; padding: 8px 12px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px"><span style="display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border-radius: 6px; font-weight: 500; white-space: nowrap; border: 1px solid #e5e5e5; color: #0a0a0a; height: 26px; font-size: 13px">Titre de l'issue</span><span>est terminée</span></div>
+<span style="font-size: 13px; line-height: 18px; color: #636363">Touchez le champ pour y insérer une donnée de l'action.</span></div>
+</div>
+<a href="Picker.dc.html" style="height: 44px; padding: 0 16px; border-radius: 8px; font: inherit; font-size: 15px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; cursor: pointer; white-space: nowrap; background: transparent; border: 1px dashed #a3a3a3; color: #0a0a0a; width: 100%; margin-top: 12px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter une réaction</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

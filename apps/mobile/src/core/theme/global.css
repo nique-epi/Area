@@ -1,0 +1,110 @@
+@import "tailwindcss";
+@import "uniwind";
+
+/* Design tokens of the AREA mobile app, as RGB channels so Tailwind can apply opacity
+   (bg-primary/90). The light values come from the design canvas; the dark ones are
+   gluestack's defaults, kept until a dark theme is designed. */
+@layer theme {
+  :root {
+    @variant light {
+      --background: 255 255 255;
+      --foreground: 10 10 10;
+      --card: 255 255 255;
+      --card-foreground: 10 10 10;
+      --popover: 255 255 255;
+      --popover-foreground: 10 10 10;
+      --primary: 23 23 23;
+      --primary-foreground: 250 250 250;
+      --secondary: 245 245 245;
+      --secondary-foreground: 23 23 23;
+      --muted: 245 245 245;
+      --muted-foreground: 99 99 99;
+      --accent: 245 245 245;
+      --accent-foreground: 23 23 23;
+      --destructive: 220 38 38;
+      --destructive-foreground: 250 250 250;
+      --success: 21 128 61;
+      --success-subtle: 240 253 244;
+      --success-border: 187 247 208;
+      --destructive-subtle: 254 242 242;
+      --destructive-border: 254 202 202;
+      --destructive-strong: 185 28 28;
+      --warning: 180 83 9;
+      --warning-subtle: 255 251 235;
+      --warning-border: 253 230 138;
+      --warning-strong: 120 53 15;
+      --border: 229 229 229;
+      --input: 229 229 229;
+      --ring: 163 163 163;
+    }
+
+    @variant dark {
+      --background: 10 10 10;
+      --foreground: 250 250 250;
+      --card: 23 23 23;
+      --card-foreground: 250 250 250;
+      --popover: 23 23 23;
+      --popover-foreground: 250 250 250;
+      --primary: 255 245 245;
+      --primary-foreground: 23 23 23;
+      --secondary: 38 38 38;
+      --secondary-foreground: 250 250 250;
+      --muted: 38 38 38;
+      --muted-foreground: 161 161 161;
+      --accent: 38 38 38;
+      --accent-foreground: 250 250 250;
+      --destructive: 255 100 103;
+      --destructive-foreground: 250 250 250;
+      --success: 74 222 128;
+      --success-subtle: 5 46 22;
+      --success-border: 20 83 45;
+      --destructive-subtle: 69 10 10;
+      --destructive-border: 127 29 29;
+      --destructive-strong: 252 165 165;
+      --warning: 251 191 36;
+      --warning-subtle: 69 26 3;
+      --warning-border: 120 53 15;
+      --warning-strong: 252 211 77;
+      --border: 46 46 46;
+      --input: 46 46 46;
+      --ring: 115 115 115;
+    }
+  }
+}
+
+@theme inline {
+  --color-background: rgb(var(--background));
+  --color-foreground: rgb(var(--foreground));
+  --color-card: rgb(var(--card));
+  --color-card-foreground: rgb(var(--card-foreground));
+  --color-popover: rgb(var(--popover));
+  --color-popover-foreground: rgb(var(--popover-foreground));
+  --color-primary: rgb(var(--primary));
+  --color-primary-foreground: rgb(var(--primary-foreground));
+  --color-secondary: rgb(var(--secondary));
+  --color-secondary-foreground: rgb(var(--secondary-foreground));
+  --color-muted: rgb(var(--muted));
+  --color-muted-foreground: rgb(var(--muted-foreground));
+  --color-accent: rgb(var(--accent));
+  --color-accent-foreground: rgb(var(--accent-foreground));
+  --color-destructive: rgb(var(--destructive));
+  --color-destructive-foreground: rgb(var(--destructive-foreground));
+  --color-success: rgb(var(--success));
+  --color-success-subtle: rgb(var(--success-subtle));
+  --color-success-border: rgb(var(--success-border));
+  --color-destructive-subtle: rgb(var(--destructive-subtle));
+  --color-destructive-border: rgb(var(--destructive-border));
+  --color-destructive-strong: rgb(var(--destructive-strong));
+  --color-warning: rgb(var(--warning));
+  --color-warning-subtle: rgb(var(--warning-subtle));
+  --color-warning-border: rgb(var(--warning-border));
+  --color-warning-strong: rgb(var(--warning-strong));
+  --color-border: rgb(var(--border));
+  --color-input: rgb(var(--input));
+  --color-ring: rgb(var(--ring));
+  --color-indicator-primary: rgb(var(--primary));
+  --color-indicator-info: rgb(var(--ring));
+
+  /* Buttons and inputs are 8 px in the design; Tailwind's default md radius is 6 px. */
+  --radius-md: 0.5rem;
+}
