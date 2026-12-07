@@ -1,5 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { toNodeHandler } from 'better-auth/node';
+import { setupApiDocs } from './app.docs.js';
 import { AUTH, AUTH_ROUTES, type Auth, forwardClientIp } from './auth/index.js';
 
 // Better Auth reads the raw request stream, so it is mounted before the body
@@ -14,4 +15,5 @@ export function setupApp(app: NestExpressApplication): void {
     .all(AUTH_ROUTES, forwardClientIp, toNodeHandler(auth));
   app.useBodyParser('json');
   app.useBodyParser('urlencoded', { extended: true });
+  setupApiDocs(app);
 }
