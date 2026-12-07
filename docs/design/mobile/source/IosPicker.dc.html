@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>iOS · Choisir une action</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4F46E5}a:hover{color:#3730A3}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F2F2F7; font-family: -apple-system, 'SF Pro Text', Inter, system-ui, sans-serif; color: #000; display: flex; flex-direction: column; overflow: hidden">
+<div style="height: 52px; padding: 0 8px; display: flex; align-items: center">
+<a href="IosEditor.dc.html" style="height: 44px; padding: 0 8px; display: flex; align-items: center; gap: 2px; text-decoration: none; color: #4F46E5; font-size: 17px">
+<svg width="14" height="22" viewBox="0 0 14 22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 2L3 11l8 9"/></svg>Nouveau workflow</a>
+</div>
+<h1 style="margin: 0; padding: 0 20px 10px; font-size: 34px; line-height: 41px; font-weight: 700">Action</h1>
+<div style="padding: 0 16px 6px">
+<label for="ipsearch" style="height: 36px; padding: 0 8px; border-radius: 10px; background: #E3E3E8; display: flex; align-items: center; gap: 6px; color: #6C6C70">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+<input id="ipsearch" placeholder="Rechercher" aria-label="Rechercher un service ou une action" style="flex: 1; min-width: 0; border: 0; background: transparent; font: 17px -apple-system, Inter, sans-serif; color: #000; outline: none">
+</label>
+</div>
+<div style="flex: 1; overflow: hidden">
+<sc-for list="{{services}}" as="s" hint-placeholder-count="5">
+<div style="padding: 16px 32px 6px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; text-transform: uppercase; color: #6C6C70">
+<span>{{s.name}}</span>
+<sc-if value="{{s.disconnected}}" hint-placeholder-val="{{ false }}"><span style="text-transform: none">Non connecté</span></sc-if>
+</div>
+<div style="margin: 0 16px; border-radius: 10px; background: #fff; display: flex; flex-direction: column">
+<sc-for list="{{s.actions}}" as="a" hint-placeholder-count="1">
+<a href="IosEditor.dc.html" style="min-height: 44px; padding: 0 16px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: #000; font-size: 17px">
+<span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 7px; background: #E5E5EA; font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center">{{s.short}}</span>
+<span style="flex: 1">{{a.label}}</span>
+<sc-if value="{{a.selected}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></sc-if>
+</a>
+</sc-for>
+<sc-if value="{{s.disconnected}}" hint-placeholder-val="{{ false }}">
+<button style="height: 44px; padding: 0 16px; border: 0; background: transparent; display: flex; align-items: center; gap: 12px; font: 17px -apple-system, Inter, sans-serif; color: #4F46E5; text-align: left">
+<span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 7px; background: #E5E5EA; font-weight: 700; font-size: 12px; color: #000; display: flex; align-items: center; justify-content: center">{{s.short}}</span>Connecter {{s.name}}</button>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const act = (label, selected) => ({ label, selected: !!selected });
+const svc = (name, short, connected, actions) => ({ name, short, disconnected: !connected, actions });
+return {
+services: [
+svc('Linear', 'Li', true, [act('Issue passée à un statut', true)]),
+svc('Google Agenda', 'GA', true, [act('Événement dans N minutes')]),
+svc('Spotify', 'Sp', true, [act('Nouveau titre liké')]),
+svc('Webhook', 'Wh', true, [act('Requête reçue sur une URL secrète')]),
+svc('Gmail', 'Gm', false, [])
+]
+};
+}
+}
+</script>
+</body>
+</html>

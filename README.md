@@ -5,53 +5,115 @@
 [![Mobile CI](https://github.com/nique-epi/area/actions/workflows/mobile-ci.yml/badge.svg)](https://github.com/nique-epi/area/actions/workflows/mobile-ci.yml)
 [![Repo CI](https://github.com/nique-epi/area/actions/workflows/repo-ci.yml/badge.svg)](https://github.com/nique-epi/area/actions/workflows/repo-ci.yml)
 
-Plateforme d'automatisation (Actions et REActions entre services), en monorepo TypeScript.
+An automation platform in the spirit of IFTTT or Zapier, built as an Epitech third-year project.
 
-| Dossier       | Contenu                                                     | Outils                          |
-| ------------- | ----------------------------------------------------------- | ------------------------------- |
-| `apps/api`    | Serveur d'application NestJS 12, exécuté par Bun, port 8080 | ESLint + Prettier, Vitest       |
-| `apps/web`    | Client web Next.js 16 en export statique, port 8081         | Biome, Vitest + Testing Library |
-| `apps/mobile` | Client Android Expo SDK 58 (React Native 0.88)              | Biome, Jest (`jest-expo`)       |
-| `packages/*`  | Code partagé entre les apps (vide pour l'instant)           |                                 |
+## The project
 
-## Prérequis
+A user connects **services** (GitHub, Google, Discord…) and builds **AREAs**. An AREA links an **Action** of one service, the trigger, to a **REAction** of another service: "when an issue is opened on this repository, post a message in this channel". The server watches the actions through **hooks** and runs the linked reactions.
 
-- [Bun](https://bun.sh) 1.4.5 : gestionnaire de paquets du dépôt et runtime de l'API (version dans `packageManager`).
-- [Node.js](https://nodejs.org) 26 LTS : exécute Next.js, Vitest, ESLint, Jest et Expo (version dans `.node-version`).
-- Docker, pour les images et Compose.
+The project has three parts, in a TypeScript monorepo (Bun workspace + Turborepo):
 
-## Démarrer
+```
+web client    ─┐
+               ├─▶  application server  ─▶  third-party services
+mobile client ─┘       (REST API)
+```
+
+- The **application server** holds all the business logic and is the only part that calls third-party services.
+- The **web client** and the **mobile client** display and forward: they only talk to the API and hold no business rules.
+- `GET /about.json`, on the server, will describe the client host, the current time and every service with its actions and reactions: it is the contract of what the platform offers.
+
+### Status
+
+The three apps start, are tested, build, and run with Docker Compose. The server has its accounts and the base of workflow runs; services, actions and reactions are not written yet.
+
+| Part        | What exists today                                                                                                                   |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Server      | `GET /health/live`; sign-up, sign-in and email verification under `/api/auth/*` ([docs/api/auth.md](docs/api/auth.md))              |
+| Worker      | A second process of the server that takes workflow runs from a Redis queue ([ADR 0001](docs/adr/0001-file-de-jobs-bullmq-redis.md)) |
+| Database    | PostgreSQL schema for accounts, service connections, workflows and runs ([docs/database](docs/database/README.md))                  |
+| Web         | A home page in English and French, and the APK served at `/client.apk`                                                              |
+| Mobile      | A home screen; the screen design is in [docs/design/mobile](docs/design/mobile/README.md)                                           |
+| Coming next | Services, actions, reactions, `GET /about.json`, the client screens                                                                 |
+
+## Repository layout
+
+| Folder        | Content                                             | Tooling                         |
+| ------------- | --------------------------------------------------- | ------------------------------- |
+| `apps/api`    | NestJS 12 application server, run by Bun, port 8080 | ESLint + Prettier, Vitest       |
+| `apps/web`    | Next.js 16 web client as a static export, port 8081 | Biome, Vitest + Testing Library |
+| `apps/mobile` | Expo SDK 58 Android client (React Native 0.88)      | Biome, Jest (`jest-expo`)       |
+| `packages/*`  | Code shared between the apps (empty for now)        |                                 |
+
+```
+area/
+├── apps/
+│   ├── api/       # src/<module>/, prisma/, test/*.e2e-spec.ts, bruno/, docker/
+│   ├── web/       # src/app/ (App Router), scripts/check-client-only.ts, docker/ (nginx)
+│   └── mobile/    # src/app/ (Expo Router routes), src/__tests__/, docker/
+├── docs/          # ADRs, API, database schema, mobile design, project plan
+├── .github/       # CI workflows and PR template
+├── .husky/        # commit-msg and pre-commit hooks
+├── biome.json     # format and lint for everything except apps/api
+├── compose.yml
+└── turbo.json
+```
+
+Each app has an `AGENTS.md` listing its pitfalls and where its reference documentation lives.
+
+## Prerequisites
+
+- [Bun](https://bun.sh) 1.4.5: the repository's package manager and the API runtime (version in `packageManager`).
+- [Node.js](https://nodejs.org) 26 LTS: runs Next.js, Vitest, ESLint, Jest and Expo (version in `.node-version`).
+- Docker, for the images and Compose.
+
+## Getting started
 
 ```bash
 bun install
 ```
 
-Une seule installation à la racine : le dépôt est un workspace Bun avec un seul `bun.lock`. Elle pose aussi les hooks git (husky).
+A single install at the root: the repository is a Bun workspace with a single `bun.lock`. It also sets up the git hooks (husky).
+
+The server needs PostgreSQL, Redis and an SMTP server. Copy the two environment files, fill `BETTER_AUTH_SECRET` in both (`openssl rand -base64 32`), start the three containers and apply the migrations:
+
+```bash
+cp .env.example .env
+cp apps/api/.env.example apps/api/.env
+docker compose up -d postgres redis mailpit
+bun run --cwd apps/api db:migrate
+```
 
 ```bash
 bun run dev
 ```
 
-Lance les trois apps. Pour une seule, filtrer avec Turborepo :
+Starts the three apps: the API on <http://localhost:8080> (try `/health/live`), the web client on <http://localhost:8081>, and the Expo dev server for the mobile client. The emails the server sends are in Mailpit, at <http://localhost:8025>. To run only one, filter with Turborepo:
 
 ```bash
 bunx turbo run dev --filter=@area/api
 ```
 
-## Vérifications
+The worker is not part of `bun run dev`; start it on its own:
 
-| Commande            | Effet                                                                         |
-| ------------------- | ----------------------------------------------------------------------------- |
-| `bun run lint`      | ESLint + Prettier (API), Biome (web, mobile), garde-fou « client pur » du web |
-| `bun run typecheck` | `tsc --noEmit` dans chaque app                                                |
-| `bun run test`      | Tests unitaires des trois apps                                                |
-| `bun run test:e2e`  | Tests de bout en bout de l'API                                                |
-| `bun run build`     | Bundle de l'API, export statique du web, bundle Metro Android                 |
-| `bun run check`     | Tout ce qui précède, comme la CI                                              |
+```bash
+bun run --cwd apps/api dev:worker
+```
 
-Chaque commande accepte un filtre : `bunx turbo run test --filter=@area/web`.
+## Checks
 
-Le web est un client de l'API et rien d'autre : `bun run lint` échoue s'il contient un route handler (`src/app/**/route.ts`) ou une directive `"use server"`.
+| Command             | Effect                                                                    |
+| ------------------- | ------------------------------------------------------------------------- |
+| `bun run lint`      | ESLint + Prettier (API), Biome (web, mobile), the web "client only" guard |
+| `bun run typecheck` | `tsc --noEmit` in each app                                                |
+| `bun run test`      | Unit tests of the three apps                                              |
+| `bun run test:e2e`  | API end-to-end tests                                                      |
+| `bun run build`     | API bundle, web static export, Android Metro bundle                       |
+| `bun run check`     | All of the above, as the CI runs it                                       |
+
+Every command accepts a filter: `bunx turbo run test --filter=@area/web`.
+
+The web app is a client of the API and nothing else: `bun run lint` fails if it contains a route handler (`src/app/**/route.ts`) or a `"use server"` directive.
 
 ## Docker
 
@@ -60,31 +122,35 @@ cp .env.example .env
 docker compose up --build
 ```
 
-| Service         | Rôle                                                                    | Port |
-| --------------- | ----------------------------------------------------------------------- | ---- |
-| `server`        | API                                                                     | 8080 |
-| `client_web`    | Web, servi par nginx ; expose l'APK sur `/client.apk`                   | 8081 |
-| `client_mobile` | Construit l'APK Android, le copie dans le volume partagé, puis s'arrête |      |
-| `postgres`      | Base de données, identifiants lus dans `.env`                           | 5432 |
-| `redis`         | File des jobs du worker                                                 | 6379 |
-| `mailpit`       | Capte les emails envoyés par le serveur, interface web                  | 8025 |
+Compose refuses to start until `.env` sets `BETTER_AUTH_SECRET`.
 
-Les trois Dockerfiles (`apps/*/docker/Dockerfile`) prennent la racine du dépôt comme contexte. Celui de l'API construit aussi le worker, avec `--target worker`. Pour obtenir l'APK seul :
+| Service         | Role                                                          | Port                    |
+| --------------- | ------------------------------------------------------------- | ----------------------- |
+| `server`        | API                                                           | 8080                    |
+| `client_web`    | Web client, served by nginx; exposes the APK at `/client.apk` | 8081                    |
+| `client_mobile` | Builds the Android APK, copies it to the shared volume, exits |                         |
+| `postgres`      | Database, credentials read from `.env`                        | 5432                    |
+| `redis`         | Job queue of the worker                                       | 6379                    |
+| `mailpit`       | Catches the emails the server sends, with a web interface     | 8025 (web), 1025 (SMTP) |
+
+`postgres`, `redis` and `mailpit` only listen on `127.0.0.1`.
+
+The three Dockerfiles (`apps/*/docker/Dockerfile`) use the repository root as their build context. The API one also builds the worker, with `--target worker`. To get the APK alone:
 
 ```bash
 docker build -f apps/mobile/docker/Dockerfile --target apk --output . .
 ```
 
-L'APK est un build release signé avec la clé de debug générée par Expo, pour les ABI `arm64-v8a` et `x86_64`.
+The APK is a release build signed with the debug key generated by Expo, for the `arm64-v8a` and `x86_64` ABIs.
 
 ## CI
 
-Une CI par app (`.github/workflows/api-ci.yml`, `web-ci.yml`, `mobile-ci.yml`), déclenchée seulement quand l'app, `packages/` ou la configuration racine change. Chacune enchaîne lint, typecheck, tests et build, puis construit l'image Docker sans la publier ; la CI mobile publie l'APK en artefact.
+One CI per app (`.github/workflows/api-ci.yml`, `web-ci.yml`, `mobile-ci.yml`), triggered only when that app, `packages/` or the root configuration changes. Each runs lint, typecheck, tests and build, then builds the Docker image without publishing it; the mobile CI uploads the APK as an artifact.
 
-`repo-ci.yml` tourne sur chaque PR : messages de commit (commitlint), format et lint Biome, `bun audit` (échec à partir d'une vulnérabilité `high`).
+`repo-ci.yml` runs on every PR: commit messages (commitlint), Biome format and lint, `bun audit` (fails from a `high` vulnerability up).
 
 ## Conventions
 
-- Branches courtes `feat/<id>-<sujet>`, PR obligatoire avec une relecture.
-- [Conventional Commits](https://www.conventionalcommits.org) avec scope obligatoire, par exemple `feat(api): add workflow endpoint`. Le hook `commit-msg` et la CI les vérifient.
-- Le hook `pre-commit` lance lint-staged sur les fichiers indexés.
+- Short-lived branches named `<type>/<id>-<description>` (for example `feat/12-api-sign-up`); every change goes through a PR with one review.
+- [Conventional Commits](https://www.conventionalcommits.org) with a mandatory scope, for example `feat(api): add workflow endpoint`. The `commit-msg` hook and the CI check them.
+- The `pre-commit` hook runs lint-staged on the staged files.

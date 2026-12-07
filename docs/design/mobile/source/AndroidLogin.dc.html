@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Android · Connexion</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4F46E5}a:hover{color:#3730A3}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FBFBFE; font-family: Inter, system-ui, sans-serif; color: #1B1D24; display: flex; flex-direction: column">
+<div style="height: 64px; padding: 0 8px; display: flex; align-items: center; gap: 4px">
+<a href="Main.dc.html" aria-label="Retour à l'adresse du serveur" style="width: 48px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; color: #1B1D24">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+</a>
+<span style="font-size: 14px; color: #4B5263">192.168.1.20:8080</span>
+</div>
+<div style="flex: 1; padding: 16px 24px 24px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: #4F46E5">Étape 2 sur 2</span>
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 32px; line-height: 38px; font-weight: 600">Connexion</h1>
+</div>
+<div style="display: flex; padding: 4px; border-radius: 24px; background: #EEF0F6">
+<button aria-pressed="true" style="flex: 1; height: 44px; border: 0; border-radius: 20px; background: #fff; font: 600 14px Inter, sans-serif; color: #1B1D24; box-shadow: 0 1px 2px rgba(0,0,0,0.12)">Se connecter</button>
+<button aria-pressed="false" style="flex: 1; height: 44px; border: 0; border-radius: 20px; background: transparent; font: 500 14px Inter, sans-serif; color: #4B5263">Créer un compte</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div style="position: relative">
+<label for="em" style="position: absolute; top: -9px; left: 12px; padding: 0 4px; background: #FBFBFE; font-size: 12px; color: #4B5263">Email</label>
+<input id="em" type="email" value="lea.martin@exemple.fr" style="width: 100%; box-sizing: border-box; height: 56px; padding: 0 16px; border: 1px solid #6B7180; border-radius: 4px; background: transparent; font: 16px Inter, sans-serif; color: #1B1D24">
+</div>
+<div style="position: relative">
+<label for="pw" style="position: absolute; top: -9px; left: 12px; padding: 0 4px; background: #FBFBFE; font-size: 12px; color: #4B5263">Mot de passe</label>
+<input id="pw" type="password" value="motdepasse" style="width: 100%; box-sizing: border-box; height: 56px; padding: 0 56px 0 16px; border: 1px solid #6B7180; border-radius: 4px; background: transparent; font: 16px Inter, sans-serif; color: #1B1D24">
+<button aria-label="Afficher le mot de passe" style="position: absolute; right: 4px; top: 4px; width: 48px; height: 48px; border: 0; background: transparent; color: #4B5263; display: flex; align-items: center; justify-content: center">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+</button>
+</div>
+</div>
+<div style="display: flex; gap: 12px; padding: 14px 16px; border-radius: 12px; background: #FFF4E5">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8A4B00" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+<span style="font-size: 14px; line-height: 20px; color: #5E3300">Ce compte n'est pas encore confirmé. Ouvrez le lien reçu par email, puis reconnectez-vous.</span>
+</div>
+<a href="AndroidWorkflows.dc.html" style="height: 56px; border-radius: 28px; background: #4F46E5; color: #fff; font-size: 16px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center">Se connecter</a>
+<div style="display: flex; align-items: center; gap: 12px; color: #4B5263; font-size: 13px">
+<div style="flex: 1; height: 1px; background: #C4C7D2"></div>ou<div style="flex: 1; height: 1px; background: #C4C7D2"></div>
+</div>
+<button style="height: 56px; border-radius: 28px; border: 1px solid #6B7180; background: transparent; font: 600 16px Inter, sans-serif; color: #1B1D24; display: flex; align-items: center; justify-content: center; gap: 10px">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12.2c0-.6 0-1.2-.2-1.7H12v3.3h4.5a4 4 0 0 1-1.7 2.6"/><path d="M12 20a8 8 0 1 1 5.3-14"/></svg>Continuer avec Google</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
