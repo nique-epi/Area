@@ -24,10 +24,10 @@ When a request leaves this layout (a service at the root of `src/`, a repo that 
 helper in a `utils.ts`), **propose the compliant version before writing**.
 
 Read `apps/api/AGENTS.md` first (NestJS version newer than you know, ESM with `.js` relative
-imports, Vitest). `@nestjs/swagger`, `class-validator`, `class-transformer` and a global
-`ValidationPipe` are not installed yet: the PR that adds the first business route sets them up,
-after reading their chapters in the NestJS docs (see `.claude/rules/api/swagger-api-docs.md`). The layout below is the target for **new** modules; `health/` predates it and is
-aligned when a change touches it.
+imports, Vitest). `@nestjs/swagger` is set up (see `.claude/rules/api/swagger-api-docs.md`);
+`class-validator`, `class-transformer` and a global `ValidationPipe` are not installed yet: the PR
+that adds the first business route sets them up, after reading their chapters in the NestJS docs.
+The layout below is the target for every module, `health/` included.
 
 ## 1. Vocabulary trap
 
