@@ -114,5 +114,5 @@ Never report a gate as green without having read its real output.
   mention of an AI tool in commits or pull requests.
 - Pull requests use `.github/PULL_REQUEST_TEMPLATE.md` (Summary, Changes, Type of Change, Testing,
   Checklist) and need one review.
-- Code comments in English, minimal, no ticket references.
+- No code comments in the apps: the why goes in the commit body and the PR description.
 - Conversation in French; code, commits and pull requests in English.

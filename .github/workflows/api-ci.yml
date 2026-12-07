@@ -30,8 +30,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
-    # A throwaway database: every run applies the migrations to an empty
-    # PostgreSQL 17, then the e2e tests write to it.
+    # A throwaway database and Redis: every run applies the migrations to an
+    # empty PostgreSQL 17, then the e2e tests write to both.
     services:
       postgres:
         image: postgres:17
@@ -46,9 +46,19 @@ jobs:
           --health-retries 10
         ports:
           - 5432:5432
+      redis:
+        image: redis:8-alpine
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+        ports:
+          - 6379:6379
 
     env:
       DATABASE_URL: postgresql://area:area@localhost:5432/area
+      REDIS_URL: redis://localhost:6379
       # Test-only values: the CI database and secret are thrown away after the run.
       BETTER_AUTH_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
       BETTER_AUTH_URL: http://localhost:8080
