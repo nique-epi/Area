@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>iOS · Mes workflows</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4F46E5}a:hover{color:#3730A3}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F2F2F7; font-family: -apple-system, 'SF Pro Text', Inter, system-ui, sans-serif; color: #000; display: flex; flex-direction: column; position: relative; overflow: hidden">
+<div style="height: 52px; padding: 0 8px; display: flex; align-items: center; justify-content: flex-end">
+<a href="IosEditor.dc.html" aria-label="Nouveau workflow" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #4F46E5">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+</a>
+<button aria-label="Rafraîchir la liste" style="width: 44px; height: 44px; border: 0; background: transparent; color: #4F46E5; display: flex; align-items: center; justify-content: center">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
+</button>
+</div>
+<h1 style="margin: 0; padding: 0 20px 16px; font-size: 34px; line-height: 41px; font-weight: 700">Workflows</h1>
+<div style="flex: 1; overflow: hidden">
+<div style="margin: 0 16px; border-radius: 10px; background: #fff; display: flex; flex-direction: column">
+<sc-for list="{{items}}" as="item" hint-placeholder-count="5">
+<sc-if value="{{item.sep}}" hint-placeholder-val="{{ false }}"><div style="height: 1px; margin-left: 16px; background: #C6C6C8"></div></sc-if>
+<div style="min-height: 76px; padding: 0 12px 0 16px; display: flex; align-items: center; gap: 10px">
+<a href="IosHistory.dc.html" style="flex: 1; min-width: 0; padding: 10px 0; text-decoration: none; color: #000; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 17px; line-height: 22px">{{item.name}}</span>
+<span style="font-size: 14px; color: #3C3C43">{{item.from}} → {{item.to}}</span>
+<span style="font-size: 13px; color: {{item.lastColor}}">{{item.last}}</span>
+</a>
+<button role="switch" aria-checked="{{item.checked}}" aria-label="{{item.aria}}" onClick="{{item.toggle}}" style="width: 51px; height: 44px; border: 0; padding: 0; background: transparent; display: flex; align-items: center; flex-shrink: 0">
+<span style="width: 51px; height: 31px; box-sizing: border-box; border-radius: 16px; padding: 2px; background: {{item.track}}; display: flex; justify-content: {{item.justify}}">
+<span style="width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,0.15)"></span>
+</span>
+</button>
+</div>
+</sc-for>
+</div>
+<div style="margin: 8px 32px 0; font-size: 13px; line-height: 18px; color: #6C6C70">Touchez + pour créer un workflow, ou un workflow pour voir ce qu'il a fait.</div>
+</div>
+<sc-if value="{{showError}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center">
+<div role="alertdialog" aria-label="Changement refusé" style="width: 270px; border-radius: 14px; background: #F2F2F7; text-align: center; overflow: hidden">
+<div style="padding: 20px 16px 18px; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 17px; font-weight: 600">Changement refusé</span>
+<span style="font-size: 13px; line-height: 18px; color: #000">Le serveur n'a pas pu désactiver « Rapport du lundi ». Il reste actif.</span>
+</div>
+<button onClick="{{dismiss}}" style="width: 100%; height: 44px; border: 0; border-top: 1px solid #C6C6C8; background: transparent; font: 600 17px -apple-system, Inter, sans-serif; color: #4F46E5">OK</button>
+</div>
+</div>
+</sc-if>
+<nav aria-label="Navigation principale" style="height: 83px; box-sizing: border-box; padding-top: 6px; background: rgba(249,249,249,0.94); border-top: 1px solid #C6C6C8; display: flex; justify-content: space-around; align-items: flex-start">
+<a href="IosWorkflows.dc.html" aria-current="page" style="width: 96px; height: 48px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; color: #4F46E5; font-size: 10px; font-weight: 500">
+<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h6l2-6 2 12 2-6h4"/></svg>Workflows</a>
+<a href="IosSettings.dc.html" style="width: 96px; height: 48px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; color: #6C6C70; font-size: 10px; font-weight: 500">
+<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Réglages</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { on: { a: true, b: true, c: false, d: true, e: false }, showError: false };
+}
+renderVals() {
+const rows = [
+{ id: 'a', name: 'Issue Linear terminée → mail', from: 'Linear', to: 'Gmail', last: 'Il y a 12 min · réussie', ok: true },
+{ id: 'b', name: 'Pluie demain → agenda', from: 'Météo', to: 'Google Agenda', last: 'Il y a 3 h · réussie', ok: true },
+{ id: 'c', name: 'Titre liké → playlist', from: 'Spotify', to: 'Spotify', last: 'Hier · échec', ok: false },
+{ id: 'd', name: 'Rapport du lundi', from: 'Timer', to: 'Webhook', last: 'Lun. 09:00 · réussie', ok: true, fails: true },
+{ id: 'e', name: 'Nouveau fichier Drive → mail', from: 'Drive', to: 'Gmail', last: 'Jamais exécuté', ok: true }
+];
+const items = rows.map((r, i) => {
+const on = this.state.on[r.id];
+return {
+...r,
+sep: i > 0,
+checked: on ? 'true' : 'false',
+aria: (on ? 'Désactiver ' : 'Activer ') + r.name,
+track: on ? '#34C759' : '#E9E9EB',
+justify: on ? 'flex-end' : 'flex-start',
+lastColor: r.ok ? '#6C6C70' : '#C4271B',
+toggle: () => r.fails
+? this.setState({ showError: true })
+: this.setState({ on: { ...this.state.on, [r.id]: !on } })
+};
+});
+return { items, showError: this.state.showError, dismiss: () => this.setState({ showError: false }) };
+}
+}
+</script>
+</body>
+</html>
