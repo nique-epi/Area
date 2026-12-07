@@ -37,6 +37,7 @@ apps/api/
 ├── src/
 │   ├── main.ts          # entry point of the API
 │   ├── worker.ts        # entry point of the worker
+│   ├── connectors/      # the registry, the catalogue, and the module of each service
 │   └── <module>/        # one folder per module: auth, health, mail, queue…
 ├── prisma/              # schema split by module, and the migrations
 ├── test/                # end-to-end tests, *.e2e-spec.ts

@@ -43,6 +43,10 @@ export default defineConfig({
               link: `${REPOSITORY}/blob/main/docs/api/auth.md`,
             },
             {
+              label: 'Service connectors',
+              link: `${REPOSITORY}/blob/main/docs/connectors/README.md`,
+            },
+            {
               label: 'Database schema',
               link: `${REPOSITORY}/blob/main/docs/database/README.md`,
             },
