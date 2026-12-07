@@ -11,6 +11,7 @@
       "**",
       "!apps/api",
       "!apps/web/AGENTS.md",
+      "!apps/mobile/uniwind-types.d.ts",
       "!**/bun.lock",
       "!docs/design/**/source",
       "!.claude"
