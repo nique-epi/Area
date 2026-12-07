@@ -78,7 +78,7 @@ sequenceDiagram
 | In the diagram | What happens | Where |
 |---|---|---|
 | enqueue | A run identifier is drawn and a job `EXECUTE_RUN_JOB` (`execute-run`) is added to the queue `RUNS_QUEUE` (`workflow-runs`) | `services/runs.service.ts`, `jobs/constants.ts` |
-| id = run id | The job identifier is the run identifier, so the same run is never queued twice | `services/runs.service.ts` |
+| id = run id | The job identifier is the run identifier, so a job delivered again takes back its run instead of creating a second one | `services/runs.service.ts` |
 | job | `ExecuteRunProcessor` consumes the queue in the worker | `jobs/execute-run.processor.ts` |
 | run RUNNING | The `workflow_run` row is created, or taken back if it exists | `repos/workflow-run.repo.ts` |
 | run SUCCEEDED | The row gets its end date | `repos/workflow-run.repo.ts` |
@@ -102,13 +102,13 @@ The queue was chosen from a proof of concept that compared three ways to store t
   unit="ms"
   bars={[
     { name: 'BullMQ on Redis', value: 22, tone: 'server' },
-    { name: 'BullMQ on PostgreSQL', value: 70, tone: 'planned', note: 'approx.' },
-    { name: 'pg-boss on PostgreSQL', value: 505, tone: 'planned', note: 'approx.' },
+    { name: 'BullMQ on PostgreSQL', value: 70, note: 'approx.' },
+    { name: 'pg-boss on PostgreSQL', value: 505, note: 'approx.' },
   ]}
   source="Measured in the proof of concept recorded in ADR 0001; pg-boss at its minimal polling interval."
 />
 
-The cost is a second service to run: Redis must be deployed, protected and persisted to disk. Alternative considered: pg-boss on PostgreSQL. It needs no second service and can queue a job in the same transaction as a database write, but its integration is written by hand and its delay is the highest. The full record, with the other criteria, is [ADR 0001](https://github.com/nique-epi/area/blob/main/docs/adr/0001-file-de-jobs-bullmq-redis.md), written in French.
+The cost is a second service to run: Redis must be deployed, protected and persisted to disk. Alternative considered: pg-boss on PostgreSQL. It needs no second service and can queue a job in the same transaction as a database write, but its integration is written by hand and its delay is the highest. In notification mode it comes down to 47 to 59 ms, and a delayed retry then waits up to 30 s. The full record, with the other criteria, is [ADR 0001](https://github.com/nique-epi/area/blob/main/docs/adr/0001-file-de-jobs-bullmq-redis.md), written in French.
 
 ## Where to intervene
 

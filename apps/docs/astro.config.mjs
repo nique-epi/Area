@@ -5,10 +5,11 @@ import mermaid from 'astro-mermaid';
 import starlightLinksValidator from 'starlight-links-validator';
 
 const REPOSITORY = 'https://github.com/nique-epi/area';
+const BASE = '/area';
 
 export default defineConfig({
   site: 'https://nique-epi.github.io',
-  base: '/area',
+  base: BASE,
   integrations: [
     mermaid({
       enableLog: false,
@@ -23,7 +24,7 @@ export default defineConfig({
       head: [
         {
           tag: 'script',
-          attrs: { type: 'module', src: '/area/diagram-motion.js' },
+          attrs: { type: 'module', src: `${BASE}/diagram-motion.js` },
         },
       ],
       social: [{ icon: 'github', label: 'GitHub', href: REPOSITORY }],

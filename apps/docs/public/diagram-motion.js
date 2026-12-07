@@ -1,7 +1,7 @@
 const PLAYING = 'is-playing';
 const PLAY_MILLISECONDS = 4500;
 
-const observer = new IntersectionObserver(
+const playOnView = new IntersectionObserver(
   (entries) => {
     for (const entry of entries) {
       if (entry.isIntersecting) {
@@ -10,7 +10,7 @@ const observer = new IntersectionObserver(
           () => entry.target.classList.remove(PLAYING),
           PLAY_MILLISECONDS,
         );
-        observer.unobserve(entry.target);
+        playOnView.unobserve(entry.target);
       }
     }
   },
@@ -18,5 +18,5 @@ const observer = new IntersectionObserver(
 );
 
 for (const diagram of document.querySelectorAll('.mermaid')) {
-  observer.observe(diagram);
+  playOnView.observe(diagram);
 }

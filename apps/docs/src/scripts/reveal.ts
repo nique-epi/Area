@@ -8,12 +8,12 @@ const replay = (figure: Element) => {
   requestAnimationFrame(() => requestAnimationFrame(() => reveal(figure)));
 };
 
-const observer = new IntersectionObserver(
+const revealOnView = new IntersectionObserver(
   (entries) => {
     for (const entry of entries) {
       if (entry.isIntersecting) {
         reveal(entry.target);
-        observer.unobserve(entry.target);
+        revealOnView.unobserve(entry.target);
       }
     }
   },
@@ -22,7 +22,7 @@ const observer = new IntersectionObserver(
 
 for (const figure of document.querySelectorAll('[data-reveal]')) {
   figure.setAttribute(READY_ATTRIBUTE, '');
-  observer.observe(figure);
+  revealOnView.observe(figure);
   figure
     .querySelector('[data-replay]')
     ?.addEventListener('click', () => replay(figure));

@@ -24,11 +24,12 @@ Which part talks to which? The clients only talk to the application server, and 
 ```mermaid
 flowchart LR
   accTitle: The three parts of AREA
-  accDescr: The web client and the mobile client send HTTP requests to the application server. The server reads and writes PostgreSQL and queues runs in Redis. Calling third-party services is planned and not written yet.
+  accDescr: The web client and the mobile client send HTTP requests to the application server. The server reads and writes PostgreSQL, and its worker process takes runs from a Redis queue. Queuing a run from the API and calling third-party services are planned and not written yet.
   Web["Web client<br/>Next.js"]:::client -- "HTTP" --> Server
   Mobile["Mobile client<br/>Expo"]:::client -- "HTTP" --> Server
   Server["Application server<br/>NestJS"]:::server -- "SQL" --> Postgres[("PostgreSQL")]:::store
-  Server -- "jobs" --> Redis[("Redis")]:::store
+  Server -- "worker takes jobs" --> Redis[("Redis")]:::store
+  Server -. "queuing: planned" .-> Redis
   Server -. "planned" .-> Services["Third-party<br/>services"]:::planned
   classDef client fill:#1d4ed8,stroke:#1d4ed8,color:#ffffff
   classDef server fill:#6d28d9,stroke:#6d28d9,color:#ffffff
@@ -38,7 +39,7 @@ flowchart LR
 
 | Part | Folder | Holds | Never holds |
 |---|---|---|---|
-| Application server | `apps/api` | every business rule, the REST API, the calls to the services | a user interface |
+| Application server | `apps/api` | every business rule, the REST API, the worker, and the calls to the services once they are written | a user interface |
 | Web client | `apps/web` | pages in a browser, in English and French | a business rule, a route handler, a `"use server"` directive |
 | Mobile client | `apps/mobile` | the Android application | a business rule |
 

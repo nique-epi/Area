@@ -27,7 +27,7 @@ import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
     The application server holds every business rule. The web client and the mobile client display and forward: they talk to the server and to nothing else.
   </Card>
   <Card title="Runs without a client open" icon="rocket">
-    A worker process takes workflow runs from a Redis queue, so a workflow never depends on a browser or a phone being open.
+    A worker process takes workflow runs from a Redis queue, so a workflow will not depend on a browser or a phone being open. No route queues a run yet.
   </Card>
 </CardGrid>
 
