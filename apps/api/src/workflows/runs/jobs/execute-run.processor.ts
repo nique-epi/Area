@@ -1,8 +1,8 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import type { Job } from 'bullmq';
-import { RunsService } from '../services/runs.service.js';
-import { RUNS_QUEUE } from './constants.js';
-import type { ExecuteRunJob } from './types.js';
+import { RunsService } from '../services/runs.service.ts';
+import { RUNS_QUEUE } from './constants.ts';
+import type { ExecuteRunJob } from './types.ts';
 
 /** Consumes the queue of workflow runs. */
 @Processor(RUNS_QUEUE)
