@@ -60,7 +60,7 @@ How does an Action become a REAction? The server notices the event, queues a run
   ]}
 />
 
-The two filled steps exist: a run is queued in Redis and a worker executes it, which today only records the run as started, then succeeded. The three dashed steps are **planned**: no service, Action, hook or REAction is written yet. The detail is in [Application server](/area/server/#a-workflow-run-runsservice).
+The two filled steps exist: a run is queued in Redis and a worker executes it, which today only records the run as started, then succeeded. The three dashed steps are **planned**: no service, Action, hook or REAction is written yet. The detail is in [Application server](/area/server/#a-workflow-run).
 
 ## The APK, from the build to the browser
 
@@ -81,17 +81,17 @@ flowchart LR
   classDef external fill:#b45309,stroke:#b45309,color:#ffffff
 ```
 
-`client_mobile` builds the APK, copies it to the volume and exits. `client_web`, nginx on port 8081, starts only once `client_mobile` has completed successfully (`compose.yml`). The table of every Compose service and its port is in the [README](https://github.com/nique-epi/area#docker).
+`client_mobile` builds the APK, copies it to the volume and exits. `client_web`, nginx on port 8081, starts only once `client_mobile` has completed successfully. The table of every Compose service and its port is in the [README](https://github.com/nique-epi/area#docker).
 
 ## What exists today
 
-| Part | State | Where |
-|---|---|---|
-| Accounts: sign-up, sign-in, email verification | Available | `apps/api/src/auth/` |
-| Liveness probe `GET /health/live` | Available | `apps/api/src/health/` |
-| Database schema: accounts, service connections, workflows, runs | Available | `apps/api/prisma/` |
-| Queue and worker of workflow runs | Available | `apps/api/src/queue/`, `apps/api/src/workflows/runs/` |
-| Web home page, in English and French | Available | `apps/web/src/app/` |
-| Mobile home screen | Available | `apps/mobile/src/app/` |
-| Services, Actions, hooks, REActions | Not yet written | |
-| `GET /about.json` | Not yet written | |
+| Part | State |
+|---|---|
+| Accounts: sign-up, sign-in, email verification | Available |
+| Liveness probe `GET /health/live` | Available |
+| Database schema: accounts, service connections, workflows, runs | Available |
+| Queue and worker of workflow runs | Available |
+| Web home page, in English and French | Available |
+| Mobile home screen | Available |
+| Services, Actions, hooks, REActions | Not yet written |
+| `GET /about.json` | Not yet written |

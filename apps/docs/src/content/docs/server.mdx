@@ -9,16 +9,16 @@ The application server (`apps/api`) is a NestJS application run by Bun. It holds
 
 This page tells you where to look when you need to change something. It describes what exists today and says plainly what does not exist yet.
 
-| Part | State | Where |
-|---|---|---|
-| Liveness probe | Available | `src/health/` |
-| Authentication | Available | `src/auth/` |
-| Database access | Available | `src/database/`, `prisma/` |
-| Email | Available | `src/mail/` |
-| Queue connection | Available | `src/queue/` |
-| Workflow runs | Available | `src/workflows/runs/` |
-| Services, Actions, hooks, REActions | Not yet written | |
-| `GET /about.json` | Not yet written | |
+| Part | State |
+|---|---|
+| Liveness probe | Available |
+| Authentication | Available |
+| Database access | Available |
+| Email | Available |
+| Queue connection | Available |
+| Workflow runs | Available |
+| Services, Actions, hooks, REActions | Not yet written |
+| `GET /about.json` | Not yet written |
 
 ## Two processes: the API and the worker
 
@@ -42,19 +42,19 @@ flowchart LR
 | API | `src/main.ts` | `AppModule` | `bun run --cwd apps/api dev` |
 | Worker | `src/worker.ts` | `WorkerModule` | `bun run --cwd apps/api dev:worker` |
 
-Both processes read and write PostgreSQL through `DatabaseModule`. The API listens on `PORT`, 8080 by default (`DEFAULT_PORT`). The worker is a NestJS application context without an HTTP server, and `WorkerModule` is the only module that declares a queue consumer. `AppModule` does not import `RunsModule` yet, so no route queues a run today: the dashed arrow is **planned**.
+Both processes read and write PostgreSQL. The API listens on port 8080 by default. The worker is a NestJS application without an HTTP server, and it is the only process that consumes the queue. The API does not import the runs module yet, so no route queues a run today: the dashed arrow is planned.
 
-## Authentication: `AuthModule`
+## Authentication
 
 Better Auth serves sign-up, sign-in, sign-out and the session under `/api/auth/*`. Sign-in is by email and password, and an account must verify its email first.
 
-`AuthModule` registers a global guard: every route needs a session unless it is marked `@AllowAnonymous()`, as `HealthController` is. A new route is therefore private by default.
+The authentication module registers a global guard: every route needs a session unless it is marked `@AllowAnonymous()`, as the liveness probe is. A new route is therefore private by default.
 
 The rate limits and the way the client IP is read are in the [Authentication API](https://github.com/nique-epi/area/blob/main/docs/api/auth.md) reference.
 
-## A workflow run: `RunsService`
+## A workflow run
 
-What happens between queuing a run and its end? `RunsService` (`src/workflows/runs/services/`) queues a run and, in the worker, executes it.
+What happens between queuing a run and its end? The runs service queues a run and, in the worker, executes it.
 
 ```mermaid
 sequenceDiagram
@@ -75,23 +75,23 @@ sequenceDiagram
   S->>D: run SUCCEEDED
 ```
 
-| In the diagram | What happens | Where |
-|---|---|---|
-| enqueue | A run identifier is drawn and a job `EXECUTE_RUN_JOB` (`execute-run`) is added to the queue `RUNS_QUEUE` (`workflow-runs`) | `services/runs.service.ts`, `jobs/constants.ts` |
-| id = run id | The job identifier is the run identifier, so a job delivered again takes back its run instead of creating a second one | `services/runs.service.ts` |
-| job | `ExecuteRunProcessor` consumes the queue in the worker | `jobs/execute-run.processor.ts` |
-| run RUNNING | The `workflow_run` row is created, or taken back if it exists | `repos/workflow-run.repo.ts` |
-| run SUCCEEDED | The row gets its end date | `repos/workflow-run.repo.ts` |
+| In the diagram | What happens |
+|---|---|
+| enqueue | A run identifier is drawn and a job is added to the queue `workflow-runs` |
+| id = run id | The job identifier is the run identifier, so a job delivered again takes back its run instead of creating a second one |
+| job | The worker consumes the queue |
+| run RUNNING | The `workflow_run` row is created, or taken back if it exists |
+| run SUCCEEDED | The row gets its end date |
 
-Three guarantees follow, each covered by `test/worker.e2e-spec.ts`:
+Three guarantees follow, each covered by an end-to-end test of the worker:
 
-- `enqueue()` answers before any worker executes the run.
+- Queuing a run answers before any worker executes it.
 - Runs queued while no worker is running are executed once one starts.
 - Executing the same job twice keeps a single `workflow_run` row, so a job taken back after a worker died does not create a second run.
 
-A finished job stays in Redis for 7 days (`RUN_JOB_RETENTION`), whether it succeeded or failed.
+A finished job stays in Redis for 7 days, whether it succeeded or failed.
 
-Today `execute()` only records the run as started, then succeeded: it calls no service. The only callers of `enqueue()` are the tests.
+Today executing a run only records it as started, then succeeded: it calls no service. Only the tests queue a run.
 
 ## Why BullMQ on Redis
 

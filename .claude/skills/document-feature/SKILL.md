@@ -54,7 +54,7 @@ Pages of the site live in `apps/docs/src/content/docs/`. A new page also gets it
 
 A fact is written in one place and linked from the others: two copies drift apart within a month. The subsystem page says what exists and how to use it; the reason for a choice between alternatives goes to an ADR, which the page links. An accepted ADR is never rewritten: a new decision gets a new record that supersedes it.
 
-Internal links carry the site base and the anchor: `/area/server/#a-workflow-run-runsservice`. The build checks them. A link to a file of the repository is the full GitHub URL: `https://github.com/nique-epi/area/blob/main/<path>`.
+Internal links carry the site base and the anchor: `/area/server/#a-workflow-run`. The build checks them. A link to a file of the repository is the full GitHub URL: `https://github.com/nique-epi/area/blob/main/<path>`.
 
 ## 4. Write in the house style
 
@@ -80,9 +80,10 @@ When using the thing is clearer shown than told, add one short code example (und
 
 ### Names, values, units
 
-- Symbols, files, folders, routes, commands and constants go in backticks.
-- A constant is cited by its name, with its value the first time: "`RUNS_QUEUE` (`workflow-runs`)". The name is what the reader searches for; the value is what they need now.
-- Say where the thing lives: a folder in a table, or in parentheses in the text.
+- A sentence names a thing by what it does: "the worker consumes the queue", not "`ExecuteRunProcessor` consumes `RUNS_QUEUE`". A reader who does not know the code must follow the paragraph.
+- Backticks are for what the reader types or searches as is: a command, a route, a value, a decorator, a table name. Two per paragraph at most; a paragraph that needs more is a table.
+- File paths live in two places only: `project-layout.md`, which is the map, and the closing table "Where to intervene" of a subsystem page. No path in a heading, in the running text or in a column "Where" of another table.
+- A value is given as its value ("7 days", "port 8080"), without the name of the constant that holds it.
 - Every quantity has its unit: milliseconds, requests per minute, days.
 - One word per thing, the one of the Vocabulary table of `overview.mdx`: service, Action, REAction, workflow, run. The code and the database say `workflow`; "AREA" names the product and, for a user, a workflow.
 
@@ -132,12 +133,12 @@ description: What the web client does, how its parts fit together and where to f
 
 This page tells you where to look when you need to change something. It describes what exists today and says plainly what does not exist yet.
 
-| Part | State | Where |
-|---|---|---|
-| <Part> | Available | `src/<folder>/` |
-| <Part> | Not yet written | |
+| Part | State |
+|---|---|
+| <Part> | Available |
+| <Part> | Not yet written |
 
-## <Concept>: `<Class>`
+## <Concept>
 
 <The question the diagram answers, then the diagram, then its table.>
 
