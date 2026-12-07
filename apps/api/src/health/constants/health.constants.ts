@@ -4,7 +4,7 @@ export const REDIS_CHECK = 'redis';
 
 export const WORKER_CHECK = 'worker';
 
-export const CHECK_TIMEOUT = '800ms';
+export const CHECK_TIMEOUT = '500ms';
 
 export const NO_ANSWER_MESSAGE = 'did not answer';
 
