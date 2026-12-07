@@ -89,7 +89,15 @@ jobs:
         run: bun run --cwd apps/api db:deploy
 
       - name: Lint, typecheck, test and build
-        run: bunx turbo run lint typecheck test test:e2e build --filter=@area/api
+        run: bunx turbo run lint typecheck test test:e2e build --filter=@area/api --filter=@area/api-client
+
+      # The client is committed: a route or DTO change must come with the
+      # regenerated client, or the web and mobile call an API that no longer exists.
+      - name: Check the generated API client is up to date
+        run: |
+          bun run api-client:generate
+          git status --porcelain -- packages/api-client
+          test -z "$(git status --porcelain -- packages/api-client)"
 
   # Built on every run and never pushed: a break in the Dockerfile shows before
   # the merge.
