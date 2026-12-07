@@ -16,7 +16,8 @@
     "paths": {
       "@/*": ["./src/*"],
       "@generated/*": ["./generated/*"],
-      "@test/*": ["./test/*"]
+      "@test/*": ["./test/*"],
+      "@package.json": ["./package.json"]
     },
     "types": ["bun", "node", "vitest/globals"]
   },

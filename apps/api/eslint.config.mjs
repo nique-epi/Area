@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint';
 
 const relativeImport = {
   regex: '^\\.{1,2}/',
-  message: 'Import through the @/, @generated/ or @test/ alias.',
+  message: 'Import through the @/, @generated/, @test/ or @package.json alias.',
 };
 
 export default tseslint.config(
@@ -24,7 +24,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/**/*.ts', 'test/**/*.ts'],
+    files: ['src/**/*.ts', 'test/**/*.ts', 'scripts/**/*.ts'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [relativeImport] }],
     },

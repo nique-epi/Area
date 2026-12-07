@@ -55,21 +55,22 @@ relative. The team made the clients' rule the rule of the API too.
    - `@generated/` for the Prisma client, which Prisma writes outside `src/`
      (`@generated/prisma/client.ts`, imported only by a module's `models/` file, `src/database/`
      and the tests);
-   - `@test/` for the e2e helpers under `test/` (`@test/support/smtp-capture.ts`).
-2. **`bun run lint` refuses a relative import** in `src/` and `test/` (`no-restricted-imports`, in
-   `apps/api/eslint.config.mjs`). Only `scripts/build.ts` keeps `../package.json`: it is the build
-   tool, not code of the app.
+   - `@test/` for the e2e helpers under `test/` (`@test/support/smtp-capture.ts`);
+   - `@package.json` for the app's own `package.json` (its version in the OpenAPI document, its
+     dependencies in `scripts/build.ts`).
+2. **`bun run lint` refuses a relative import** in `src/`, `test/` and `scripts/`
+   (`no-restricted-imports`, in `apps/api/eslint.config.mjs`).
 3. **A guard written on a path pattern is checked against the alias form too.** The Prisma guard
    matched `**/generated/prisma/**`, which `@generated/prisma/client.ts` does not match: a service
    importing the client through the alias passed the lint until `@generated/prisma/**` was added.
 4. **Before committing, list the relative imports of the API**; this must print nothing:
 
    ```bash
-   git grep -n -E "from '\.\.?/|import\(['\`]\.\.?/|^import '\.\.?/" -- apps/api/src apps/api/test
+   git grep -n -E "from '\.\.?/|import\(['\`]\.\.?/|^import '\.\.?/" -- apps/api/src apps/api/test apps/api/scripts
    ```
 
-   Calibrated on `c64ac3b` (the `main` the conversion started from): it printed the 87 imports of
-   the 38 files, and nothing after the conversion.
+   Calibrated on `aafa24b` (the `main` the conversion was merged with): it printed the 95 imports
+   of the 44 files, and nothing after the conversion.
 
 ## Example
 

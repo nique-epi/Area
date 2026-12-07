@@ -24,10 +24,10 @@ When a request leaves this layout (a service at the root of `src/`, a repo that 
 helper in a `utils.ts`), **propose the compliant version before writing**.
 
 Read `apps/api/AGENTS.md` first (NestJS version newer than you know, ESM with `.ts` imports
-through the `@/` alias, Vitest). `@nestjs/swagger`, `class-validator`, `class-transformer` and a global
-`ValidationPipe` are not installed yet: the PR that adds the first business route sets them up,
-after reading their chapters in the NestJS docs (see `.claude/rules/api/swagger-api-docs.md`). The layout below is the target for **new** modules; `health/` predates it and is
-aligned when a change touches it.
+through the `@/` alias, Vitest). `@nestjs/swagger` is set up (see `.claude/rules/api/swagger-api-docs.md`);
+`class-validator`, `class-transformer` and a global `ValidationPipe` are not installed yet: the PR
+that adds the first business route sets them up, after reading their chapters in the NestJS docs.
+The layout below is the target for every module, `health/` included.
 
 ## 1. Vocabulary trap
 
@@ -192,7 +192,8 @@ It never decides anything.
 4. **`forwardRef` is a smell, not a solution**: extract the shared concept into a third module. If
    that cannot happen in this change, write why in the commit body and open a follow-up issue.
 5. **Barrels re-export only**, with no code that runs at import.
-6. **Imports**: through the `@/` alias (`src/`), `@generated/` or `@test/`, never a relative path,
+6. **Imports**: through the `@/` alias (`src/`), `@generated/`, `@test/` or `@package.json`, never a
+   relative path,
    and ending in `.ts` (ESM, see `AGENTS.md`); `bun run lint` refuses a relative import. Another
    module is imported through its `index.ts` barrel (`@/database/index.ts`), never through its
    internal files; `import type` for type-only imports; nothing imported "just in case".
@@ -269,12 +270,14 @@ export type WorkflowDefinition = {
 ### Changing the schema
 
 1. Edit the `.prisma` file of the module, then `bunx prisma format` from `apps/api`.
-2. `bun run --cwd apps/api db:migrate --name <change>` against the local PostgreSQL: Prisma writes
+2. `bun run db:migrate --name <change>` against the local PostgreSQL: Prisma writes
    `prisma/migrations/<timestamp>_<change>/migration.sql` and applies it.
 3. Reread the SQL and commit it with the schema. A migration already on `main` is never edited:
    the next change is a new migration.
 4. Update `docs/database/schema.dbml` in the same pull request.
 5. CI applies every migration to an empty PostgreSQL 17 with `db:deploy`, then runs the e2e tests.
+6. `docker compose up` applies them too: the `migrate` service runs `db:deploy` before `server`
+   starts.
 
 ## 10. Procedure
 
