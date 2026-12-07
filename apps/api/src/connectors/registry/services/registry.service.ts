@@ -1,0 +1,59 @@
+import { Injectable, type OnModuleInit } from '@nestjs/common';
+import { DiscoveryService } from '@nestjs/core';
+import { CONNECTOR_KEY } from '@/connectors/registry/decorators/connector.decorator.ts';
+import type {
+  ServiceConnector,
+  ServiceDefinition,
+} from '@/connectors/registry/models/connector.model.ts';
+import { catalogueProblems } from '@/connectors/registry/services/helpers/connector.helper.ts';
+
+/** Error thrown at boot when the discovered connectors are inconsistent. */
+export class ConnectorDefinitionError extends Error {
+  override readonly name = 'ConnectorDefinitionError';
+}
+
+/** Error thrown when no connector serves the requested service. */
+export class UnknownServiceError extends Error {
+  override readonly name = 'UnknownServiceError';
+
+  constructor(readonly serviceId: string) {
+    super(`no connector serves the service "${serviceId}"`);
+  }
+}
+
+/** Finds every service connector at boot and gives them out by service id. */
+@Injectable()
+export class RegistryService implements OnModuleInit {
+  private connectors = new Map<string, ServiceConnector>();
+
+  constructor(private readonly discovery: DiscoveryService) {}
+
+  onModuleInit(): void {
+    const connectors = this.discovery
+      .getProviders({ metadataKey: CONNECTOR_KEY })
+      .map((wrapper) => wrapper.instance as ServiceConnector);
+    const problems = catalogueProblems(
+      connectors.map(({ definition }) => definition),
+    );
+    if (problems.length > 0) {
+      throw new ConnectorDefinitionError(problems.join('; '));
+    }
+    this.connectors = new Map(
+      connectors
+        .map((connector) => [connector.definition.id, connector] as const)
+        .toSorted(([a], [b]) => (a < b ? -1 : 1)),
+    );
+  }
+
+  get(serviceId: string): ServiceConnector {
+    const connector = this.connectors.get(serviceId);
+    if (!connector) {
+      throw new UnknownServiceError(serviceId);
+    }
+    return connector;
+  }
+
+  definitions(): ServiceDefinition[] {
+    return [...this.connectors.values()].map(({ definition }) => definition);
+  }
+}

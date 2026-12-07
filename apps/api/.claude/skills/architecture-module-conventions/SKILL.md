@@ -62,6 +62,8 @@ apps/api/src/<module>/                  or src/<domain>/<module>/ when a domain 
 │   └── <service>.client.ts             the only class that calls that service's API or SDK
 ├── constants/
 │   └── <module>.constants.ts           business constants (never in the env)
+├── decorators/                         optional, decorators other modules apply
+│   └── <thing>.decorator.ts
 ├── crons/                              optional, @nestjs/schedule
 │   └── <verb>.cron.ts
 ├── jobs/                               optional, a queue (BullMQ or equivalent)
@@ -127,9 +129,11 @@ The folder carries the module's identity; the file name says the **responsibilit
 | `<thing>.helper.ts`               | Named exports of pure functions                                                          |
 | `<service>.client.ts`             | Adapter of one third-party service: HTTP calls, SDK, token handling, error mapping       |
 | `<module>.monitor.ts`             | Observability sink                                                                       |
+| `<thing>.decorator.ts`            | A decorator other modules put on their classes or methods                                |
 | `<verb>.cron.ts`                  | One class per cron, verb = action (`poll`, `refresh`, `purge`, `expire`)                 |
 | `<verb>-<thing>.processor.ts`     | One processor per queue                                                                  |
 | `<entity>.fixture.ts`             | Integration fixture (skill `write-integration-tests`)                                    |
+| `fake-<things>.module.ts`         | Test-only Nest module of fake providers, in `specs/`                                     |
 
 Forbidden: `<module>-<feature>.service.ts`, `*-utils.ts`, `*-handler.service.ts`, `helpers.ts` at the
 module root. Names follow the data, not a process (`.claude/rules/api/fix-format-naming-donnees-pas-processus.md`).
