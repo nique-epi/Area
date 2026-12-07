@@ -1,4 +1,4 @@
-# RULE: A URL written into a file of the repository was fetched in the same turn — never typed from the shape other sites use
+# RULE: A URL written into a file of the repository was fetched in the turn that writes it — never typed from the shape other sites use
 
 ## Context
 
@@ -21,8 +21,10 @@ link checker all stay green.
 ## Rule to apply
 
 1. **Every external URL added to a file of the repository** (an `AGENTS.md`, a rule, a skill, a
-   page, a README, a workflow comment) **is fetched before the commit**, and its status read:
-   `curl -s -o /dev/null -L -w '%{http_code}\n' '<url>'`. Only 200 goes in.
+   page, a README, a workflow comment) **is fetched in the turn that writes it**, and its status read:
+   `curl -s -o /dev/null -L -w '%{http_code} %{url_effective}\n' '<url>'`. The command follows
+   redirects: the status is the one of the last address, printed next to it. Only an address
+   that answers 200 goes in, and one that redirects is written as the address it lands on.
 2. **A URL that carries a version or a path built by analogy** (`/llms.txt`, `/v<major>/`,
    `/en/latest/`) is the first suspect: fetch it even when the same path exists on a sibling site.
 3. **When the address does not answer**, look for the page that does and write that one, or name

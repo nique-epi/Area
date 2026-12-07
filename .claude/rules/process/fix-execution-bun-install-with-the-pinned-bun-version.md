@@ -27,14 +27,18 @@ stops an older binary from writing an older lockfile format: the install exits 0
 1. **Before any command that writes `bun.lock`** (`bun install`, `bun add`, `bun remove`,
    `bun update`, `bunx expo install`), compare `bun --version` with the `packageManager` field of
    the root `package.json`. When they differ, run the command through the pinned version:
-   `npx -y bun@<pinned version> install`.
+   `npx -y bun@1.4.5 install`, `1.4.5` being the version read in `packageManager`.
 2. **After it, read the lockfile's header and its diff**: `head -3 bun.lock` still shows the
    `lockfileVersion` of `origin/main`, and `git diff --stat bun.lock` is explained by the packages
    added or removed. A diff that moves versions nobody asked to move is the symptom.
-3. **Prove the result the way the CI does**: `npx -y bun@<pinned version> install --frozen-lockfile`
-   exits 0.
+3. **Prove the result the way the CI does**: `npx -y bun@1.4.5 install --frozen-lockfile`,
+   with the same version, exits 0.
 4. **A lockfile conflict is resolved by regenerating it**, never by editing its markers: take the
    lockfile of `origin/main`, run the install with the pinned version, then check points 2 and 3.
+   Before the merge commit, compare the result with both parents, as
+   `fix-process-merge-auto-comparer-aux-deux-parents.md` asks for every lockfile:
+   `git diff --stat HEAD -- bun.lock` and `git diff --stat MERGE_HEAD -- bun.lock`. A rebase has
+   no `MERGE_HEAD`: compare with the new base, `git diff --stat origin/main -- bun.lock`.
 5. **`UnknownLockfileVersion` from a `bun` command means the local Bun is older than the pin**:
    rerun the command through the pinned version; nothing is wrong with the lockfile.
 

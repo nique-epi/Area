@@ -30,15 +30,18 @@ knows the address the site will be served at.
 
 ## Rule to apply
 
-1. **Read the name before writing `base`**: `gh api repos/<owner>/<repo> --jq .name`. The base is
+1. **Read the name before writing `base`**: `gh api repos/nique-epi/area --jq .name`. The base is
    `/<that name>`, character for character.
 2. **Once Pages is enabled, read the address it gives**:
-   `gh api repos/<owner>/<repo>/pages --jq .html_url`, and compare it with `site` + `base` of
+   `gh api repos/nique-epi/area/pages --jq .html_url`, and compare it with `site` + `base` of
    `astro.config.mjs` and with every address of the site written in the README, the skill and the
    pages.
-3. **After the first deployment, fetch the home page and one asset it references**
-   (`curl -s -o /dev/null -w '%{http_code}\n' '<url>'`): both answer 200. A green deploy job does
-   not prove the pages find their files.
+3. **After the first deployment, fetch the home page, written with its trailing slash, and one
+   asset it references**, with the command of
+   `fix-execution-url-written-in-a-file-is-fetched-first.md`
+   (`curl -s -o /dev/null -L -w '%{http_code} %{url_effective}\n' '<url>'`): both answer 200 at
+   the address written. Without the slash the home page answers 301, which says nothing about
+   the deployment. A green deploy job does not prove the pages find their files.
 
 ## Example
 
