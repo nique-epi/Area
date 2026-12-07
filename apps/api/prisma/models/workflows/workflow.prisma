@@ -1,0 +1,49 @@
+model Workflow {
+  id              String           @id @default(uuid(7)) @db.Uuid
+  userId          String
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name            String
+  definition      Json             @db.JsonB
+  enabled         Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  runs            WorkflowRun[]
+  processedEvents ProcessedEvent[]
+
+  @@index([userId])
+  @@map("workflow")
+}
+
+enum WorkflowRunStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+
+  @@map("workflow_run_status")
+}
+
+model WorkflowRun {
+  id         String            @id @default(uuid(7)) @db.Uuid
+  workflowId String            @db.Uuid
+  workflow   Workflow          @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  status     WorkflowRunStatus @default(PENDING)
+  startedAt  DateTime          @default(now())
+  endedAt    DateTime?
+  error      String?
+
+  @@index([workflowId, startedAt])
+  @@map("workflow_run")
+}
+
+/// An event a hook already handled. The unique pair makes a second insert of the same event fail.
+model ProcessedEvent {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  workflowId      String   @db.Uuid
+  workflow        Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  externalEventId String
+  receivedAt      DateTime @default(now())
+
+  @@unique([workflowId, externalEventId])
+  @@map("processed_event")
+}

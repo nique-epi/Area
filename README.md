@@ -25,14 +25,16 @@ mobile client ─┘       (REST API)
 
 ### Status
 
-For now the repository holds the foundation: the three apps start, are tested, build, and run with Docker Compose. No feature is written yet.
+The three apps start, are tested, build, and run with Docker Compose. The server has its accounts and the base of workflow runs; services, actions and reactions are not written yet.
 
-| Part        | What exists today                                         |
-| ----------- | --------------------------------------------------------- |
-| Server      | `GET /health/live`, which answers `{ "status": "ok" }`    |
-| Web         | A home page, and the APK served at `/client.apk`          |
-| Mobile      | A home screen                                             |
-| Coming next | Accounts, services, actions, reactions, `GET /about.json` |
+| Part        | What exists today                                                                                                                   |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Server      | `GET /health/live`; sign-up, sign-in and email verification under `/api/auth/*` ([docs/api/auth.md](docs/api/auth.md))              |
+| Worker      | A second process of the server that takes workflow runs from a Redis queue ([ADR 0001](docs/adr/0001-file-de-jobs-bullmq-redis.md)) |
+| Database    | PostgreSQL schema for accounts, service connections, workflows and runs ([docs/database](docs/database/README.md))                  |
+| Web         | A home page in English and French, and the APK served at `/client.apk`                                                              |
+| Mobile      | A home screen; the screen design is in [docs/design/mobile](docs/design/mobile/README.md)                                           |
+| Coming next | Services, actions, reactions, `GET /about.json`, the client screens                                                                 |
 
 ## Repository layout
 
@@ -46,9 +48,10 @@ For now the repository holds the foundation: the three apps start, are tested, b
 ```
 area/
 ├── apps/
-│   ├── api/       # src/<module>/, test/*.e2e-spec.ts, docker/
+│   ├── api/       # src/<module>/, prisma/, test/*.e2e-spec.ts, bruno/, docker/
 │   ├── web/       # src/app/ (App Router), scripts/check-client-only.ts, docker/ (nginx)
 │   └── mobile/    # src/app/ (Expo Router routes), src/__tests__/, docker/
+├── docs/          # ADRs, API, database schema, mobile design, project plan
 ├── .github/       # CI workflows and PR template
 ├── .husky/        # commit-msg and pre-commit hooks
 ├── biome.json     # format and lint for everything except apps/api
@@ -72,14 +75,29 @@ bun install
 
 A single install at the root: the repository is a Bun workspace with a single `bun.lock`. It also sets up the git hooks (husky).
 
+The server needs PostgreSQL, Redis and an SMTP server. Copy the two environment files, fill `BETTER_AUTH_SECRET` in both (`openssl rand -base64 32`), start the three containers and apply the migrations:
+
+```bash
+cp .env.example .env
+cp apps/api/.env.example apps/api/.env
+docker compose up -d postgres redis mailpit
+bun run --cwd apps/api db:migrate
+```
+
 ```bash
 bun run dev
 ```
 
-Starts the three apps: the API on <http://localhost:8080> (try `/health/live`), the web client on <http://localhost:8081>, and the Expo dev server for the mobile client. To run only one, filter with Turborepo:
+Starts the three apps: the API on <http://localhost:8080> (try `/health/live`), the web client on <http://localhost:8081>, and the Expo dev server for the mobile client. The emails the server sends are in Mailpit, at <http://localhost:8025>. To run only one, filter with Turborepo:
 
 ```bash
 bunx turbo run dev --filter=@area/api
+```
+
+The worker is not part of `bun run dev`; start it on its own:
+
+```bash
+bun run --cwd apps/api dev:worker
 ```
 
 ## Checks
@@ -100,14 +118,22 @@ The web app is a client of the API and nothing else: `bun run lint` fails if it 
 ## Docker
 
 ```bash
+cp .env.example .env
 docker compose up --build
 ```
 
-| Service         | Role                                                          | Port |
-| --------------- | ------------------------------------------------------------- | ---- |
-| `server`        | API                                                           | 8080 |
-| `client_web`    | Web client, served by nginx; exposes the APK at `/client.apk` | 8081 |
-| `client_mobile` | Builds the Android APK, copies it to the shared volume, exits |      |
+Compose refuses to start until `.env` sets `BETTER_AUTH_SECRET`.
+
+| Service         | Role                                                          | Port                    |
+| --------------- | ------------------------------------------------------------- | ----------------------- |
+| `server`        | API                                                           | 8080                    |
+| `client_web`    | Web client, served by nginx; exposes the APK at `/client.apk` | 8081                    |
+| `client_mobile` | Builds the Android APK, copies it to the shared volume, exits |                         |
+| `postgres`      | Database, credentials read from `.env`                        | 5432                    |
+| `redis`         | Job queue of the worker                                       | 6379                    |
+| `mailpit`       | Catches the emails the server sends, with a web interface     | 8025 (web), 1025 (SMTP) |
+
+`postgres`, `redis` and `mailpit` only listen on `127.0.0.1`.
 
 The three Dockerfiles (`apps/*/docker/Dockerfile`) use the repository root as their build context. To get the APK alone:
 

@@ -15,7 +15,7 @@ FROM base AS build
 COPY --from=manifests /repo .
 RUN bun install --frozen-lockfile --filter @area/api
 COPY . .
-RUN bun run --cwd apps/api build
+RUN bun run --cwd apps/api db:generate && bun run --cwd apps/api build
 
 FROM base AS deps
 COPY --from=manifests /repo .

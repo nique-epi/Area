@@ -1,0 +1,23 @@
+enum ServiceConnectionStatus {
+  CONNECTED
+  NEEDS_RECONNECT
+
+  @@map("service_connection_status")
+}
+
+/// A service the user has plugged into AREA. Its tokens stay on the linked Better Auth account.
+model ServiceConnection {
+  id        String                  @id @default(uuid(7)) @db.Uuid
+  userId    String
+  user      User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  serviceId String
+  accountId String?
+  account   Account?                @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  status    ServiceConnectionStatus @default(CONNECTED)
+  createdAt DateTime                @default(now())
+  updatedAt DateTime                @updatedAt
+
+  @@unique([userId, serviceId])
+  @@index([accountId])
+  @@map("service_connection")
+}

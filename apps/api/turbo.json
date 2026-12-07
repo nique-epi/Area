@@ -1,0 +1,37 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "db:generate": {
+      "inputs": ["prisma/**/*.prisma", "prisma7.config.ts"],
+      "outputs": ["generated/**"]
+    },
+    "dev": {
+      "dependsOn": ["db:generate"]
+    },
+    "build": {
+      "dependsOn": ["$TURBO_EXTENDS$", "db:generate"]
+    },
+    "lint": {
+      "dependsOn": ["db:generate"]
+    },
+    "typecheck": {
+      "dependsOn": ["$TURBO_EXTENDS$", "db:generate"]
+    },
+    "test": {
+      "dependsOn": ["$TURBO_EXTENDS$", "db:generate"]
+    },
+    "test:e2e": {
+      "dependsOn": ["$TURBO_EXTENDS$", "db:generate"],
+      "env": [
+        "DATABASE_URL",
+        "BETTER_AUTH_SECRET",
+        "BETTER_AUTH_URL",
+        "SMTP_HOST",
+        "SMTP_PORT",
+        "MAIL_FROM",
+        "REDIS_URL"
+      ]
+    }
+  }
+}

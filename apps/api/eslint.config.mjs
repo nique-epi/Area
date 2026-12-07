@@ -5,7 +5,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', 'eslint.config.mjs'] },
+  { ignores: ['dist', 'generated', 'eslint.config.mjs'] },
   eslint.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   eslintPluginPrettierRecommended,
@@ -16,6 +16,26 @@ export default tseslint.config(
         projectService: true,
         tsconfigRootDir: import.meta.dirname,
       },
+    },
+  },
+  {
+    // The generated Prisma client is reached through a module's models file,
+    // never imported directly by repos, services or controllers.
+    files: ['src/**/*.ts'],
+    ignores: ['src/**/models/*.model.ts', 'src/database/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/generated/prisma', '**/generated/prisma/**'],
+              message:
+                'Import Prisma types from the module models file (models/<entity>.model.ts).',
+            },
+          ],
+        },
+      ],
     },
   },
   {
