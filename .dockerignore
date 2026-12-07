@@ -2,6 +2,7 @@
 **/dist
 **/out
 **/.next
+**/.astro
 **/.expo
 **/.turbo
 **/coverage
