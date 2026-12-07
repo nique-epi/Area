@@ -3,17 +3,17 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
 import request from 'supertest';
-import { AppModule } from '../src/app.module.js';
-import type { Auth } from '../src/auth/index.js';
-import { PrismaService } from '../src/database/index.js';
-import { SmtpClient } from '../src/mail/clients/smtp.client.js';
-import { SmtpCapture } from './support/smtp-capture.js';
+import { AppModule } from '../src/app.module.ts';
+import type { Auth } from '../src/auth/index.ts';
+import { PrismaService } from '../src/database/index.ts';
+import { SmtpClient } from '../src/mail/clients/smtp.client.ts';
+import { SmtpCapture } from './support/smtp-capture.ts';
 import {
   TEST_PASSWORD,
   deleteUser,
   signUpUser,
   uniqueEmail,
-} from './test-helpers/auth-app.test-helper.js';
+} from './test-helpers/auth-app.test-helper.ts';
 
 const SESSION_COOKIE_NAME = 'better-auth.session_token';
 

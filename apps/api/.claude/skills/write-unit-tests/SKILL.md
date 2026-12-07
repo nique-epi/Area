@@ -12,7 +12,7 @@ is used in**, not only the case that brought you there.
 If the code under test needs an external dependency, **it is not a unit test**: it is an
 integration test, follow the `write-integration-tests` skill instead.
 
-Read `apps/api/AGENTS.md` first: the API is ESM (relative imports end in `.js`), tests run on
+Read `apps/api/AGENTS.md` first: the API is ESM (relative imports end in `.ts`), tests run on
 **Vitest** with `globals: true` (`describe`, `it`, `expect` need no import), and unit specs sit
 **beside the code** as `<unit>.spec.ts` under `src/` (`vitest.config.ts` includes `src/**/*.spec.ts`).
 
@@ -55,7 +55,7 @@ Forbidden in a unit spec:
 const repo = { findById: vi.fn(async () => fakeArea) };
 const service = new AreaService(repo as any);
 
-vi.mock('../services/github.client.js', () => ({ … }));
+vi.mock('../services/github.client.ts', () => ({ … }));
 
 vi.spyOn(clock, 'now').mockReturnValue(0);
 ```

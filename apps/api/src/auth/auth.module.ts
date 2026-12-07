@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { AuthModule as BetterAuthModule } from '@thallesp/nestjs-better-auth';
-import { PrismaService } from '../database/index.js';
-import { MailModule, MailService } from '../mail/index.js';
-import { createAuth } from './services/helpers/auth.helper.js';
-import { forwardClientIp } from './services/helpers/client-ip.helper.js';
+import { PrismaService } from '../database/index.ts';
+import { MailModule, MailService } from '../mail/index.ts';
+import { createAuth } from './services/helpers/auth.helper.ts';
+import { forwardClientIp } from './services/helpers/client-ip.helper.ts';
 
 // The library mounts Better Auth on its basePath, re-adds the body parsers
 // for every other route, and registers a global guard: every route needs a

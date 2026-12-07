@@ -192,7 +192,7 @@ It never decides anything.
 4. **`forwardRef` is a smell, not a solution**: extract the shared concept into a third module. If
    that cannot happen in this change, write why in the commit body and open a follow-up issue.
 5. **Barrels re-export only**, with no code that runs at import.
-6. **Imports**: relative and ending in `.js` (ESM, see `AGENTS.md`); another module is imported
+6. **Imports**: relative and ending in `.ts` (ESM, see `AGENTS.md`); another module is imported
    through its `index.js` barrel, never through its internal files; `import type` for type-only
    imports; nothing imported "just in case".
 7. **The barrel is the public surface**: the module class, its exported services, and the types

@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../../../database/index.js';
+import { PrismaService } from '../../../database/index.ts';
 import {
   type WorkflowRun,
   WorkflowRunStatus,
-} from '../models/workflow-run.model.js';
+} from '../models/workflow-run.model.ts';
 
 @Injectable()
 export class WorkflowRunRepo {

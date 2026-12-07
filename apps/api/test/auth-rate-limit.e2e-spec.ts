@@ -1,14 +1,14 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
-import { CLIENT_IP_HEADER, SIGN_IN_RATE_LIMIT } from '../src/auth/index.js';
-import { PrismaService } from '../src/database/index.js';
+import { CLIENT_IP_HEADER, SIGN_IN_RATE_LIMIT } from '../src/auth/index.ts';
+import { PrismaService } from '../src/database/index.ts';
 import {
   TEST_PASSWORD,
   createAuthTestApp,
   deleteUser,
   signUpUser,
   uniqueEmail,
-} from './test-helpers/auth-app.test-helper.js';
+} from './test-helpers/auth-app.test-helper.ts';
 
 const WRONG_PASSWORD = 'wrong-horse-battery-staple';
 const SPOOFED_IP = '203.0.113.7';

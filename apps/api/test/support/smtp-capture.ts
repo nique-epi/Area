@@ -1,4 +1,4 @@
-import type { MailMessage } from '../../src/mail/clients/smtp.client.js';
+import type { MailMessage } from '../../src/mail/clients/smtp.client.ts';
 
 const VERIFICATION_URL = /https?:\/\/\S+\/verify-email\?\S+/;
 

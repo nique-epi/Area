@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { AppModule } from '../../src/app.module.js';
-import { PrismaService } from '../../src/database/index.js';
-import { SmtpClient } from '../../src/mail/clients/smtp.client.js';
-import { SmtpCapture } from '../support/smtp-capture.js';
+import { AppModule } from '../../src/app.module.ts';
+import { PrismaService } from '../../src/database/index.ts';
+import { SmtpClient } from '../../src/mail/clients/smtp.client.ts';
+import { SmtpCapture } from '../support/smtp-capture.ts';
 
 export const TEST_PASSWORD = 'correct-horse-battery-staple';
 
