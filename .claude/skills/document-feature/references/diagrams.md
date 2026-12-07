@@ -154,7 +154,7 @@ import BarChart from '../../components/BarChart.astro';
   unit="ms"
   bars={[
     { name: 'BullMQ on Redis', value: 22, tone: 'server' },
-    { name: 'pg-boss on PostgreSQL', value: 505, tone: 'planned', note: 'approx.' },
+    { name: 'pg-boss on PostgreSQL', value: 505, note: 'approx.' },
   ]}
   source="Measured in the proof of concept recorded in ADR 0001."
 />
@@ -162,7 +162,7 @@ import BarChart from '../../components/BarChart.astro';
 
 - Only numbers that were measured, each traceable to `source`: an ADR, a test, a command and its date. An estimate is not charted; it is written as an estimate in the text.
 - `label` says what is measured and which way is better. `unit` is printed after every value.
-- One color for the option retained (its role), `planned` gray for the others, so the eye lands on the choice.
+- One color for the option retained (its role, in `tone`); the others take no `tone` and are drawn in neutral gray, so the eye lands on the choice. `planned` is never used for an option that was written and set aside.
 - Six bars at most, all in the same unit, the scale starting at zero (the component does it).
 - `note` qualifies a value in a word or two ("approx."); a longer condition goes in `source`.
 

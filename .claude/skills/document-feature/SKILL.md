@@ -72,7 +72,7 @@ A concept takes a paragraph or a few bullets: about 50 to 200 words. Match the l
 
 Every sentence carries a fact a teammate can rely on: what it does, in which unit, what it guarantees, what happens at the edge, what it never does. The why of a design is told through its consequence, introduced by "so". From `server.mdx`:
 
-> The job identifier is the run identifier, so the same run is never queued twice.
+> The job identifier is the run identifier, so a job delivered again takes back its run instead of creating a second one.
 
 The page is not an API reference: the files in `docs/api/` are. Leave out each parameter of each route and each field of each payload.
 

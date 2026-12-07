@@ -9,7 +9,8 @@ AREA (Epitech tek3) is an automation platform in the spirit of IFTTT / Zapier: a
 service (the trigger) to a **REAction** of another service. The application server watches the
 actions through **hooks** and runs the linked reactions.
 
-Three parts, each one a deliverable, in a TypeScript monorepo (Bun workspace + Turborepo):
+Three parts, each one a deliverable, and a documentation site, in a TypeScript monorepo (Bun
+workspace + Turborepo):
 
 | Part               | Folder        | Stack                                                | Role                                                                    |
 | ------------------ | ------------- | ---------------------------------------------------- | ----------------------------------------------------------------------- |
@@ -44,7 +45,7 @@ area/
 │   └── docs/      # Starlight: src/content/docs/ (pages), src/components/ (diagrams), src/styles/
 ├── packages/      # shared code (empty)
 ├── .claude/       # rules/ and skills/ for agents (see below)
-├── .github/       # workflows (api-ci, web-ci, mobile-ci, repo-ci) and PR template
+├── .github/       # workflows (api-ci, web-ci, mobile-ci, docs-ci, repo-ci) and PR template
 ├── .husky/        # commit-msg (commitlint), pre-commit (lint-staged)
 ├── biome.json     # format + lint of everything except apps/api (Markdown included)
 ├── commitlint.config.ts
