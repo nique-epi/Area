@@ -1,0 +1,122 @@
+---
+title: Application server
+description: The two processes of the server, what each module does, the life of a workflow run and why the queue is BullMQ on Redis.
+---
+
+import BarChart from '../../components/BarChart.astro';
+
+The application server (`apps/api`) is a NestJS application run by Bun. It holds every business rule of AREA and is the only part that reaches the database and the queue; it knows nothing about how a client draws a screen. The picture of the whole project is in the [Overview](/area/overview/).
+
+This page tells you where to look when you need to change something. It describes what exists today and says plainly what does not exist yet.
+
+| Part | State | Where |
+|---|---|---|
+| Liveness probe | Available | `src/health/` |
+| Authentication | Available | `src/auth/` |
+| Database access | Available | `src/database/`, `prisma/` |
+| Email | Available | `src/mail/` |
+| Queue connection | Available | `src/queue/` |
+| Workflow runs | Available | `src/workflows/runs/` |
+| Services, Actions, hooks, REActions | Not yet written | |
+| `GET /about.json` | Not yet written | |
+
+## Two processes: the API and the worker
+
+Which process does what? The same code starts as two processes, so a long job never slows an HTTP answer.
+
+```mermaid
+flowchart LR
+  accTitle: The two processes of the server
+  accDescr: A client sends HTTP requests to the API process. The API queuing jobs in Redis is planned and not wired yet. The worker process takes the jobs from Redis. Both processes read and write PostgreSQL, which the diagram leaves out.
+  Clients["Clients"]:::client -- "HTTP" --> Api["API<br/>src/main.ts"]:::server
+  Api -. "queues jobs: planned" .-> Redis[("Redis")]:::store
+  Redis -- "jobs" --> Worker["Worker<br/>src/worker.ts"]:::worker
+  classDef client fill:#1d4ed8,stroke:#1d4ed8,color:#ffffff
+  classDef server fill:#6d28d9,stroke:#6d28d9,color:#ffffff
+  classDef worker fill:#be185d,stroke:#be185d,color:#ffffff
+  classDef store fill:#0f766e,stroke:#0f766e,color:#ffffff
+```
+
+| Process | Entry point | Root module | Started by |
+|---|---|---|---|
+| API | `src/main.ts` | `AppModule` | `bun run --cwd apps/api dev` |
+| Worker | `src/worker.ts` | `WorkerModule` | `bun run --cwd apps/api dev:worker` |
+
+Both processes read and write PostgreSQL through `DatabaseModule`. The API listens on `PORT`, 8080 by default (`DEFAULT_PORT`). The worker is a NestJS application context without an HTTP server, and `WorkerModule` is the only module that declares a queue consumer. `AppModule` does not import `RunsModule` yet, so no route queues a run today: the dashed arrow is **planned**.
+
+## Authentication: `AuthModule`
+
+Better Auth serves sign-up, sign-in, sign-out and the session under `/api/auth/*`. Sign-in is by email and password, and an account must verify its email first.
+
+`AuthModule` registers a global guard: every route needs a session unless it is marked `@AllowAnonymous()`, as `HealthController` is. A new route is therefore private by default.
+
+The rate limits and the way the client IP is read are in the [Authentication API](https://github.com/nique-epi/area/blob/main/docs/api/auth.md) reference.
+
+## A workflow run: `RunsService`
+
+What happens between queuing a run and its end? `RunsService` (`src/workflows/runs/services/`) queues a run and, in the worker, executes it.
+
+```mermaid
+sequenceDiagram
+  accTitle: The life of a workflow run
+  accDescr: A caller asks RunsService to enqueue a run. RunsService adds a job to the Redis queue and returns the run identifier at once. Later the worker takes the job and calls RunsService to execute it, which writes the run as RUNNING, then as SUCCEEDED, in PostgreSQL.
+  participant C as Caller
+  participant S as RunsService
+  participant Q as Redis queue
+  participant W as Worker
+  participant D as PostgreSQL
+  C->>S: enqueue(workflowId)
+  S->>Q: add job, id = run id
+  S-->>C: run id
+  Note over Q,W: later, in the worker process
+  Q->>W: job
+  W->>S: execute(job)
+  S->>D: run RUNNING
+  S->>D: run SUCCEEDED
+```
+
+| In the diagram | What happens | Where |
+|---|---|---|
+| enqueue | A run identifier is drawn and a job `EXECUTE_RUN_JOB` (`execute-run`) is added to the queue `RUNS_QUEUE` (`workflow-runs`) | `services/runs.service.ts`, `jobs/constants.ts` |
+| id = run id | The job identifier is the run identifier, so the same run is never queued twice | `services/runs.service.ts` |
+| job | `ExecuteRunProcessor` consumes the queue in the worker | `jobs/execute-run.processor.ts` |
+| run RUNNING | The `workflow_run` row is created, or taken back if it exists | `repos/workflow-run.repo.ts` |
+| run SUCCEEDED | The row gets its end date | `repos/workflow-run.repo.ts` |
+
+Three guarantees follow, each covered by `test/worker.e2e-spec.ts`:
+
+- `enqueue()` answers before any worker executes the run.
+- Runs queued while no worker is running are executed once one starts.
+- Executing the same job twice keeps a single `workflow_run` row, so a job taken back after a worker died does not create a second run.
+
+A finished job stays in Redis for 7 days (`RUN_JOB_RETENTION`), whether it succeeded or failed.
+
+Today `execute()` only records the run as started, then succeeded: it calls no service. The only callers of `enqueue()` are the tests.
+
+## Why BullMQ on Redis
+
+The queue was chosen from a proof of concept that compared three ways to store the jobs, each written in this NestJS application. BullMQ on Redis has an official NestJS module, was the shortest integration to write, and was the fastest.
+
+<BarChart
+  label="Delay between queuing a run and its end, lower is better"
+  unit="ms"
+  bars={[
+    { name: 'BullMQ on Redis', value: 22, tone: 'server' },
+    { name: 'BullMQ on PostgreSQL', value: 70, tone: 'planned', note: 'approx.' },
+    { name: 'pg-boss on PostgreSQL', value: 505, tone: 'planned', note: 'approx.' },
+  ]}
+  source="Measured in the proof of concept recorded in ADR 0001; pg-boss at its minimal polling interval."
+/>
+
+The cost is a second service to run: Redis must be deployed, protected and persisted to disk. Alternative considered: pg-boss on PostgreSQL. It needs no second service and can queue a job in the same transaction as a database write, but its integration is written by hand and its delay is the highest. The full record, with the other criteria, is [ADR 0001](https://github.com/nique-epi/area/blob/main/docs/adr/0001-file-de-jobs-bullmq-redis.md), written in French.
+
+## Where to intervene
+
+| You want to… | Look at |
+|---|---|
+| Add a route | a controller in `src/<module>/`; it is private unless marked `@AllowAnonymous()` |
+| Change the sign-in rules or a rate limit | `src/auth/services/helpers/auth.helper.ts`, `src/auth/constants/auth.constants.ts` |
+| Change what a run does | `execute()` in `src/workflows/runs/services/runs.service.ts` |
+| Add a queue consumer | a `*.processor.ts` file, declared in `src/worker.module.ts` |
+| Add a table or a column | `prisma/models/<module>/`, then a migration and [`docs/database/schema.dbml`](https://github.com/nique-epi/area/blob/main/docs/database/README.md) |
+| Change an email | `src/mail/` |

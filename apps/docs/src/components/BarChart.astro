@@ -1,0 +1,165 @@
+---
+import type { Tone } from './tones.ts';
+
+interface Bar {
+  name: string;
+  value: number;
+  tone: Tone;
+  note?: string;
+}
+
+interface Props {
+  label: string;
+  unit: string;
+  bars: Bar[];
+  source: string;
+}
+
+const { label, unit, bars, source } = Astro.props;
+
+const largest = Math.max(...bars.map((bar) => bar.value));
+---
+
+<figure class="bar-chart not-content" data-reveal>
+  <figcaption>{label}</figcaption>
+  <dl>
+    {
+      bars.map((bar, index) => (
+        <div class:list={['row', bar.tone]} style={`--index: ${index}`}>
+          <dt>{bar.name}</dt>
+          <dd>
+            <span
+              class="bar"
+              style={`--share: ${(100 * bar.value) / largest}%`}
+            />
+            <span class="value">
+              {bar.value} {unit}
+              {bar.note && <span class="note">{bar.note}</span>}
+            </span>
+          </dd>
+        </div>
+      ))
+    }
+  </dl>
+  <p class="source">{source}</p>
+</figure>
+
+<script>
+  import '../scripts/reveal.ts';
+</script>
+
+<style>
+  .bar-chart {
+    margin: 1.5rem 0;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: var(--area-radius);
+  }
+
+  figcaption {
+    margin-bottom: 0.875rem;
+    font-weight: 700;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.625rem 1rem;
+    align-items: center;
+    margin: 0;
+  }
+
+  .row {
+    display: contents;
+  }
+
+  dt {
+    font-size: var(--sl-text-sm);
+  }
+
+  dd {
+    display: flex;
+    min-width: 0;
+    gap: 0.625rem;
+    align-items: center;
+    margin: 0;
+  }
+
+  .client {
+    --tone: var(--area-client);
+  }
+
+  .server {
+    --tone: var(--area-server);
+  }
+
+  .worker {
+    --tone: var(--area-worker);
+  }
+
+  .store {
+    --tone: var(--area-store);
+  }
+
+  .external {
+    --tone: var(--area-external);
+  }
+
+  .planned {
+    --tone: var(--area-planned);
+  }
+
+  .bar {
+    flex: 0 0 auto;
+    width: max(0.375rem, calc(var(--share) * 0.62));
+    height: 1.25rem;
+    border-radius: 0.25rem;
+    background: var(--tone);
+    transform-origin: left;
+  }
+
+  .value {
+    font-size: var(--sl-text-sm);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .note {
+    margin-left: 0.375rem;
+    color: var(--sl-color-gray-3);
+  }
+
+  .source {
+    margin: 0.875rem 0 0;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+  }
+
+  @keyframes grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-reveal-ready]:not(.is-revealed) .bar {
+      transform: scaleX(0);
+    }
+
+    .is-revealed .bar {
+      animation: grow 0.7s cubic-bezier(0.2, 0.7, 0.2, 1)
+        calc(var(--index) * 0.12s) backwards;
+    }
+  }
+
+  @media (max-width: 36rem) {
+    dl {
+      grid-template-columns: 1fr;
+      gap: 0.25rem;
+    }
+
+    .row + .row dt {
+      margin-top: 0.5rem;
+    }
+  }
+</style>

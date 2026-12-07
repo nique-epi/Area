@@ -1,0 +1,96 @@
+---
+title: Overview
+description: The three parts of AREA, the path of an AREA from its trigger to its reaction, and how the Android APK reaches the browser, in three diagrams.
+---
+
+import Pipeline from '../../components/Pipeline.astro';
+
+This page is the picture to have in mind before reading the code. Each diagram answers one question and sends you to the page that tells the rest. The commands to install and run the project are in the [README](https://github.com/nique-epi/area#getting-started).
+
+## Vocabulary
+
+| Word | Meaning |
+|---|---|
+| Service | A third-party product a user connects to AREA: GitHub, Google, Discord |
+| Action | An event of a service that triggers a workflow: "an issue is opened" |
+| REAction | What AREA does on another service in answer: "post a message" |
+| AREA, or workflow | One Action linked to one or more REActions; the code and the database say `workflow` |
+| Run | One execution of a workflow, stored as a `workflow_run` row |
+
+## The three parts
+
+Which part talks to which? The clients only talk to the application server, and the server is the only part that reaches the database, the queue and the third-party services.
+
+```mermaid
+flowchart LR
+  accTitle: The three parts of AREA
+  accDescr: The web client and the mobile client send HTTP requests to the application server. The server reads and writes PostgreSQL and queues runs in Redis. Calling third-party services is planned and not written yet.
+  Web["Web client<br/>Next.js"]:::client -- "HTTP" --> Server
+  Mobile["Mobile client<br/>Expo"]:::client -- "HTTP" --> Server
+  Server["Application server<br/>NestJS"]:::server -- "SQL" --> Postgres[("PostgreSQL")]:::store
+  Server -- "jobs" --> Redis[("Redis")]:::store
+  Server -. "planned" .-> Services["Third-party<br/>services"]:::planned
+  classDef client fill:#1d4ed8,stroke:#1d4ed8,color:#ffffff
+  classDef server fill:#6d28d9,stroke:#6d28d9,color:#ffffff
+  classDef store fill:#0f766e,stroke:#0f766e,color:#ffffff
+  classDef planned fill:transparent,stroke:#64748b,stroke-width:2px,stroke-dasharray:6 4
+```
+
+| Part | Folder | Holds | Never holds |
+|---|---|---|---|
+| Application server | `apps/api` | every business rule, the REST API, the calls to the services | a user interface |
+| Web client | `apps/web` | pages in a browser, in English and French | a business rule, a route handler, a `"use server"` directive |
+| Mobile client | `apps/mobile` | the Android application | a business rule |
+
+`bun run lint` enforces the last column on the web client: it fails on a route handler (`src/app/**/route.ts`) or a `"use server"` directive.
+
+## The path of an AREA
+
+How does an Action become a REAction? The server notices the event, queues a run, and a worker executes it, so a workflow never needs a client to be open.
+
+<Pipeline
+  label="The path of an AREA: an Action of a service is noticed by a hook, which queues a run; a worker takes the run and executes the REAction. The queue and the worker exist today; the Action, the hook and the REAction are planned."
+  steps={[
+    { title: 'Action', detail: 'an event of a service', tone: 'external', planned: true },
+    { title: 'Hook', detail: 'the server notices it', tone: 'server', planned: true },
+    { title: 'Queue', detail: 'a run waits in Redis', tone: 'store' },
+    { title: 'Worker', detail: 'takes the run', tone: 'worker' },
+    { title: 'REAction', detail: 'a call to a service', tone: 'external', planned: true },
+  ]}
+/>
+
+The two filled steps exist: a run is queued in Redis and a worker executes it, which today only records the run as started, then succeeded. The three dashed steps are **planned**: no service, Action, hook or REAction is written yet. The detail is in [Application server](/area/server/#a-workflow-run-runsservice).
+
+## The APK, from the build to the browser
+
+How does the Android application reach a user? Docker Compose builds it once and the web client serves it.
+
+```mermaid
+flowchart LR
+  accTitle: The path of the Android APK
+  accDescr: The client_mobile container builds the APK and copies it to the apk volume, then exits. The client_web container mounts the volume read-only and serves the file to the browser at /client.apk.
+  Mobile["client_mobile"]:::client e1@-- "copies the APK" --> Volume[("apk volume")]:::store
+  Volume e2@-- "read-only" --> Web["client_web"]:::client
+  Web e3@-- "/client.apk" --> Browser["Browser"]:::external
+  e1@{ animation: slow }
+  e2@{ animation: slow }
+  e3@{ animation: slow }
+  classDef client fill:#1d4ed8,stroke:#1d4ed8,color:#ffffff
+  classDef store fill:#0f766e,stroke:#0f766e,color:#ffffff
+  classDef external fill:#b45309,stroke:#b45309,color:#ffffff
+```
+
+`client_mobile` builds the APK, copies it to the volume and exits. `client_web`, nginx on port 8081, starts only once `client_mobile` has completed successfully (`compose.yml`). The table of every Compose service and its port is in the [README](https://github.com/nique-epi/area#docker).
+
+## What exists today
+
+| Part | State | Where |
+|---|---|---|
+| Accounts: sign-up, sign-in, email verification | Available | `apps/api/src/auth/` |
+| Liveness probe `GET /health/live` | Available | `apps/api/src/health/` |
+| Database schema: accounts, service connections, workflows, runs | Available | `apps/api/prisma/` |
+| Queue and worker of workflow runs | Available | `apps/api/src/queue/`, `apps/api/src/workflows/runs/` |
+| Web home page, in English and French | Available | `apps/web/src/app/` |
+| Mobile home screen | Available | `apps/mobile/src/app/` |
+| Services, Actions, hooks, REActions | Not yet written | |
+| `GET /about.json` | Not yet written | |
