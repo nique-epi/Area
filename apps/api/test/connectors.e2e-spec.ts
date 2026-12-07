@@ -1,15 +1,14 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import type { AboutResponseDto } from '../src/about/validators/about.dto.js';
-import { AppModule } from '../src/app.module.js';
-import { setupApp } from '../src/app.setup.js';
-import type { CatalogResponseDto } from '../src/connectors/catalog/validators/catalog.dto.js';
+import type { AboutResponseDto } from '../src/about/validators/about.dto.ts';
+import { AppModule } from '../src/app.module.ts';
+import type { CatalogResponseDto } from '../src/connectors/catalog/validators/catalog.dto.ts';
 import {
   ClockConnector,
   EchoConnector,
   FakeConnectorsModule,
-} from '../src/connectors/registry/specs/fake-connectors.module.js';
+} from '../src/connectors/registry/specs/fake-connectors.module.ts';
 
 describe('service discovery (e2e)', () => {
   let app: NestExpressApplication;
@@ -21,7 +20,6 @@ describe('service discovery (e2e)', () => {
     app = moduleRef.createNestApplication<NestExpressApplication>({
       bodyParser: false,
     });
-    setupApp(app);
     await app.init();
   });
 

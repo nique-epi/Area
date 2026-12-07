@@ -17,6 +17,36 @@ holds the generator and the datasource, and `models/<module>/*.prisma` hold the 
 is a hand-written picture of the result. **A pull request that adds a migration updates `schema.dbml` too.** When the two disagree,
 the migration SQL is right.
 
+## Migrations
+
+`docker compose up` applies the migrations by itself. The `migrate` service runs
+`prisma migrate deploy` once PostgreSQL is healthy, then exits, and `server` starts only after it
+succeeded. On a database that is already up to date it applies nothing. When a migration fails,
+`docker compose up` stops with `service "migrate" didn't complete successfully` and
+`docker compose logs migrate` shows the SQL error.
+
+After pulling a new migration, run `docker compose up --build` without naming a service. With
+`docker compose up --build server`, Compose 2.38 rebuilds the `migrate` image but starts its old
+container again, and the new migration is not applied.
+
+By hand, from the repository root:
+
+| Command                              | Effect                                                             |
+| ------------------------------------ | ------------------------------------------------------------------ |
+| `bun run db:deploy`                  | Apply the pending migrations to the database of `apps/api/.env`    |
+| `bun run db:status`                  | List the migrations and say which ones are not applied             |
+| `bun run db:migrate --name <change>` | Write a new migration from the schema and apply it, in development |
+| `docker compose run --rm migrate`    | Apply the pending migrations to the Compose database               |
+
+A failed migration stays recorded in the database, and Prisma refuses to apply anything until it
+is settled. Fix the SQL, mark the migration as rolled back in the database where it failed, then
+apply again:
+
+| Database                   | Command                                                                                 |
+| -------------------------- | --------------------------------------------------------------------------------------- |
+| The one of `apps/api/.env` | `bunx prisma migrate resolve --rolled-back <migration>`, from `apps/api`                |
+| The Compose one            | `docker compose run --rm migrate bunx prisma migrate resolve --rolled-back <migration>` |
+
 ## Tables
 
 | Table                | Owner       | Holds                                                    |

@@ -1,18 +1,21 @@
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
-import type { PrismaService } from '../../../database/index.js';
-import type { MailService } from '../../../mail/index.js';
+import type { PrismaService } from '../../../database/index.ts';
+import type { MailService } from '../../../mail/index.ts';
 import {
   AUTH_BASE_PATH,
+  CLIENT_IP_HEADER,
+  SIGN_IN_PATHS,
+  SIGN_IN_RATE_LIMIT,
   USED_VERIFICATION_LINK_ERROR,
   VERIFICATION_LINK_TTL_SECONDS,
   VERIFY_EMAIL_PATH,
-} from '../../constants/auth.constants.js';
+} from '../../constants/auth.constants.ts';
 import {
   appendErrorParam,
   readVerifiedTokenEmail,
-} from './verification-link.helper.js';
+} from './verification-link.helper.ts';
 
 type VerifyEmailQuery = { token?: string; callbackURL?: string } | undefined;
 
@@ -53,9 +56,17 @@ export function createAuth(prisma: PrismaService, mail: MailService) {
       sendVerificationEmail: ({ user, url }) =>
         mail.sendVerificationLink(user.email, url),
     },
-    // A long-lived server: the email is sent after the response, so sign-up
-    // does not wait for the SMTP relay. Better Auth logs a failed send.
-    advanced: { backgroundTasks: { handler: (task) => void task } },
+    // On in every environment: Better Auth enables it in production only.
+    rateLimit: {
+      enabled: true,
+      customRules: { [SIGN_IN_PATHS]: SIGN_IN_RATE_LIMIT },
+    },
+    advanced: {
+      ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
+      // A long-lived server: the email is sent after the response, so sign-up
+      // does not wait for the SMTP relay. Better Auth logs a failed send.
+      backgroundTasks: { handler: (task) => void task },
+    },
     hooks: { before: rejectUsedVerificationLink },
   });
 }

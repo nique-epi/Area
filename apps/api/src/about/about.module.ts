@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { RegistryModule } from '../connectors/registry/index.js';
-import { AboutController } from './controllers/about.controller.js';
+import { RegistryModule } from '../connectors/registry/index.ts';
+import { AboutController } from './controllers/about.controller.ts';
 
 /** Serves /about.json, the description of the platform. */
 @Module({

@@ -1,1 +1,1 @@
-export { AboutModule } from './about.module.js';
+export { AboutModule } from './about.module.ts';

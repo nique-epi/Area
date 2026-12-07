@@ -1,47 +1,33 @@
-import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { AppModule } from '../src/app.module.js';
-import { setupApp } from '../src/app.setup.js';
-import { PrismaService } from '../src/database/index.js';
-import { SmtpClient } from '../src/mail/clients/smtp.client.js';
-import { SmtpCapture } from './support/smtp-capture.js';
+import { PrismaService } from '../src/database/index.ts';
+import {
+  TEST_PASSWORD,
+  createAuthTestApp,
+  deleteUser,
+  signUpUser,
+  uniqueEmail,
+} from './test-helpers/auth-app.test-helper.ts';
+import { SmtpCapture } from './support/smtp-capture.ts';
 
 const SESSION_COOKIE_NAME = 'better-auth.session_token';
-const PASSWORD = 'correct-horse-battery-staple';
 
 describe('auth (e2e)', () => {
   let app: NestExpressApplication;
   const smtp = new SmtpCapture();
-  const email = `${randomUUID()}@example.test`;
+  const email = uniqueEmail();
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    })
-      .overrideProvider(SmtpClient)
-      .useValue(smtp)
-      .compile();
-    app = moduleRef.createNestApplication<NestExpressApplication>({
-      bodyParser: false,
-    });
-    setupApp(app);
-    await app.init();
-
-    const server = app.getHttpServer();
-    await request(server)
-      .post('/api/auth/sign-up/email')
-      .send({ name: 'Auth test', email, password: PASSWORD })
-      .expect(200);
+    app = await createAuthTestApp(smtp);
+    await signUpUser(app, email);
     // Sign-in needs a verified email.
-    await request(server)
+    await request(app.getHttpServer())
       .get(await smtp.verificationPath(email))
       .expect(302);
   });
 
   afterAll(async () => {
-    await app.get(PrismaService).user.deleteMany({ where: { email } });
+    await deleteUser(app, email);
     await app.close();
   });
 
@@ -61,7 +47,7 @@ describe('auth (e2e)', () => {
 
     const signIn = await request(server)
       .post('/api/auth/sign-in/email')
-      .send({ email, password: PASSWORD })
+      .send({ email, password: TEST_PASSWORD })
       .expect(200);
     const setCookies = ([] as string[]).concat(
       signIn.headers['set-cookie'] ?? [],

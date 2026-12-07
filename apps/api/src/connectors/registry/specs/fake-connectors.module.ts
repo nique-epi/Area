@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
-import { Connector } from '../decorators/connector.decorator.js';
+import { Connector } from '../decorators/connector.decorator.ts';
 import type {
   ServiceConnector,
   ServiceDefinition,
-} from '../models/connector.model.js';
+} from '../models/connector.model.ts';
 
 /** Test connector that receives and sends messages on a channel. */
 @Connector()

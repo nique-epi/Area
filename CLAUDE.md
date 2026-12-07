@@ -28,7 +28,8 @@ Invariants from the subject:
   `"use server"`.
 - **`compose.yml` at the root** builds and runs the three parts: `server` on port `8080`,
   `client_web` on port `8081`, and `client_mobile` builds the APK into a volume shared with the
-  web client, which serves it at `/client.apk`.
+  web client, which serves it at `/client.apk`. A one-off `migrate` service applies the Prisma
+  migrations before `server` starts.
 - **`GET /about.json`** on the API describes the client host, the current time and every service
   with its actions and reactions. It is the contract of what the platform offers.
 
@@ -65,6 +66,7 @@ Install once at the root: `bun install` (one `bun.lock`; it also installs the hu
 | Everything, as CI | `bun run check`, plus `bunx biome ci .` (what `repo-ci.yml` runs on every PR)             |
 | One app only      | any task as `bunx turbo run <task> --filter=@area/api` (or `@area/web`, `@area/mobile`)   |
 | Docker            | `docker compose up --build`                                                               |
+| Database          | `bun run db:migrate --name <change>`, `bun run db:deploy`, `bun run db:status`            |
 | Mobile dependency | `bunx expo install <package>` from `apps/mobile`, never `bun add`                         |
 
 CI: one workflow per app (`api-ci.yml`, `web-ci.yml`, `mobile-ci.yml`: lint, typecheck, tests,
@@ -112,5 +114,5 @@ Never report a gate as green without having read its real output.
   mention of an AI tool in commits or pull requests.
 - Pull requests use `.github/PULL_REQUEST_TEMPLATE.md` (Summary, Changes, Type of Change, Testing,
   Checklist) and need one review.
-- Code comments in English, minimal, no ticket references.
+- No code comments in the apps: the why goes in the commit body and the PR description.
 - Conversation in French; code, commits and pull requests in English.

@@ -1,7 +1,7 @@
 import type {
   NodeDefinition,
   ServiceDefinition,
-} from '../../registry/index.js';
+} from '../../registry/index.ts';
 
 /** One service with the full definition of its actions and reactions. */
 export class CatalogServiceDto implements ServiceDefinition {

@@ -1,6 +1,6 @@
 import { applyDecorators, Injectable, type Type } from '@nestjs/common';
 import { DiscoveryService } from '@nestjs/core';
-import type { ServiceConnector } from '../models/connector.model.js';
+import type { ServiceConnector } from '../models/connector.model.ts';
 
 const ConnectorMarker = DiscoveryService.createDecorator();
 

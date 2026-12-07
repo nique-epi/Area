@@ -1,5 +1,5 @@
-import type { ServiceDefinition } from '../../../connectors/registry/index.js';
-import { toAboutResponse } from './about.helper.js';
+import type { ServiceDefinition } from '../../../connectors/registry/index.ts';
+import { toAboutResponse } from './about.helper.ts';
 
 const github: ServiceDefinition = {
   id: 'github',

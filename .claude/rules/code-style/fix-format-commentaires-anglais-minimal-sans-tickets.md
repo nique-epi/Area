@@ -6,7 +6,7 @@ paths:
   - 'packages/**'
 ---
 
-# RULE: Code comments — English only, minimal inside functions, ZERO reference to a ticket / task / user story
+# RULE: No code comments in the apps — and any comment that remains is in English, with ZERO reference to a ticket / task / user story
 
 ## Context
 
@@ -46,11 +46,8 @@ stamped with internal IDs.
    opposed to prose documentation. Note that `.claude/rules/` themselves are also
    written in English as of the language pass on this rule corpus; see
    `errors-learning.md`.)
-2. **As few comments as possible inside function bodies.** Default: none. An inline
-   comment is only justified when the **why** is genuinely non-obvious (a subtle
-   workaround, a constraint invisible in the code). Never a comment that describes
-   _what_ the next line does — the code already says that. No numbered comments
-   (`// 1.`, `// 2.`) narrating steps.
+2. **No comment in the code**: see "No explanatory comment, even for a non-obvious why" below.
+   No numbered comments (`// 1.`, `// 2.`) narrating steps either.
 3. **NEVER reference a planning artifact in code** (comments, variable names, test
    names, messages): no requirement ID (`PART-0x`, `FEED-0x`, `PARTY-0x`, `MOD-0x`,
    `USER-0x`, `RANK-0x`…), no review finding (`CR-0x`, `WR-0x`, `IN-0x`), no
@@ -64,6 +61,27 @@ stamped with internal IDs.
    repo method). Concise, English, no ticket ID. No JSDoc that just repeats the
    signature.
 
+### No explanatory comment, even for a non-obvious why
+
+On the next-intl PR of the web client (ARE-74), every new file got a one-line comment
+explaining its why: above the root page ("A static export has no server to redirect `/`…"),
+the not-found page, the routing constants, a config key. The user answered: "these are
+comments, not docs, and I don't want comments".
+
+1. **Code under `apps/` and `packages/` carries no `//`, `/* */` or `{/* */}` comment**, not
+   even one sentence giving a non-obvious why: a static-export limit, a library quirk, a
+   reason for a config key. That why goes in the commit body and the PR description, where
+   the reviewer reads it.
+2. **A doc comment is not a comment above a file, a constant or a config key.** JSDoc stays
+   limited to point 5; a sentence placed above a page, a constant or a key is a comment.
+3. **Before committing, list the comments the branch adds** and remove them:
+   `git diff origin/main...HEAD | grep -E '^\+\s*(//|/\*|\*|\{/\*)'` must print nothing.
+   Calibrated on the ARE-74 branch: it printed the seven comments of the six files.
+4. **A comment already on `main` is reported, not removed in passing**: removing it belongs
+   to its own change.
+5. **This rule is about comments in the code only.** The comments of the `code-review` skill
+   are the ones posted on GitHub pull requests: a change to this rule does not touch that skill.
+
 ## Example
 
 - ❌ **Before (incorrect)**:
@@ -76,8 +94,7 @@ stamped with internal IDs.
   ```
 - ✅ **After (correct)**:
   ```ts
-  // Lock the party row so concurrent joins can't overflow capacity.
   await manager.query(`SELECT 1 FROM "party" WHERE id = $1 FOR UPDATE`, [partyId]);
   ```
-  (a single comment, in English, the non-obvious _why_ — the lock — with no ID at
-  all).
+  (no comment; the commit body says the row is locked so concurrent joins can't
+  overflow capacity).

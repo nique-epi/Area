@@ -2,12 +2,12 @@ import type {
   NodeDefinition,
   ParameterSchema,
   ServiceDefinition,
-} from '../../models/connector.model.js';
+} from '../../models/connector.model.ts';
 import {
   ClockConnector,
   EchoConnector,
-} from '../../specs/fake-connectors.module.js';
-import { catalogueProblems } from './connector.helper.js';
+} from '../../specs/fake-connectors.module.ts';
+import { catalogueProblems } from './connector.helper.ts';
 
 const parameters = (
   properties: ParameterSchema['properties'],

@@ -1,11 +1,11 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { DiscoveryService } from '@nestjs/core';
-import { CONNECTOR_KEY } from '../decorators/connector.decorator.js';
+import { CONNECTOR_KEY } from '../decorators/connector.decorator.ts';
 import type {
   ServiceConnector,
   ServiceDefinition,
-} from '../models/connector.model.js';
-import { catalogueProblems } from './helpers/connector.helper.js';
+} from '../models/connector.model.ts';
+import { catalogueProblems } from './helpers/connector.helper.ts';
 
 /** Error thrown at boot when the discovered connectors are inconsistent. */
 export class ConnectorDefinitionError extends Error {
