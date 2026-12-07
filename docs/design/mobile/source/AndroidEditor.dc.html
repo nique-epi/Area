@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Android · Nouveau workflow</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4F46E5}a:hover{color:#3730A3}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FBFBFE; font-family: Inter, system-ui, sans-serif; color: #1B1D24; display: flex; flex-direction: column; overflow: hidden">
+<div style="height: 64px; padding: 0 8px; display: flex; align-items: center; gap: 4px">
+<a href="AndroidWorkflows.dc.html" aria-label="Fermer sans enregistrer" style="width: 48px; height: 48px; border-radius: 24px; display: flex; align-items: center; justify-content: center; color: #1B1D24">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+</a>
+<h1 style="flex: 1; margin: 0; font-size: 20px; font-weight: 600">Nouveau workflow</h1>
+<a href="AndroidWorkflows.dc.html" style="height: 40px; padding: 0 16px; border-radius: 20px; background: #4F46E5; color: #fff; text-decoration: none; font-size: 14px; font-weight: 600; display: flex; align-items: center">Enregistrer</a>
+</div>
+<div style="flex: 1; padding: 12px 16px 16px; display: flex; flex-direction: column">
+<div style="position: relative; margin-bottom: 20px">
+<label for="wname" style="position: absolute; top: -9px; left: 12px; padding: 0 4px; background: #FBFBFE; font-size: 12px; color: #4B5263">Nom du workflow</label>
+<input id="wname" value="Issue Linear terminée → mail" style="width: 100%; box-sizing: border-box; height: 56px; padding: 0 16px; border: 1px solid #6B7180; border-radius: 4px; background: transparent; font: 16px Inter, sans-serif; color: #1B1D24">
+</div>
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: #4F46E5; margin-bottom: 8px">Quand · action</span>
+<div style="padding: 16px; border-radius: 16px; background: #fff; border: 1px solid #E3E5EC; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px">
+<span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 10px; background: #EEF0F6; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center">Li</span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; color: #4B5263">Linear</span><span style="font-size: 16px; font-weight: 600">Issue passée à un statut</span></span>
+<a href="AndroidPicker.dc.html" style="height: 44px; padding: 0 12px; display: flex; align-items: center; font-size: 14px; font-weight: 600; text-decoration: none; color: #4F46E5">Changer</a>
+</div>
+<div style="position: relative">
+<label for="wstatus" style="position: absolute; top: -9px; left: 12px; padding: 0 4px; background: #fff; font-size: 12px; color: #4B5263">Statut</label>
+<select id="wstatus" style="width: 100%; height: 52px; padding: 0 12px; border: 1px solid #6B7180; border-radius: 4px; background: #fff; font: 16px Inter, sans-serif; color: #1B1D24"><option>Terminé</option><option>En cours</option><option>Annulé</option></select>
+</div>
+</div>
+<div aria-hidden="true" style="width: 2px; height: 20px; margin-left: 35px; background: #C4C7D2"></div>
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: #4F46E5; margin-bottom: 8px">Alors · réactions</span>
+<div style="padding: 16px; border-radius: 16px; background: #fff; border: 1px solid #E3E5EC; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px">
+<span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 10px; background: #EEF0F6; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center">Gm</span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; color: #4B5263">Gmail · étape 1</span><span style="font-size: 16px; font-weight: 600">Envoyer un mail</span></span>
+<button aria-label="Supprimer la réaction Envoyer un mail" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: transparent; color: #4B5263; display: flex; align-items: center; justify-content: center">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+</button>
+</div>
+<div style="position: relative">
+<label for="wto" style="position: absolute; top: -9px; left: 12px; padding: 0 4px; background: #fff; font-size: 12px; color: #4B5263">Destinataire</label>
+<input id="wto" value="equipe@exemple.fr" style="width: 100%; box-sizing: border-box; height: 52px; padding: 0 16px; border: 1px solid #6B7180; border-radius: 4px; background: transparent; font: 16px Inter, sans-serif; color: #1B1D24">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="position: relative; min-height: 52px; box-sizing: border-box; padding: 8px 12px; border: 1px solid #6B7180; border-radius: 4px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 16px">
+<span style="position: absolute; top: -9px; left: 12px; padding: 0 4px; background: #fff; font-size: 12px; color: #4B5263">Objet</span>
+<span style="padding: 4px 8px; border-radius: 6px; background: #DEDCFF; color: #2E2785; font-size: 14px; font-weight: 500">Titre de l'issue</span>
+<span>est terminée</span>
+</div>
+<span style="padding-left: 4px; font-size: 12px; color: #4B5263">Touchez le champ pour y insérer une donnée de l'action.</span>
+</div>
+</div>
+<a href="AndroidPicker.dc.html" style="margin-top: 12px; height: 48px; border-radius: 24px; border: 1px dashed #6B7180; color: #1B1D24; text-decoration: none; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter une réaction</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
