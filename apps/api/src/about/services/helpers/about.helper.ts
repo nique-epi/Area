@@ -1,13 +1,13 @@
 import type {
   NodeDefinition,
   ServiceDefinition,
-} from '../../../connectors/registry/index.ts';
-import { MILLISECONDS_PER_SECOND } from '../../constants/about.constants.ts';
+} from '@/connectors/registry/index.ts';
+import { MILLISECONDS_PER_SECOND } from '@/about/constants/about.constants.ts';
 import type {
   AboutNodeDto,
   AboutResponseDto,
   AboutServiceDto,
-} from '../../validators/about.dto.ts';
+} from '@/about/validators/about.dto.ts';
 
 const summarizeNode = ({ id, description }: NodeDefinition): AboutNodeDto => ({
   name: id,

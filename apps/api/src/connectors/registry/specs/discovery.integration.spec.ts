@@ -1,16 +1,16 @@
 import { Injectable, Module, type Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { Connector } from '../decorators/connector.decorator.ts';
-import { RegistryModule } from '../registry.module.ts';
+import { Connector } from '@/connectors/registry/decorators/connector.decorator.ts';
+import { RegistryModule } from '@/connectors/registry/registry.module.ts';
 import {
   ConnectorDefinitionError,
   RegistryService,
   UnknownServiceError,
-} from '../services/registry.service.ts';
+} from '@/connectors/registry/services/registry.service.ts';
 import {
   EchoConnector,
   FakeConnectorsModule,
-} from './fake-connectors.module.ts';
+} from '@/connectors/registry/specs/fake-connectors.module.ts';
 
 @Connector()
 class EchoTwinConnector extends EchoConnector {}

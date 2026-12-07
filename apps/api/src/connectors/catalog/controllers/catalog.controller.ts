@@ -1,8 +1,8 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AllowAnonymous } from '@thallesp/nestjs-better-auth';
-import { RegistryService } from '../../registry/index.ts';
-import { CatalogResponseDto } from '../validators/catalog.dto.ts';
+import { RegistryService } from '@/connectors/registry/index.ts';
+import { CatalogResponseDto } from '@/connectors/catalog/validators/catalog.dto.ts';
 
 /** Lists the services with what clients need to build their forms. */
 @AllowAnonymous()

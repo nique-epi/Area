@@ -1,1 +1,1 @@
-export { CatalogModule } from './catalog.module.ts';
+export { CatalogModule } from '@/connectors/catalog/catalog.module.ts';

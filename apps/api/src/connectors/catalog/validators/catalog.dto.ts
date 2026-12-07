@@ -6,7 +6,7 @@ import type {
   ParameterSchema,
   PublishedKey,
   ServiceDefinition,
-} from '../../registry/index.ts';
+} from '@/connectors/registry/index.ts';
 
 /** A text parameter, optionally limited to a list of values. */
 export class StringParameterDto {

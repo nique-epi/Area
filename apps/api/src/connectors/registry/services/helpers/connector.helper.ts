@@ -1,7 +1,7 @@
 import type {
   NodeDefinition,
   ServiceDefinition,
-} from '../../models/connector.model.ts';
+} from '@/connectors/registry/models/connector.model.ts';
 
 const repeated = (values: string[]) => [
   ...new Set(values.filter((value, index) => values.indexOf(value) !== index)),

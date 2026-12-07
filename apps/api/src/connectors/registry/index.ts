@@ -1,4 +1,4 @@
-export { Connector } from './decorators/connector.decorator.ts';
+export { Connector } from '@/connectors/registry/decorators/connector.decorator.ts';
 export type {
   NodeDefinition,
   ParameterProperty,
@@ -6,6 +6,6 @@ export type {
   PublishedKey,
   ServiceConnector,
   ServiceDefinition,
-} from './models/connector.model.ts';
-export { RegistryModule } from './registry.module.ts';
-export { RegistryService } from './services/registry.service.ts';
+} from '@/connectors/registry/models/connector.model.ts';
+export { RegistryModule } from '@/connectors/registry/registry.module.ts';
+export { RegistryService } from '@/connectors/registry/services/registry.service.ts';
