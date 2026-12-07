@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { setupApiDocs } from '../../src/app.docs.ts';
 import { AppModule } from '../../src/app.module.ts';
 import { PrismaService } from '../../src/database/index.ts';
 import { SmtpClient } from '../../src/mail/clients/smtp.client.ts';
@@ -23,6 +24,7 @@ export async function createAuthTestApp(
   const app = moduleRef.createNestApplication<NestExpressApplication>({
     bodyParser: false,
   });
+  setupApiDocs(app);
   await app.init();
   return app;
 }

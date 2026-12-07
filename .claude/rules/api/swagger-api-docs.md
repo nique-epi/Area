@@ -13,15 +13,18 @@ guesses the shape from the controller code. (Rule taken from the Novra project, 
 
 ## Setup
 
-`@nestjs/swagger` is not installed yet: the only controller is `health/`. The PR that adds the
-first business route also sets it up:
+`@nestjs/swagger` builds the document from the controllers. `apps/api/src/app.docs.ts` holds
+`setupApiDocs`, called by `setupApp`, so `main.ts` and the e2e tests serve the same docs:
 
-- add it with `bun add @nestjs/swagger` from `apps/api` (one `bun.lock` at the root), and read
-  the OpenAPI chapter of the NestJS docs at the installed version first (index:
-  https://docs.nestjs.com/llms.txt, cf. `apps/api/AGENTS.md`);
-- build the document in a dedicated file (e.g. `apps/api/src/docs/setup-api-docs.ts`) called
-  from `main.ts`, and serve Swagger UI at a path recorded in this rule once chosen;
-- record here whether the docs are exposed in production or only outside it.
+- Swagger UI at `/docs`, the description at `/docs/json` and `/docs/yaml` (set with
+  `jsonDocumentUrl` and `yamlDocumentUrl`; the library's default is `/docs-json`);
+- served in every environment, production included: the image runs with
+  `NODE_ENV=production` and the subject requires the description while the stack runs. It holds
+  no secret;
+- the Nest CLI plugin does not run (the API is bundled by `Bun.build`): every DTO property
+  carries its decorator;
+- Better Auth routes (`/api/auth/*`) are mounted outside Nest and are not in the generated
+  document.
 
 ## Rule to apply
 
