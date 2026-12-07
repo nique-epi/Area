@@ -1,24 +1,30 @@
-import { Global, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
+import { AuthModule as BetterAuthModule } from '@thallesp/nestjs-better-auth';
 import { PrismaService } from '../database/index.js';
 import { MailModule, MailService } from '../mail/index.js';
-import { AUTH } from './constants/auth.constants.js';
 import { createAuth } from './services/helpers/auth.helper.js';
+import { forwardClientIp } from './services/helpers/client-ip.helper.js';
 
-@Global()
+// The library mounts Better Auth on its basePath, re-adds the body parsers
+// for every other route, and registers a global guard: every route needs a
+// session unless it is marked @AllowAnonymous(). The app must be created with
+// `bodyParser: false`.
+// Better Auth's routes keep the library's RPC-style paths (/sign-in/email,
+// /sign-out): a recorded deviation from the REST rule, which covers only our
+// controllers.
 @Module({
-  imports: [MailModule],
-  providers: [
-    {
-      provide: AUTH,
+  imports: [
+    BetterAuthModule.forRootAsync({
+      imports: [MailModule],
       inject: [PrismaService, MailService],
       useFactory: async (prisma: PrismaService, mail: MailService) => {
         const auth = createAuth(prisma, mail);
         // Fails the boot on an invalid config (missing secret in production).
         await auth.$context;
-        return auth;
+        return { auth, middleware: forwardClientIp };
       },
-    },
+    }),
   ],
-  exports: [AUTH],
+  exports: [BetterAuthModule],
 })
 export class AuthModule {}

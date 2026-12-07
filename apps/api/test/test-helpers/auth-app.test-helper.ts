@@ -3,14 +3,13 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module.js';
-import { setupApp } from '../../src/app.setup.js';
 import { PrismaService } from '../../src/database/index.js';
 import { SmtpClient } from '../../src/mail/clients/smtp.client.js';
 import { SmtpCapture } from '../support/smtp-capture.js';
 
 export const TEST_PASSWORD = 'correct-horse-battery-staple';
 
-// The app as main.ts builds it: Better Auth mounted before the body parsers.
+// The app as main.ts builds it: no Nest body parser, AuthModule adds its own.
 // Emails go to the capture, never to the SMTP relay.
 export async function createAuthTestApp(
   smtp: SmtpCapture = new SmtpCapture(),
@@ -24,7 +23,6 @@ export async function createAuthTestApp(
   const app = moduleRef.createNestApplication<NestExpressApplication>({
     bodyParser: false,
   });
-  setupApp(app);
   await app.init();
   return app;
 }
