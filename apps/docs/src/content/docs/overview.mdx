@@ -47,7 +47,7 @@ flowchart LR
 
 ## The path of an AREA
 
-How does an Action become a REAction? The server notices the event, queues a run, and a worker executes it, so a workflow never needs a client to be open.
+How does an Action become a REAction? The server will notice the event and queue a run, and a worker executes it, so a workflow will never need a client to be open.
 
 <Pipeline
   label="The path of an AREA: an Action of a service is noticed by a hook, which queues a run; a worker takes the run and executes the REAction. The queue and the worker exist today; the Action, the hook and the REAction are planned."

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This app's versions of Astro and Starlight are likely newer than what you know. Read <https://docs.astro.build/llms.txt> and <https://starlight.astro.build/llms.txt> for the versions pinned in `package.json` before changing the config or a component.
+This app's versions of Astro and Starlight are likely newer than what you know. Read <https://docs.astro.build/en/getting-started/> and <https://starlight.astro.build/getting-started/> for the versions pinned in `package.json` before changing the config or a component.
 
 The site is served under the base `/area` (`astro.config.mjs`). Starlight does not add it to a link written in a page: an internal link is written `/area/<page>/`, and the build fails on one that leads nowhere (`starlight-links-validator`).
 
