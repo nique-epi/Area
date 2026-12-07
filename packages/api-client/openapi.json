@@ -1,0 +1,415 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/health/live": {
+      "get": {
+        "operationId": "Health_live",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The server process is running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthStatusDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Report that the server process is running",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/about.json": {
+      "get": {
+        "operationId": "About_describe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The client, the server time and the services",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AboutResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Describe the client, the server time and every service",
+        "tags": [
+          "about"
+        ]
+      }
+    },
+    "/services": {
+      "get": {
+        "operationId": "Catalog_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The services, their parameters and published keys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List every service with its actions and reactions",
+        "tags": [
+          "services"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "AREA API",
+    "description": "Application server of the AREA automation platform",
+    "version": "0.0.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "schemas": {
+      "HealthStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ],
+            "example": "ok"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "AboutClientDto": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "type": "string",
+            "description": "Address the server sees for the client",
+            "example": "10.101.53.35"
+          }
+        },
+        "required": [
+          "host"
+        ]
+      },
+      "AboutNodeDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "message_received"
+          },
+          "description": {
+            "type": "string",
+            "example": "A message reached a channel."
+          }
+        },
+        "required": [
+          "name",
+          "description"
+        ]
+      },
+      "AboutServiceDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "discord"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AboutNodeDto"
+            }
+          },
+          "reactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AboutNodeDto"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "actions",
+          "reactions"
+        ]
+      },
+      "AboutServerDto": {
+        "type": "object",
+        "properties": {
+          "current_time": {
+            "type": "integer",
+            "description": "Server time in Unix seconds",
+            "example": 1531680780
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AboutServiceDto"
+            }
+          }
+        },
+        "required": [
+          "current_time",
+          "services"
+        ]
+      },
+      "AboutResponseDto": {
+        "type": "object",
+        "properties": {
+          "client": {
+            "$ref": "#/components/schemas/AboutClientDto"
+          },
+          "server": {
+            "$ref": "#/components/schemas/AboutServerDto"
+          }
+        },
+        "required": [
+          "client",
+          "server"
+        ]
+      },
+      "StringParameterDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "string"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "example": "Channel to watch."
+          },
+          "enum": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "description"
+        ]
+      },
+      "NumberParameterDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "integer",
+              "number"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "example": "Minutes between two checks."
+          },
+          "minimum": {
+            "type": "number"
+          },
+          "maximum": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "type",
+          "description"
+        ]
+      },
+      "BooleanParameterDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "boolean"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "example": "Include archived items."
+          }
+        },
+        "required": [
+          "type",
+          "description"
+        ]
+      },
+      "ParameterSchemaDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "object"
+            ]
+          },
+          "properties": {
+            "type": "object",
+            "description": "Each parameter by name",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/StringParameterDto"
+                },
+                {
+                  "$ref": "#/components/schemas/NumberParameterDto"
+                },
+                {
+                  "$ref": "#/components/schemas/BooleanParameterDto"
+                }
+              ]
+            }
+          },
+          "required": {
+            "description": "Names of the parameters a user must fill in",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "properties",
+          "required",
+          "additionalProperties"
+        ]
+      },
+      "PublishedKeyDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "text"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "example": "Text of the message."
+          }
+        },
+        "required": [
+          "key",
+          "type",
+          "description"
+        ]
+      },
+      "CatalogNodeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "message_received"
+          },
+          "name": {
+            "type": "string",
+            "example": "Message received"
+          },
+          "description": {
+            "type": "string",
+            "example": "A message reached a channel."
+          },
+          "parameters": {
+            "$ref": "#/components/schemas/ParameterSchemaDto"
+          },
+          "publishes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublishedKeyDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "parameters",
+          "publishes"
+        ]
+      },
+      "CatalogServiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "discord"
+          },
+          "name": {
+            "type": "string",
+            "example": "Discord"
+          },
+          "description": {
+            "type": "string",
+            "example": "Chat platform for communities."
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogNodeDto"
+            }
+          },
+          "reactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogNodeDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "actions",
+          "reactions"
+        ]
+      },
+      "CatalogResponseDto": {
+        "type": "object",
+        "properties": {
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogServiceDto"
+            }
+          }
+        },
+        "required": [
+          "services"
+        ]
+      }
+    }
+  }
+}

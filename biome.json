@@ -10,6 +10,7 @@
     "includes": [
       "**",
       "!apps/api",
+      "!packages/api-client/openapi.json",
       "!apps/web/AGENTS.md",
       "!apps/mobile/uniwind-types.d.ts",
       "!**/bun.lock",
