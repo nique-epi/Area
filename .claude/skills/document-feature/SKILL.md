@@ -82,7 +82,8 @@ When using the thing is clearer shown than told, add one short code example (und
 
 - A sentence names a thing by what it does: "the worker consumes the queue", not "`ExecuteRunProcessor` consumes `RUNS_QUEUE`". A reader who does not know the code must follow the paragraph.
 - Backticks are for what the reader types or searches as is: a command, a route, a value, a decorator, a table name. Two per paragraph at most; a paragraph that needs more is a table.
-- File paths live in two places only: `project-layout.md`, which is the map, and the closing table "Where to intervene" of a subsystem page. No path in a heading, in the running text or in a column "Where" of another table.
+- File paths live in two places only: `project-layout.md`, which is the map, and the closing table "Where to intervene" of a subsystem page. No path in a heading, in the running text, in a box of a diagram or in another table of a subsystem page. Two exceptions: the folder of the subsystem, once, in the opening sentence of its page; and a table whose subject is where things go in the repository, as on `writing-documentation.mdx`.
+- A sequence diagram may name the methods called (`enqueue`, `execute`), since it shows calls. The text and the table under it use the roles.
 - A value is given as its value ("7 days", "port 8080"), without the name of the constant that holds it.
 - Every quantity has its unit: milliseconds, requests per minute, days.
 - One word per thing, the one of the Vocabulary table of `overview.mdx`: service, Action, REAction, workflow, run. The code and the database say `workflow`; "AREA" names the product and, for a user, a workflow.
@@ -93,8 +94,8 @@ A value that is expected to change is marked **provisional** in bold, with what 
 
 ### Structure
 
-- Headings name the concept; the class may follow after a colon: `## A workflow run: \`RunsService\``. The page title is the only first-level heading (it comes from the frontmatter); then `##` and `###`, no level skipped. Sentence case.
-- Tables for parallel facts: a state table (Part, State, Where), a "Where to intervene" table (You want to…, Look at), a comparison table.
+- Headings name the concept, without a class or a file: `## A workflow run`. The page title is the only first-level heading (it comes from the frontmatter); then `##` and `###`, no level skipped. Sentence case.
+- Tables for parallel facts: a state table (Part, State), a "Where to intervene" table (You want to…, Look at), a comparison table.
 - A rejected option gets one paragraph starting with "Alternative considered:", saying why it is simpler and why it loses.
 - A page that uses a component is an `.mdx` file; a page without one stays `.md`.
 
@@ -117,7 +118,7 @@ Read `references/diagrams.md` before drawing: it holds the palette, the choice o
 
 ### Section added to a subsystem page
 
-Add the section where the concept belongs (not at the end), then update the page's tables: the state table row of the part ("Not yet written" → "Available", with its folder) and a "Where to intervene" row for the new place to change. Update the "What exists today" table and the "planned" steps of `overview.mdx` if the feature makes one exist.
+Add the section where the concept belongs (not at the end), then update the page's tables: the state table row of the part ("Not yet written" → "Available") and a "Where to intervene" row for the new place to change. Update the "What exists today" table and the "planned" steps of `overview.mdx` if the feature makes one exist.
 
 ### New subsystem page
 

@@ -39,7 +39,7 @@ One level of zoom per diagram, after the C4 model: the whole system and its neig
 
 Rules that hold for every kind:
 
-- Seven boxes at most. A box holds a name of one to four words and, on a second line, its technology or its file ("API", then "src/main.ts"). No list, no sentence inside a box.
+- Seven boxes at most. A box holds a name of one to four words and, on a second line, its technology ("Web client", then "Next.js"), never a file path. No list, no sentence inside a box.
 - Every arrow goes the same way. A flow that comes back is a sequence diagram, never a flowchart with an arrow going back up.
 - Every arrow carries a label that says what crosses it: "HTTP", "SQL", "jobs", "copies the APK". Never "uses".
 - No crossing arrows. If two arrows cross, remove a box from the picture and say in the text what was left out, or split the diagram.

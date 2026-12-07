@@ -28,19 +28,19 @@ Which process does what? The same code starts as two processes, so a long job ne
 flowchart LR
   accTitle: The two processes of the server
   accDescr: A client sends HTTP requests to the API process. The API queuing jobs in Redis is planned and not wired yet. The worker process takes the jobs from Redis. Both processes read and write PostgreSQL, which the diagram leaves out.
-  Clients["Clients"]:::client -- "HTTP" --> Api["API<br/>src/main.ts"]:::server
+  Clients["Clients"]:::client -- "HTTP" --> Api["API"]:::server
   Api -. "queues jobs: planned" .-> Redis[("Redis")]:::store
-  Redis -- "jobs" --> Worker["Worker<br/>src/worker.ts"]:::worker
+  Redis -- "jobs" --> Worker["Worker"]:::worker
   classDef client fill:#1d4ed8,stroke:#1d4ed8,color:#ffffff
   classDef server fill:#6d28d9,stroke:#6d28d9,color:#ffffff
   classDef worker fill:#be185d,stroke:#be185d,color:#ffffff
   classDef store fill:#0f766e,stroke:#0f766e,color:#ffffff
 ```
 
-| Process | Entry point | Root module | Started by |
-|---|---|---|---|
-| API | `src/main.ts` | `AppModule` | `bun run --cwd apps/api dev` |
-| Worker | `src/worker.ts` | `WorkerModule` | `bun run --cwd apps/api dev:worker` |
+| Process | Started by |
+|---|---|
+| API | `bun run --cwd apps/api dev` |
+| Worker | `bun run --cwd apps/api dev:worker` |
 
 Both processes read and write PostgreSQL. The API listens on port 8080 by default. The worker is a NestJS application without an HTTP server, and it is the only process that consumes the queue. The API does not import the runs module yet, so no route queues a run today: the dashed arrow is planned.
 
