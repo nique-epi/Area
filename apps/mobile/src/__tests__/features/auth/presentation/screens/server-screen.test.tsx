@@ -1,39 +1,39 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { screen } from '@testing-library/react-native';
 
-import { isServerReachable } from '@/core/network/server';
-import { ServerScreen } from '@/features/auth/presentation/screens/server-screen';
+import { type ApiServer, startApiServer } from '@/__tests__/support/api-server';
+import { openApp, submitServerUrl } from '@/__tests__/support/app';
 
-jest.mock('@/core/network/server', () => ({ isServerReachable: jest.fn() }));
+let api: ApiServer;
 
-const mockSetServerUrl = jest.fn();
-jest.mock('@/core/network/server-provider', () => ({
-  useServer: () => ({ serverUrl: null, setServerUrl: mockSetServerUrl }),
-}));
-
-beforeEach(() => jest.clearAllMocks());
-
-async function submit(address: string) {
-  await render(<ServerScreen />);
-  await fireEvent.changeText(
-    screen.getByLabelText('Adresse du serveur'),
-    address,
-  );
-  await fireEvent.press(screen.getByText('Tester et continuer'));
-}
-
-test('saves a reachable address without its trailing slash', async () => {
-  jest.mocked(isServerReachable).mockResolvedValue(true);
-
-  await submit(' http://10.0.2.2:8080/ ');
-
-  expect(mockSetServerUrl).toHaveBeenCalledWith('http://10.0.2.2:8080');
+beforeEach(async () => {
+  api = await startApiServer({
+    'GET /health/live': () => ({ status: 200 }),
+    'GET /api/auth/get-session': () => ({ status: 200, body: null }),
+  });
 });
 
-test('reports an unreachable server and saves nothing', async () => {
-  jest.mocked(isServerReachable).mockResolvedValue(false);
+afterEach(() => api.close());
 
-  await submit('http://10.0.2.99:8080');
+test('opens the sign-in screen once the server answers', async () => {
+  await openApp();
+
+  await submitServerUrl(` ${api.url}/ `);
+
+  expect(await screen.findByText('Connexion')).toBeOnTheScreen();
+  expect(api.requests.map((request) => request.path)).toEqual([
+    '/health/live',
+    '/api/auth/get-session',
+  ]);
+});
+
+test('reports an unreachable server and stays on the address screen', async () => {
+  await openApp();
+  await api.close();
+
+  await submitServerUrl(api.url);
 
   expect(await screen.findByText(/Serveur injoignable/)).toBeOnTheScreen();
-  expect(mockSetServerUrl).not.toHaveBeenCalled();
+  expect(
+    screen.getByText('Où se trouve votre serveur AREA ?'),
+  ).toBeOnTheScreen();
 });

@@ -4,8 +4,8 @@ const SERVER_URL_KEY = 'area.server_url';
 const SERVER_CHECK_TIMEOUT_MS = 5000;
 const HEALTH_LIVE_PATH = '/health/live';
 
-export function readServerUrl(): Promise<string | null> {
-  return SecureStore.getItemAsync(SERVER_URL_KEY);
+export async function readServerUrl(): Promise<string | null> {
+  return (await SecureStore.getItemAsync(SERVER_URL_KEY)) ?? null;
 }
 
 export function saveServerUrl(url: string): Promise<void> {

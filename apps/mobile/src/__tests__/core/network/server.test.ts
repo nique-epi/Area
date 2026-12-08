@@ -1,30 +1,26 @@
+import { type ApiServer, startApiServer } from '@/__tests__/support/api-server';
 import { isServerReachable } from '@/core/network/server';
 
-const fetchMock = jest.fn();
+let api: ApiServer;
 
-beforeEach(() => {
-  fetchMock.mockReset();
-  globalThis.fetch = fetchMock;
-});
+afterEach(() => api.close());
 
 test('calls the liveness route of the address', async () => {
-  fetchMock.mockResolvedValue({ ok: true });
+  api = await startApiServer({ 'GET /health/live': () => ({ status: 200 }) });
 
-  expect(await isServerReachable('http://10.0.2.2:8080')).toBe(true);
-  expect(fetchMock).toHaveBeenCalledWith(
-    'http://10.0.2.2:8080/health/live',
-    expect.anything(),
-  );
+  expect(await isServerReachable(api.url)).toBe(true);
+  expect(api.requests.map((request) => request.path)).toEqual(['/health/live']);
 });
 
 test('treats an error status as unreachable', async () => {
-  fetchMock.mockResolvedValue({ ok: false });
+  api = await startApiServer({ 'GET /health/live': () => ({ status: 503 }) });
 
-  expect(await isServerReachable('http://10.0.2.2:8080')).toBe(false);
+  expect(await isServerReachable(api.url)).toBe(false);
 });
 
-test('treats a network error or a timeout as unreachable', async () => {
-  fetchMock.mockRejectedValue(new Error('Network request failed'));
+test('treats a closed port as unreachable', async () => {
+  api = await startApiServer({});
+  await api.close();
 
-  expect(await isServerReachable('http://10.0.2.2:8080')).toBe(false);
+  expect(await isServerReachable(api.url)).toBe(false);
 });
