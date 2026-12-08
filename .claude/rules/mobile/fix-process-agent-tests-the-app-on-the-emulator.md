@@ -41,6 +41,8 @@ device, the stored session across a restart.
 2. **The report gives the table with the result of each row**, the rows not run and why, and every
    defect seen on the way, even outside the change (a status bar with white icons on a white
    screen is reported, not judged minor alone).
+   The screenshots go in the PR description
+   (`process/fix-process-pr-shows-its-screenshots.md`).
 3. **A defect found on screen gets its fix and its check on screen again**, after a Metro restart
    with a cleared cache: Metro keeps the compiled CSS of the previous run.
 4. **Server-side effects are checked on the server**, not on the screen: Mailpit's API for an
