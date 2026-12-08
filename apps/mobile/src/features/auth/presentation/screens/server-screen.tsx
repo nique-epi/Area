@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -11,7 +10,6 @@ import { Heading } from '@/core/ui/heading';
 import { Field } from '@/features/auth/presentation/components/field';
 
 export function ServerScreen() {
-  const router = useRouter();
   const { serverUrl, setServerUrl } = useServer();
   const [input, setInput] = useState(serverUrl ?? '');
   const [isChecking, setIsChecking] = useState(false);
@@ -23,10 +21,7 @@ export function ServerScreen() {
     const reachable = await isServerReachable(url);
     setIsChecking(false);
     setIsUnreachable(!reachable);
-    if (!reachable) return;
-    if (url === serverUrl) {
-      router.replace('/sign-in');
-    } else {
+    if (reachable) {
       await setServerUrl(url);
     }
   };

@@ -23,7 +23,8 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { isLoading, serverUrl } = useServer();
+  const { isLoading, serverUrl, isEditingServer } = useServer();
+  const hasServer = serverUrl !== null && !isEditingServer;
   const { isPending, user } = useSession();
   const [isReady, setIsReady] = useState(false);
 
@@ -40,13 +41,15 @@ function RootNavigator() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected
         guard={user !== null}
-        redirectTo={serverUrl ? '/sign-in' : '/server'}
+        redirectTo={hasServer ? '/sign-in' : '/server'}
       >
         <Stack.Screen name="index" />
       </Stack.Protected>
       <Stack.Protected guard={user === null} redirectTo="/">
-        <Stack.Screen name="server" />
-        <Stack.Protected guard={serverUrl !== null} redirectTo="/server">
+        <Stack.Protected guard={!hasServer} redirectTo="/sign-in">
+          <Stack.Screen name="server" />
+        </Stack.Protected>
+        <Stack.Protected guard={hasServer} redirectTo="/server">
           <Stack.Screen name="sign-in" />
         </Stack.Protected>
       </Stack.Protected>

@@ -27,7 +27,7 @@ const NOTICES = {
 } satisfies Record<string, Notice>;
 
 export function SignInScreen() {
-  const { authClient } = useServer();
+  const { authClient, editServer } = useServer();
   const [isSignUp, setIsSignUp] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -92,6 +92,9 @@ export function SignInScreen() {
         <ButtonText>
           {isSignUp ? "J'ai déjà un compte" : 'Créer un compte'}
         </ButtonText>
+      </Button>
+      <Button variant="link" onPress={editServer}>
+        <ButtonText>Changer de serveur</ButtonText>
       </Button>
     </View>
   );

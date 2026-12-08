@@ -9,7 +9,6 @@ const mockSetServerUrl = jest.fn();
 jest.mock('@/core/network/server-provider', () => ({
   useServer: () => ({ serverUrl: null, setServerUrl: mockSetServerUrl }),
 }));
-jest.mock('expo-router', () => ({ useRouter: () => ({ replace: jest.fn() }) }));
 
 beforeEach(() => jest.clearAllMocks());
 

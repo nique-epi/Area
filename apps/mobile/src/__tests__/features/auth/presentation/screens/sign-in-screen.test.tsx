@@ -4,12 +4,14 @@ import { SignInScreen } from '@/features/auth/presentation/screens/sign-in-scree
 
 const mockSignIn = jest.fn();
 const mockSignUp = jest.fn();
+const mockEditServer = jest.fn();
 jest.mock('@/core/network/server-provider', () => ({
   useServer: () => ({
     authClient: {
       signIn: { email: mockSignIn },
       signUp: { email: mockSignUp },
     },
+    editServer: mockEditServer,
   }),
 }));
 
@@ -67,4 +69,12 @@ test('reports an unreachable server', async () => {
   await fireEvent.press(screen.getByText('Se connecter'));
 
   expect(await screen.findByText('Serveur injoignable.')).toBeOnTheScreen();
+});
+
+test('opens the server screen to change the address', async () => {
+  await render(<SignInScreen />);
+
+  await fireEvent.press(screen.getByText('Changer de serveur'));
+
+  expect(mockEditServer).toHaveBeenCalled();
 });

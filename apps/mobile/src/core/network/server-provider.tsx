@@ -25,6 +25,8 @@ type ServerState = {
   isLoading: boolean;
   serverUrl: string | null;
   authClient: AuthClient | null;
+  isEditingServer: boolean;
+  editServer: () => void;
   setServerUrl: (url: string) => Promise<void>;
 };
 type SessionState = { isPending: boolean; user: User | null };
@@ -38,6 +40,7 @@ const SessionContext = createContext<SessionState>({
 export function ServerProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [serverUrl, setServerUrlState] = useState<string | null>(null);
+  const [isEditingServer, setIsEditingServer] = useState(false);
   const authClient = serverUrl ? createAreaAuthClient(serverUrl) : null;
 
   useEffect(() => {
@@ -52,10 +55,20 @@ export function ServerProvider({ children }: { children: ReactNode }) {
   const setServerUrl = async (url: string) => {
     await saveServerUrl(url);
     setServerUrlState(url);
+    setIsEditingServer(false);
   };
 
   return (
-    <ServerContext value={{ isLoading, serverUrl, authClient, setServerUrl }}>
+    <ServerContext
+      value={{
+        isLoading,
+        serverUrl,
+        authClient,
+        isEditingServer,
+        editServer: () => setIsEditingServer(true),
+        setServerUrl,
+      }}
+    >
       {authClient ? (
         <ClientSession key={serverUrl} authClient={authClient}>
           {children}
