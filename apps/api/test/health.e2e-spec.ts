@@ -21,6 +21,8 @@ const READY_ROUTE = '/health/ready';
 const READY_DEADLINE_MS = 1000;
 const LEAK_SENTINEL = 'leak-sentinel-password';
 const LOOPBACK = '127.0.0.1';
+const REPEATED_PROBES = 3;
+const RELEASE_DEADLINE_MS = 1000;
 
 async function listen(server: Server): Promise<number> {
   server.listen(0, LOOPBACK);
@@ -132,6 +134,36 @@ describe('GET /health/ready (e2e)', () => {
       });
     } finally {
       for (const socket of sockets) {
+        socket.destroy();
+      }
+      await close(silent);
+    }
+  });
+
+  it('closes the connections its probes opened to a database that never replies', async () => {
+    const open = new Set<Socket>();
+    const silent = createServer((socket) => {
+      open.add(socket);
+      socket.on('close', () => open.delete(socket));
+      socket.resume();
+    });
+    const port = await listen(silent);
+    vi.stubEnv(
+      'DATABASE_URL',
+      `postgresql://area:area@${LOOPBACK}:${port}/area`,
+    );
+    app = await createAuthTestApp();
+
+    try {
+      for (let probe = 0; probe < REPEATED_PROBES; probe += 1) {
+        await readReadiness(app, 503);
+      }
+
+      await vi.waitFor(() => expect(open.size).toBe(0), {
+        timeout: RELEASE_DEADLINE_MS,
+      });
+    } finally {
+      for (const socket of open) {
         socket.destroy();
       }
       await close(silent);

@@ -7,7 +7,7 @@ import {
   type HealthCheckResult,
 } from '@nestjs/terminus';
 import type { Queue } from 'bullmq';
-import { PrismaService } from '@/database/index.ts';
+import { PrismaProbeService } from '@/database/index.ts';
 import {
   CHECK_TIMEOUT,
   DATABASE_CHECK,
@@ -24,7 +24,7 @@ export class HealthService {
     private readonly health: HealthCheckService,
     private readonly indicators: HealthIndicatorService,
     private readonly prismaIndicator: PrismaHealthIndicator,
-    private readonly prisma: PrismaService,
+    private readonly probe: PrismaProbeService,
     @InjectQueue(RUNS_QUEUE) private readonly runs: Queue,
   ) {}
 
@@ -32,7 +32,7 @@ export class HealthService {
     return this.health.check([
       () =>
         this.prismaIndicator
-          .pingCheck(DATABASE_CHECK, this.prisma)
+          .pingCheck(DATABASE_CHECK, this.probe)
           .withTimeout(CHECK_TIMEOUT)
           .withFailureData({ message: NO_ANSWER_MESSAGE }),
       () =>
