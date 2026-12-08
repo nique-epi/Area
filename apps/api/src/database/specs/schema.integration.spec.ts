@@ -1,19 +1,23 @@
 import { randomUUID } from 'node:crypto';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Prisma, PrismaClient } from '@generated/prisma/client.ts';
+import { truncateDatabase } from '@test/support/database.ts';
 
 const UNIQUE_VIOLATION = 'P2002';
 
-describe('database schema (e2e)', () => {
+describe('database schema', () => {
   let prisma: PrismaClient;
   let userId: string;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     const adapter = new PrismaPg({
       connectionString: process.env.DATABASE_URL,
     });
     prisma = new PrismaClient({ adapter });
+  });
 
+  beforeEach(async () => {
+    await truncateDatabase(prisma);
     userId = randomUUID();
     await prisma.user.create({
       data: {
@@ -25,7 +29,6 @@ describe('database schema (e2e)', () => {
   });
 
   afterAll(async () => {
-    await prisma.user.delete({ where: { id: userId } });
     await prisma.$disconnect();
   });
 
