@@ -36,7 +36,7 @@ running: nothing else is needed, no `.env` and no Compose service.
 - **Disposable containers** (`test/containers/global-setup.ts`): Testcontainers starts PostgreSQL,
   Redis and Mailpit once for the run, applies the real migrations (`bun run db:deploy`) to the empty
   database, and stops them at the end. `test/containers/env.setup.ts` puts their addresses in
-  `process.env` (`DATABASE_URL`, `REDIS_URL`, `SMTP_HOST`, `SMTP_PORT`) before each spec file, so
+  `process.env` (`DATABASE_URL`, `REDIS_URL`, the `SMTP_*` settings) before each spec file, so
   the production modules connect to them unchanged. The e2e suite (`test/**/*.e2e-spec.ts`,
   `bun run test:e2e`) uses the same containers setup.
 - **Isolation: truncate, one file at a time.** Writes are really committed, so a spec can test

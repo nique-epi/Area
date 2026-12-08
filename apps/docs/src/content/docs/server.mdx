@@ -154,7 +154,7 @@ Three suites, from the fastest to the most complete. None of them replaces a par
 | Integration | A module with its real dependencies: the database, the queue, the worker | Docker |
 | End-to-end | The whole server through HTTP, emails included | Docker |
 
-The integration and end-to-end suites start their own PostgreSQL, Redis and Mailpit containers, apply the migrations to the empty database, and stop the containers at the end. They read no `.env` file and never touch the services of `docker compose`, so a run cannot change your development data.
+The integration and end-to-end suites start their own PostgreSQL, Redis and Mailpit containers, apply the migrations to the empty database, and stop the containers at the end. No test connects with the values of your `.env` file or to the services of `docker compose`, so a run cannot change your development data.
 
 An email is really sent over SMTP; the test then reads it in Mailpit, for example to follow the verification link of a sign-up.
 
