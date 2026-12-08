@@ -19,12 +19,29 @@ const NOTICES = {
     variant: 'destructive',
     text: 'Échec. Vérifiez votre email et votre mot de passe.',
   },
+  tooManyAttempts: {
+    variant: 'destructive',
+    text: 'Trop de tentatives. Réessayez dans un instant.',
+  },
   unreachable: { variant: 'destructive', text: 'Serveur injoignable.' },
   signedUp: {
     variant: 'default',
     text: 'Compte créé. Ouvrez le lien reçu par email, puis connectez-vous.',
   },
 } satisfies Record<string, Notice>;
+
+const TOO_MANY_REQUESTS_STATUS = 429;
+
+const NOTICE_BY_ERROR_CODE: Record<string, Notice> = {
+  EMAIL_NOT_VERIFIED: NOTICES.notVerified,
+};
+
+function noticeFor(error: { status: number; code?: string }): Notice {
+  if (error.status === TOO_MANY_REQUESTS_STATUS) {
+    return NOTICES.tooManyAttempts;
+  }
+  return (error.code && NOTICE_BY_ERROR_CODE[error.code]) || NOTICES.failed;
+}
 
 export function SignInScreen() {
   const { authClient, editServer } = useServer();
@@ -44,11 +61,7 @@ export function SignInScreen() {
         ? await authClient.signUp.email({ name, email, password })
         : await authClient.signIn.email({ email, password });
       if (error) {
-        setNotice(
-          error.code === 'EMAIL_NOT_VERIFIED'
-            ? NOTICES.notVerified
-            : NOTICES.failed,
-        );
+        setNotice(noticeFor(error));
       } else if (isSignUp) {
         setIsSignUp(false);
         setNotice(NOTICES.signedUp);

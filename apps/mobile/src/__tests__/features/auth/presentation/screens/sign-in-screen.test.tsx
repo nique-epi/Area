@@ -36,7 +36,9 @@ test('signs in with the email and the password', async () => {
 });
 
 test('explains that an unconfirmed account must open its email link', async () => {
-  mockSignIn.mockResolvedValue({ error: { code: 'EMAIL_NOT_VERIFIED' } });
+  mockSignIn.mockResolvedValue({
+    error: { status: 403, code: 'EMAIL_NOT_VERIFIED' },
+  });
   await render(<SignInScreen />);
 
   await fireEvent.press(screen.getByText('Se connecter'));
@@ -77,4 +79,13 @@ test('opens the server screen to change the address', async () => {
   await fireEvent.press(screen.getByText('Changer de serveur'));
 
   expect(mockEditServer).toHaveBeenCalled();
+});
+
+test('asks to wait after too many attempts', async () => {
+  mockSignIn.mockResolvedValue({ error: { status: 429 } });
+  await render(<SignInScreen />);
+
+  await fireEvent.press(screen.getByText('Se connecter'));
+
+  expect(await screen.findByText(/Trop de tentatives/)).toBeOnTheScreen();
 });
