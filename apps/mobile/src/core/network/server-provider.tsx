@@ -5,13 +5,16 @@ import { createContext, type ReactNode, use, useEffect, useState } from 'react';
 
 import { readServerUrl, saveServerUrl } from '@/core/network/server';
 
+const AUTH_BASE_PATH = '/api/auth';
+const APP_SCHEME = 'area';
+
 function createAreaAuthClient(serverUrl: string) {
   return createAuthClient({
-    baseURL: `${serverUrl}/api/auth`,
+    baseURL: `${serverUrl}${AUTH_BASE_PATH}`,
     plugins: [
       expoClient({
-        scheme: 'area',
-        storagePrefix: 'area',
+        scheme: APP_SCHEME,
+        storagePrefix: APP_SCHEME,
         storage: SecureStore,
       }),
     ],
