@@ -113,6 +113,7 @@ Never report a gate as green without having read its real output.
 | Add mobile code         | `.claude/rules/mobile/fix-architecture-mobile-feature-first.md` (feature-first layout, `src/app/` = routes only)                                                                             |
 | Add an API module       | skill `architecture-module-conventions` (in `apps/api/.claude/skills/`, loaded once a file under `apps/api/` is read)                                                                        |
 | Write an API test       | skill `write-unit-tests` (pure logic, no mocks) or `write-integration-tests` (real DI and database)                                                                                          |
+| Write a client test     | `.claude/rules/testing/fix-process-client-tests-use-no-mock.md` (no mock: the real app against a local HTTP server)                                                                          |
 | Show a screen in a PR   | `.claude/rules/process/fix-process-pr-shows-its-screenshots.md` (screenshots on a `pr-media/<branch>` branch, linked by SHA)                                                                 |
 | Make a mistake          | `.claude/rules/process/errors-learning.md` (the mistake produces a new rule, filed under the matching subfolder)                                                                             |
 
