@@ -22,12 +22,12 @@ test('shows the typed text and the action data in order', async () => {
 });
 
 test('opens the editor through onPress', async () => {
-  const onPress = jest.fn();
+  let presses = 0;
   await render(
-    <TemplateField label="Subject" segments={[]} onPress={onPress} />,
+    <TemplateField label="Subject" segments={[]} onPress={() => presses++} />,
   );
 
   await fireEvent.press(screen.getByRole('button', { name: 'Subject' }));
 
-  expect(onPress).toHaveBeenCalledTimes(1);
+  expect(presses).toBe(1);
 });
