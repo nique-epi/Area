@@ -68,7 +68,7 @@ Each app has an `AGENTS.md` listing its pitfalls and where its reference documen
 
 - [Bun](https://bun.sh) 1.4.5: the repository's package manager and the API runtime (version in `packageManager`).
 - [Node.js](https://nodejs.org) 26 LTS: runs Next.js, Vitest, ESLint, Jest and Expo (version in `.node-version`).
-- Docker, for the images and Compose.
+- Docker, for the images, Compose, and the integration and end-to-end tests of the API.
 
 ## Getting started
 
@@ -115,16 +115,19 @@ Serves the site on <http://localhost:4321/Area/>. `bun run dev` starts it with t
 
 ## Checks
 
-| Command             | Effect                                                                    |
-| ------------------- | ------------------------------------------------------------------------- |
-| `bun run lint`      | ESLint + Prettier (API), Biome (web, mobile), the web "client only" guard |
-| `bun run typecheck` | `tsc --noEmit` in each app                                                |
-| `bun run test`      | Unit tests of the three apps                                              |
-| `bun run test:e2e`  | API end-to-end tests                                                      |
-| `bun run build`     | API bundle, web static export, Android Metro bundle, documentation site   |
-| `bun run check`     | All of the above, as the CI runs it                                       |
+| Command                    | Effect                                                                    |
+| -------------------------- | ------------------------------------------------------------------------- |
+| `bun run lint`             | ESLint + Prettier (API), Biome (web, mobile), the web "client only" guard |
+| `bun run typecheck`        | `tsc --noEmit` in each app                                                |
+| `bun run test`             | Unit tests of the three apps                                              |
+| `bun run test:integration` | API integration tests, against throwaway containers                       |
+| `bun run test:e2e`         | API end-to-end tests, against throwaway containers                        |
+| `bun run build`            | API bundle, web static export, Android Metro bundle, documentation site   |
+| `bun run check`            | All of the above, as the CI runs it                                       |
 
 Every command accepts a filter: `bunx turbo run test --filter=@area/web`.
+
+The integration and end-to-end tests of the API need Docker running and nothing else: they start their own PostgreSQL, Redis and Mailpit with [Testcontainers](https://node.testcontainers.org/) and never touch the services of `docker compose`.
 
 The web app is a client of the API and nothing else: `bun run lint` fails if it contains a route handler (`src/app/**/route.ts`) or a `"use server"` directive.
 

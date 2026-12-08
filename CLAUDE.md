@@ -40,7 +40,7 @@ Invariants from the subject:
 ```
 area/
 ├── apps/
-│   ├── api/       # NestJS: src/<module>/ (today health/), test/*.e2e-spec.ts, bruno/ (to come), docker/
+│   ├── api/       # NestJS: src/<module>/, test/*.e2e-spec.ts and test/containers/, bruno/, docker/
 │   ├── web/       # Next.js App Router: src/app/, scripts/check-client-only.ts, docker/ (nginx)
 │   ├── mobile/    # Expo: src/app/ (routes only), src/features/, src/core/, src/__tests__/, docker/
 │   └── docs/      # Starlight: src/content/docs/ (pages), src/components/ (diagrams), src/styles/
@@ -58,22 +58,24 @@ area/
 
 Install once at the root: `bun install` (one `bun.lock`; it also installs the husky hooks).
 
-| Goal              | Command                                                                                   |
-| ----------------- | ----------------------------------------------------------------------------------------- |
-| Run in dev        | `bun run dev` (all apps), `bunx turbo run dev --filter=@area/api` (one app)               |
-| Lint              | `bun run lint` (ESLint + Prettier on the API, Biome on web and mobile, client-only check) |
-| Typecheck         | `bun run typecheck`                                                                       |
-| Unit tests        | `bun run test`                                                                            |
-| API e2e tests     | `bun run test:e2e`                                                                        |
-| Build             | `bun run build` (API bundle, web static export, Android Metro bundle, documentation site) |
-| Everything, as CI | `bun run check`, plus `bunx biome ci .` (what `repo-ci.yml` runs on every PR)             |
-| One app only      | any task as `bunx turbo run <task> --filter=@area/api` (or `@area/web`, `@area/mobile`)   |
-| Docker            | `docker compose up --build`                                                               |
-| Database          | `bun run db:migrate --name <change>`, `bun run db:deploy`, `bun run db:status`            |
-| Mobile dependency | `bunx expo install <package>` from `apps/mobile`, never `bun add`                         |
+| Goal              | Command                                                                                       |
+| ----------------- | --------------------------------------------------------------------------------------------- |
+| Run in dev        | `bun run dev` (all apps), `bunx turbo run dev --filter=@area/api` (one app)                   |
+| Lint              | `bun run lint` (ESLint + Prettier on the API, Biome on web and mobile, client-only check)     |
+| Typecheck         | `bun run typecheck`                                                                           |
+| Unit tests        | `bun run test`                                                                                |
+| API integration   | `bun run test:integration` (Docker running: Testcontainers starts PostgreSQL, Redis, Mailpit) |
+| API e2e tests     | `bun run test:e2e` (same containers)                                                          |
+| Build             | `bun run build` (API bundle, web static export, Android Metro bundle, documentation site)     |
+| Everything, as CI | `bun run check`, plus `bunx biome ci .` (what `repo-ci.yml` runs on every PR)                 |
+| One app only      | any task as `bunx turbo run <task> --filter=@area/api` (or `@area/web`, `@area/mobile`)       |
+| Docker            | `docker compose up --build`                                                                   |
+| Database          | `bun run db:migrate --name <change>`, `bun run db:deploy`, `bun run db:status`                |
+| Mobile dependency | `bunx expo install <package>` from `apps/mobile`, never `bun add`                             |
 
 CI: one workflow per app (`api-ci.yml`, `web-ci.yml`, `mobile-ci.yml`: lint, typecheck, tests,
-build, Docker image; the mobile one uploads the APK), triggered only when that app, `packages/`
+build, Docker image; the API one runs its unit tests and its container-backed integration and e2e
+tests in two separate jobs; the mobile one uploads the APK), triggered only when that app, `packages/`
 or the root config changes; `docs-ci.yml` lints and builds the documentation site and deploys it to
 GitHub Pages on a push to `main`; `repo-ci.yml` runs commitlint on the PR's commits, `biome ci .` and
 `bun audit` on every PR.
