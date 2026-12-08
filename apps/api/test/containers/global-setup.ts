@@ -20,6 +20,8 @@ export type ContainerEnv = {
   REDIS_URL: string;
   SMTP_HOST: string;
   SMTP_PORT: string;
+  SMTP_USER: string;
+  SMTP_PASSWORD: string;
 };
 
 declare module 'vitest' {
@@ -62,21 +64,29 @@ export default async function setup(project: TestProject) {
     new RedisContainer(REDIS_IMAGE).start(),
     startMailpit(),
   ]);
+  const stopContainers = async () => {
+    await Promise.all([postgres.stop(), redis.stop(), mailpit.stop()]);
+  };
   const databaseUrl = postgres.getConnectionUri();
-  applyMigrations(project.config.root, databaseUrl);
+  try {
+    applyMigrations(project.config.root, databaseUrl);
+  } catch (error) {
+    await stopContainers();
+    throw error;
+  }
 
   project.provide('containerEnv', {
     DATABASE_URL: databaseUrl,
     REDIS_URL: redis.getConnectionUrl(),
     SMTP_HOST: mailpit.getHost(),
     SMTP_PORT: String(mailpit.getMappedPort(MAILPIT_SMTP_PORT)),
+    SMTP_USER: '',
+    SMTP_PASSWORD: '',
   });
   project.provide(
     'mailpitUrl',
     `http://${mailpit.getHost()}:${mailpit.getMappedPort(MAILPIT_HTTP_PORT)}`,
   );
 
-  return async function teardown() {
-    await Promise.all([postgres.stop(), redis.stop(), mailpit.stop()]);
-  };
+  return stopContainers;
 }
