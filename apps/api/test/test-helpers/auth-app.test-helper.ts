@@ -5,22 +5,14 @@ import request from 'supertest';
 import { setupApiDocs } from '@/app.docs.ts';
 import { AppModule } from '@/app.module.ts';
 import { PrismaService } from '@/database/index.ts';
-import { SmtpClient } from '@/mail/clients/smtp.client.ts';
-import { SmtpCapture } from '@test/support/smtp-capture.ts';
 
 export const TEST_PASSWORD = 'correct-horse-battery-staple';
 
 // The app as main.ts builds it: no Nest body parser, AuthModule adds its own.
-// Emails go to the capture, never to the SMTP relay.
-export async function createAuthTestApp(
-  smtp: SmtpCapture = new SmtpCapture(),
-): Promise<NestExpressApplication> {
+export async function createAuthTestApp(): Promise<NestExpressApplication> {
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule],
-  })
-    .overrideProvider(SmtpClient)
-    .useValue(smtp)
-    .compile();
+  }).compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({
     bodyParser: false,
   });

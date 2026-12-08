@@ -5,9 +5,8 @@ import { SignJWT } from 'jose';
 import request, { type Response } from 'supertest';
 import { AppModule } from '@/app.module.ts';
 import { PrismaService } from '@/database/index.ts';
-import { SmtpClient } from '@/mail/clients/smtp.client.ts';
 import { VERIFICATION_EMAIL_SUBJECT } from '@/mail/constants/mail.constants.ts';
-import { SmtpCapture } from '@test/support/smtp-capture.ts';
+import { lastEmailTo, verificationPath } from '@test/support/mailbox.ts';
 
 const PASSWORD = 'correct-horse-battery-staple';
 const SESSION_COOKIE = /^better-auth\.session_token=/;
@@ -39,16 +38,12 @@ function withoutCallback(path: string): string {
 // click on the link, then the same link again.
 describe('sign-up email verification (e2e)', () => {
   let app: NestExpressApplication;
-  const smtp = new SmtpCapture();
   const email = `${randomUUID()}@example.test`;
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
-    })
-      .overrideProvider(SmtpClient)
-      .useValue(smtp)
-      .compile();
+    }).compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({
       bodyParser: false,
     });
@@ -73,10 +68,10 @@ describe('sign-up email verification (e2e)', () => {
     expect(cookiesOf(response)).not.toContainEqual(
       expect.stringMatching(SESSION_COOKIE),
     );
-    await expect(smtp.lastTo(email)).resolves.toMatchObject({
+    await expect(lastEmailTo(email)).resolves.toMatchObject({
       subject: VERIFICATION_EMAIL_SUBJECT,
     });
-    await expect(smtp.verificationPath(email)).resolves.toMatch(
+    await expect(verificationPath(email)).resolves.toMatch(
       /^\/api\/auth\/verify-email\?token=/,
     );
   });
@@ -97,7 +92,7 @@ describe('sign-up email verification (e2e)', () => {
     const server = app.getHttpServer();
 
     await request(server)
-      .get(await smtp.verificationPath(email))
+      .get(await verificationPath(email))
       .expect(302)
       .expect('Location', '/');
     await expect(
@@ -115,7 +110,7 @@ describe('sign-up email verification (e2e)', () => {
 
   it('refuses a link that was already used', async () => {
     const server = app.getHttpServer();
-    const path = await smtp.verificationPath(email);
+    const path = await verificationPath(email);
 
     await request(server)
       .get(path)
