@@ -7,7 +7,11 @@
  */
 
 import { apiFetch } from '../../../api-fetch';
-import type { HealthStatusDto } from '../../models';
+import type {
+  HealthReady200,
+  HealthReady503,
+  HealthStatusDto,
+} from '../../models';
 
 export type healthLiveResponse200 = {
   data: HealthStatusDto;
@@ -31,6 +35,43 @@ export const healthLive = async (
   options?: Parameters<typeof apiFetch>[1],
 ): Promise<healthLiveResponse> => {
   return apiFetch<healthLiveResponse>(getHealthLiveUrl(), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export type healthReadyResponse200 = {
+  data: HealthReady200;
+  status: 200;
+};
+
+export type healthReadyResponse503 = {
+  data: HealthReady503;
+  status: 503;
+};
+
+export type healthReadyResponseSuccess = healthReadyResponse200 & {
+  headers: Headers;
+};
+export type healthReadyResponseError = healthReadyResponse503 & {
+  headers: Headers;
+};
+
+export type healthReadyResponse =
+  | healthReadyResponseSuccess
+  | healthReadyResponseError;
+
+export const getHealthReadyUrl = () => {
+  return `/health/ready`;
+};
+
+/**
+ * @summary Report the state of the database, Redis and the worker, each checked in under a second
+ */
+export const healthReady = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<healthReadyResponse> => {
+  return apiFetch<healthReadyResponse>(getHealthReadyUrl(), {
     ...options,
     method: 'GET',
   });
