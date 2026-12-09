@@ -12,17 +12,17 @@ prises.
 
 ## Les changements en bref
 
-| Date  | Changement                                                  | Cause                                                     | Coût                                                           |
-| ----- | ----------------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------------- |
-| 07/12 | Création d'un workflow depuis le mobile (T18.7)             | Décision d'équipe, maquettes mobiles                      | 1 sous-issue, 2 points de conception ouverts                   |
-| 01/12 | Google Agenda, Linear et service Webhook ajoutés (T28, T29) | Élargir le catalogue                                      | 7 sous-issues ; 9 services et 18 composants au lieu de 6 et 12 |
-| 01/12 | Webhooks de retour (T28)                                    | Élargir le catalogue, déclenchement immédiat              | 4 sous-issues, une route publique signée, un ADR               |
-| 01/12 | Spotify définitivement écarté (T29.1 annulée)               | Le sujet n'impose aucun service                           | Aucun : une sous-issue annulée avant tout travail              |
-| 01/12 | iOS ajouté aux objectifs mobiles (T18.6)                    | Un seul code Expo pour les deux systèmes ; bonus du sujet | 1 sous-issue, un Mac ou EAS, un compte Apple pour un iPhone    |
-| 01/12 | Prisma gardé malgré l'égalité avec Drizzle                  | POC Drizzle du 30/11 : 9 tests sur 9                      | Aucun sur les tâches ; la justification change                 |
-| 30/11 | Spotify et webhooks retirés                                 | Absorber la pause des fêtes                               | Marge réduite à 1 service et 2 composants                      |
-| Plan  | Pause des fêtes en S5 et S6 (21/12 au 03/01)                | Fêtes de fin d'année                                      | 2 semaines sur 8 ; le périmètre obligatoire finit en S7        |
-| Plan  | Date du MVP fixée au 14/12 (fin S3)                         | Déduite : une date par jalon (plan, page 6)               | MVP 3 semaines après le début du projet                        |
+| Date  | Changement                                                  | Cause                                                     | Coût                                                                              |
+| ----- | ----------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| 07/12 | Création d'un workflow depuis le mobile (T18.7)             | Décision d'équipe, maquettes mobiles                      | 1 sous-issue, 2 points de conception ouverts                                      |
+| 01/12 | Google Agenda, Linear et service Webhook ajoutés (T28, T29) | Élargir le catalogue                                      | 7 sous-issues, dont les 4 de T28 ; 9 services et 18 composants au lieu de 6 et 12 |
+| 01/12 | Webhooks de retour (T28)                                    | Élargir le catalogue, déclenchement immédiat              | 4 sous-issues, une route publique signée, un ADR                                  |
+| 01/12 | Spotify définitivement écarté (T29.1 annulée)               | Le sujet n'impose aucun service                           | Aucun : une sous-issue annulée avant tout travail                                 |
+| 01/12 | iOS ajouté aux objectifs mobiles (T18.6)                    | Un seul code Expo pour les deux systèmes ; bonus du sujet | 1 sous-issue, un Mac ou EAS, un compte Apple pour un iPhone                       |
+| 01/12 | Prisma gardé malgré l'égalité avec Drizzle                  | POC Drizzle du 30/11 : 9 tests sur 9                      | Aucun sur les tâches ; la justification change                                    |
+| 30/11 | Spotify et webhooks retirés                                 | Absorber la pause des fêtes                               | Marge réduite à 1 service et 2 composants                                         |
+| Plan  | Pause des fêtes en S5 et S6 (21/12 au 03/01)                | Fêtes de fin d'année                                      | 2 semaines sur 8 ; le périmètre obligatoire finit en S7                           |
+| Plan  | Date du MVP fixée au 14/12 (fin S3)                         | Déduite : une date par jalon (plan, page 6)               | MVP 3 semaines après le début du projet                                           |
 
 ## Analyse de chaque changement
 
@@ -59,7 +59,7 @@ prises.
 - **Ce qui a changé.** Prisma était retenu parce que seul son POC était validé avec Better Auth.
   L'équipe le garde le 01/12, comme choix d'équipe à score égal (4,50 contre 4,50).
 - **La preuve qui l'a causé.** Le POC Drizzle du 30/11 (Nolan) passe 9 tests sur 9 avec Better Auth
-  1.7.29 et PostgreSQL 17.9 : l'argument qui départageait les deux ORM tombe (plan, pages 24, 28 et 35).
+  1.7.29 et PostgreSQL 17.9 : l'argument qui départageait les deux ORM tombe (plan, pages 24, 28 et 36).
 - **Coût.** Aucun sur les tâches : le schéma Prisma (T04.1) est fait le 03/12. Drizzle reste le repli
   direct si le typage du JSONB devient trop pénible.
 
@@ -225,16 +225,16 @@ tous deux ouverts.
 
 Ces écarts sont relevés, pas corrigés : chacun demande une décision de l'équipe.
 
-| Sujet                             | Plan                             | Linear                                                                    |
-| --------------------------------- | -------------------------------- | ------------------------------------------------------------------------- |
-| Responsable de SYS-HEALTH         | Yannis                           | Endpoint de santé (T03.3) fait par Lukas                                  |
-| Issues parentes sans responsable  | T14 à T17, T22, T24 à T27 nommés | Aucun assigné sur ARE-1, 14, 15, 16, 17, 22, 24, 25, 26, 27, 127          |
-| Statut des parentes terminées     | —                                | T01, T02 et T05 ont toutes leurs sous-issues faites mais restent ouvertes |
-| Jalon de T14                      | Court de S2 à S8                 | Rangé dans Final                                                          |
-| Dates                             | Une semaine par tâche            | Aucune date d'échéance sur les issues, seulement les jalons               |
-| Responsables de T25               | Tous                             | Loann, Lukas, Nolan : aucune sous-issue pour Yannis                       |
-| Semaines de T18                   | S4–S7, iOS en S8                 | Une seule tâche, donc S4–S8 dans le tableau ci-dessus                     |
-| Healthchecks Compose (SYS-HEALTH) | S2                               | T03.4 toujours en cours le 09/12                                          |
+| Sujet                             | Plan                                                | Linear                                                                    |
+| --------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------- |
+| Responsable de SYS-HEALTH         | Yannis                                              | Endpoint de santé (T03.3) fait par Lukas                                  |
+| Issues parentes sans responsable  | T01, T14 à T17, T22, T24 à T27 nommés ; T29 absente | Aucun assigné sur ARE-1, 14, 15, 16, 17, 22, 24, 25, 26, 27, 127          |
+| Statut des parentes terminées     | —                                                   | T01, T02 et T05 ont toutes leurs sous-issues faites mais restent ouvertes |
+| Jalon de T14                      | Court de S2 à S8                                    | Rangé dans Final                                                          |
+| Dates                             | Une semaine par tâche                               | Aucune date d'échéance sur les issues, seulement les jalons               |
+| Responsables de T25               | Tous                                                | Loann, Lukas, Nolan : aucune sous-issue pour Yannis                       |
+| Semaines de T18                   | S4–S7, iOS en S8                                    | Une seule tâche, donc S4–S8 dans le tableau ci-dessus                     |
+| Healthchecks Compose (SYS-HEALTH) | S2                                                  | T03.4 toujours en cours le 09/12                                          |
 
 ## Questions ouvertes
 
