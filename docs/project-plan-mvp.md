@@ -22,13 +22,13 @@ prises.
 | 01/12 | Prisma gardé malgré l'égalité avec Drizzle                  | POC Drizzle du 30/11 : 9 tests sur 9                      | Aucun sur les tâches ; la justification change                 |
 | 30/11 | Spotify et webhooks retirés                                 | Absorber la pause des fêtes                               | Marge réduite à 1 service et 2 composants                      |
 | Plan  | Pause des fêtes en S5 et S6 (21/12 au 03/01)                | Fêtes de fin d'année                                      | 2 semaines sur 8 ; le périmètre obligatoire finit en S7        |
-| Plan  | Date du MVP fixée au 14/12 (fin S3)                         | Aucune date n'était donnée avant le plan                  | MVP 3 semaines après le début du projet                        |
+| Plan  | Date du MVP fixée au 14/12 (fin S3)                         | Déduite : une date par jalon (plan, page 6)               | MVP 3 semaines après le début du projet                        |
 
 ## Analyse de chaque changement
 
 ### Date du MVP fixée au 14/12
 
-- **Ce qui a changé.** Avant le plan, le MVP n'avait pas de date. Le plan du jalon 1 le fixe au
+- **Ce qui a changé.** Avant le plan, le MVP n'avait pas de date, d'après l'équipe (09/12). Le plan du jalon 1 le fixe au
   14/12/2026, fin de S3, soit trois semaines après le début du projet le 23/11.
 - **La preuve qui l'a causé.** Le plan ne donne pas la raison de cette date. Il précise seulement que
   chaque jalon devient une milestone Linear (page 6) : une date était donc nécessaire pour y rattacher
@@ -59,7 +59,7 @@ prises.
 - **Ce qui a changé.** Prisma était retenu parce que seul son POC était validé avec Better Auth.
   L'équipe le garde le 01/12, comme choix d'équipe à score égal (4,50 contre 4,50).
 - **La preuve qui l'a causé.** Le POC Drizzle du 30/11 (Nolan) passe 9 tests sur 9 avec Better Auth
-  1.7.29 et PostgreSQL 17.9 : l'argument qui départageait les deux ORM tombe (plan, pages 28 et 29).
+  1.7.29 et PostgreSQL 17.9 : l'argument qui départageait les deux ORM tombe (plan, pages 24, 28 et 35).
 - **Coût.** Aucun sur les tâches : le schéma Prisma (T04.1) est fait le 03/12. Drizzle reste le repli
   direct si le typage du JSONB devient trop pénible.
 
@@ -90,7 +90,8 @@ prises.
   l'événement, sans attendre le prochain polling (ARE-126).
 - **Coût.** Quatre sous-issues (T28.1 à T28.4, ARE-128 à ARE-131), sans date dans Linear. Une route
   publique de plus à protéger (signature, protection SSRF de la réaction « appeler une URL »), le
-  scope GitHub `admin:repo_hook`, et un ADR sur le choix polling + webhooks. La phrase du plan « tous
+  scope GitHub `admin:repo_hook`
+  ([doc](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps)), et un ADR sur le choix polling + webhooks. La phrase du plan « tous
   les services sont surveillés par polling » n'est plus vraie.
 
 ### Google Agenda, Linear et service Webhook ajoutés le 01/12 (T28, T29)
@@ -102,8 +103,8 @@ prises.
   le suivi de projet de l'équipe aux autres services (user story de ARE-127). Le retrait du 30/11
   avait laissé une marge d'un seul service au-dessus du minimum.
 - **Coût.** Sept sous-issues : T29.2 à T29.4 (ARE-133 à ARE-135) et T28.1 à T28.4 (ARE-128 à
-  ARE-131). La marge passe à quatre services et huit composants. Linear demande le scope `admin`
-  pour créer un webhook par l'API.
+  ARE-131), ces quatre dernières déjà comptées avec le retour des webhooks. La marge passe à quatre services et huit composants. Linear demande le scope `admin`
+  pour créer un webhook par l'API ([doc](https://linear.app/developers/webhooks)).
 
 ### Création d'un workflow depuis le mobile le 07/12 (T18.7)
 
@@ -111,8 +112,9 @@ prises.
   ou plusieurs réactions (T18.7, ARE-136, en Backlog). Modifier un workflow existant depuis le
   mobile reste hors périmètre.
 - **La preuve qui l'a causé.** Décision d'équipe du 07/12, appuyée sur les maquettes Android et iOS
-  « Nouveau workflow » et « Choisir une action ». Le sujet réserve le builder au web : c'est un ajout
-  de l'équipe, pas une exigence.
+  « Nouveau workflow » et « Choisir une action » ([docs/design/mobile](design/mobile/README.md)). Le
+  plan limite le mobile à lister, activer et montrer l'historique des workflows, la création étant hors
+  périmètre (page 13) : c'est un ajout de l'équipe, pas une exigence.
 - **Coût.** Une sous-issue, bloquée par T18.2 et T07.3. Deux points restent à trancher : la
   condition, proposée par l'éditeur web et absente des maquettes mobiles, et le bouton « Connecter »
   d'un service, qui demande une connexion OAuth lancée depuis le mobile, prévue par aucune issue.
@@ -188,8 +190,9 @@ Neuf services, dont six en OAuth2, et 18 composants (10 actions, 8 réactions). 
 ### Fonctionnalités additionnelles
 
 La sélection du 29/11 est inchangée : ENG-ASYNC (Nolan), SEC-CRYPTO (Loann), ENG-RETRY (Lukas),
-SYS-HEALTH (Yannis) et ENG-ADR (Yannis, tous contribuent), soit D = 9 pour une cible de 8. Le sujet
-permet une dernière révision au MVP : elle est l'objet de T17.2 (ARE-93, Loann), qui écrira pour
+SYS-HEALTH (Yannis) et ENG-ADR (Yannis, tous contribuent), soit D = 9 pour une cible de 8. D'après T17
+dans Linear, le MVP est la dernière révision possible de cette sélection (la phrase du sujet reste à
+citer) : elle est l'objet de T17.2 (ARE-93, Loann), qui écrira pour
 chaque fonctionnalité l'état observé et la décision de la garder ou de la remplacer.
 
 ## État du MVP au 09/12
@@ -222,13 +225,16 @@ tous deux ouverts.
 
 Ces écarts sont relevés, pas corrigés : chacun demande une décision de l'équipe.
 
-| Sujet                            | Plan                             | Linear                                                                    |
-| -------------------------------- | -------------------------------- | ------------------------------------------------------------------------- |
-| Responsable de SYS-HEALTH        | Yannis                           | Endpoint de santé (T03.3) fait par Lukas                                  |
-| Issues parentes sans responsable | T14 à T17, T22, T24 à T27 nommés | Aucun assigné sur ARE-1, 14, 15, 16, 17, 22, 24, 25, 26, 27, 127          |
-| Statut des parentes terminées    | —                                | T01, T02 et T05 ont toutes leurs sous-issues faites mais restent ouvertes |
-| Jalon de T14                     | Court de S2 à S8                 | Rangé dans Final                                                          |
-| Dates                            | Une semaine par tâche            | Aucune date d'échéance sur les issues, seulement les jalons               |
+| Sujet                             | Plan                             | Linear                                                                    |
+| --------------------------------- | -------------------------------- | ------------------------------------------------------------------------- |
+| Responsable de SYS-HEALTH         | Yannis                           | Endpoint de santé (T03.3) fait par Lukas                                  |
+| Issues parentes sans responsable  | T14 à T17, T22, T24 à T27 nommés | Aucun assigné sur ARE-1, 14, 15, 16, 17, 22, 24, 25, 26, 27, 127          |
+| Statut des parentes terminées     | —                                | T01, T02 et T05 ont toutes leurs sous-issues faites mais restent ouvertes |
+| Jalon de T14                      | Court de S2 à S8                 | Rangé dans Final                                                          |
+| Dates                             | Une semaine par tâche            | Aucune date d'échéance sur les issues, seulement les jalons               |
+| Responsables de T25               | Tous                             | Loann, Lukas, Nolan : aucune sous-issue pour Yannis                       |
+| Semaines de T18                   | S4–S7, iOS en S8                 | Une seule tâche, donc S4–S8 dans le tableau ci-dessus                     |
+| Healthchecks Compose (SYS-HEALTH) | S2                               | T03.4 toujours en cours le 09/12                                          |
 
 ## Questions ouvertes
 
