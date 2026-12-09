@@ -10,6 +10,7 @@ export default defineConfig({
   test: {
     globals: true,
     include: ['test/**/*.e2e-spec.ts'],
+    fileParallelism: false,
     env: { REDIS_URL: e2eRedisUrl.toString() },
   },
 });

@@ -4,10 +4,12 @@ import { AuthModule } from '@/auth/index.ts';
 import { CatalogModule } from '@/connectors/catalog/index.ts';
 import { DatabaseModule } from '@/database/index.ts';
 import { HealthModule } from '@/health/index.ts';
+import { QueueModule } from '@/queue/index.ts';
 
 @Module({
   imports: [
     DatabaseModule,
+    QueueModule,
     AuthModule,
     HealthModule,
     AboutModule,
