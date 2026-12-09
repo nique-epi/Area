@@ -8,9 +8,10 @@ paths:
 
 ## Context
 
-PR #34 (ARE-94, server address and sign-in on mobile) shipped 17 green Jest tests. Each one replaced
-a part of the app with `jest.mock` or `jest.fn`: `fetch`, the `useServer` hook, the Better Auth
-client, `expo-router`. The user asked for a rule against mocks and for the PR's tests to be
+PR #34 (ARE-94, server address and sign-in on mobile) shipped 17 green Jest tests. The 11 tests of
+the address check and the two screens replaced a part of the app with `jest.mock` or `jest.fn`:
+`fetch`, `isServerReachable`, and the `useServer` hook with its Better Auth client; two tests of
+the kit passed a `jest.fn` as `onPress`. The user asked for a rule against mocks and for the PR's tests to be
 rewritten without them.
 
 Rewritten against a real HTTP server, the tests found what the mocks had hidden:
@@ -38,13 +39,16 @@ replaces: its timing, its failures, its own requests, and the setup it needs to 
 
 1. **No `jest.mock`, `jest.doMock`, `jest.fn`, `jest.spyOn`, `vi.mock`, `vi.fn` or `vi.spyOn`** in
    the tests of `apps/mobile` and `apps/web`, and no hand-written object standing in for a module of
-   the app. Before committing, this must print nothing:
+   the app, and no global or property replaced (`vi.stubGlobal`, `jest.replaceProperty`). Before
+   committing, read what this prints:
    ```bash
-   git grep -n -E '(jest|vi)\.(mock|doMock|fn|spyOn)\(' -- apps/mobile/src apps/web/src
+   git grep -n -E '(jest|vi)\.(mock|doMock|fn|spyOn|mocked|requireMock|replaceProperty|stubGlobal|stubEnv)\(' -- apps/mobile/src apps/web/src
    ```
-   Calibrated on PR #34: it printed the 11 mocks of `c26df59`, before the rewrite. On `84ca50a`, after
-   it, it prints one line, the `vi.mock('next/navigation', …)` of the web home page test, which
-   was on `main` before this rule and is left to its own change.
+   Calibrated on PR #34: 13 lines on `c26df59`, before the rewrite (the 10 mobile mocks, two
+   `jest.mocked` and the web line below); one line on `84ca50a`, after it.
+   That remaining line is a known pre-existing inconsistency: the `vi.mock('next/navigation', …)`
+   of `apps/web/src/app/[locale]/page.test.tsx`, on `main` before this rule. It is reported, not
+   rewritten in an unrelated change; any other line printed is a defect of the change.
 2. **A screen is tested inside the real app**: the real providers, the real navigation
    (`renderRouter('src/app')` from `expo-router/testing-library` on mobile), the real client of the
    API. The test acts as the user does (types, presses) and asserts on what the screen shows.
@@ -73,8 +77,8 @@ replaces: its timing, its failures, its own requests, and the setup it needs to 
   `supportsReactCompiler: true` in the Babel caller, as Metro does for the app.
 - Better Auth ships ESM and `.mjs` files: they are added to `transformIgnorePatterns` and the
   script transform matches `\.m?[jt]sx?$`.
-- A CSS import goes through a transform that returns an empty module: `moduleNameMapper` does not
-  apply, because Babel has already rewritten `@/` into an absolute path.
+- A CSS import goes through a transform that returns an empty module: a `moduleNameMapper` entry on
+  `\.css$` left `import '@/core/theme/global.css'` failing to parse, while the transform worked.
 
 ## Example
 

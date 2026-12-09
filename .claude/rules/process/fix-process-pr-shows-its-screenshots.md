@@ -44,14 +44,17 @@ screenshots go. A file in a scratch folder is lost when the session ends.
    ```html
    <img src="https://github.com/nique-epi/Area/blob/<media sha>/pr-media/<id>/01-first-launch.png?raw=true" width="260">
    ```
-   A phone screenshot is shown 260 pixels wide, so two or three fit side by side.
+   A phone screenshot is shown 260 pixels wide, so two or three fit side by side (kotlin-frontend
+   PR 119 does so; its PRs 124 and 126 use plain Markdown images).
 4. **Open each link before saving the description** (`curl -s -o /dev/null -L -w '%{http_code}\n'`
    on it must print `200`), then read the description on GitHub once.
 5. **The repository is public**: a screenshot shows only test data (accounts in `example.test`, the
    emulator's `10.0.2.2`), never a real address, token or email.
 6. **New screenshots after a change go in a new commit on the same `pr-media/` branch**, and the
-   description is updated with the new SHA. The branch is deleted once the PR is merged or closed,
-   with the PR's own worktree (`fix-process-worktrees-inside-the-repo.md`).
+   description is updated with the new SHA. The branch is **kept** after the PR is merged, as
+   kotlin-frontend keeps its 16 `pr-media/*` branches: deleting it leaves the commit reachable from
+   no ref, and nothing guarantees GitHub keeps serving its images. Only its worktree is removed
+   (`fix-process-worktrees-inside-the-repo.md`).
 
 ## Example
 
