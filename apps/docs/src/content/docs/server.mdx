@@ -18,8 +18,9 @@ This page tells you where to look when you need to change something. It describe
 | Email | Available |
 | Queue connection | Available |
 | Workflow runs | Available |
-| Services, Actions, hooks, REActions | Not yet written |
-| `GET /about.json` | Not yet written |
+| Service connectors | Available |
+| `GET /about.json` and the catalogue `GET /services` | Available |
+| Real services, their Actions, hooks and REActions | Not yet written |
 
 ## Two processes: the API and the worker
 
@@ -58,6 +59,34 @@ Better Auth serves sign-up, sign-in, sign-out and the session under `/api/auth/*
 The authentication module registers a global guard: every route needs a session unless it is marked `@AllowAnonymous()`, as the liveness probe is. A new route is therefore private by default.
 
 The rate limits and the way the client IP is read are in the [Authentication API](https://github.com/nique-epi/area/blob/main/docs/api/auth.md) reference.
+
+## Services and their connectors
+
+A service is described on the server by a connector: a class that holds the definition of the service, meaning its name, its Actions and REActions, the parameters a user fills in for each of them and the keys each one publishes for the rest of the workflow. The definition is plain data, so the catalogue serves it as it is and nothing else of the connector can reach a response.
+
+The server finds every connector when it starts, so adding a service means writing its module and importing it into the application module; the registry keeps no list of its own to edit. The server refuses to start when two connectors share an identifier, when a service gives the same identifier to two of its Actions or REActions, even an Action and a REAction, when a required parameter is not described, or when one Action or REAction publishes the same key twice.
+
+```ts
+@Connector()
+export class GithubConnector implements ServiceConnector {
+  readonly definition: ServiceDefinition = {
+    id: 'github',
+    name: 'GitHub',
+    description: 'Code hosting and issues.',
+    actions: [],
+    reactions: [],
+  };
+}
+```
+
+This connector is an illustration: no connector of a real service is written yet, so both routes below answer an empty list of services today.
+
+| Route | What a client reads there |
+|---|---|
+| `GET /about.json` | the address the server sees for the client, the server time in Unix seconds, and each service with the identifier and description of its Actions and REActions |
+| `GET /services` | the full definition of each service, to build the form of an Action or a REAction and offer the keys it publishes |
+
+Both routes answer without a session and list the services sorted by identifier. The parameters are a subset of JSON Schema, so a client can hand them to a form generator as they are. The exact format and the startup errors are in the [Service connectors](https://github.com/nique-epi/area/blob/main/docs/connectors/README.md) reference, written in French.
 
 ## A workflow run
 
@@ -123,6 +152,10 @@ The cost is a second service to run: Redis must be deployed, protected and persi
 |---|---|
 | Add a route | a controller in `src/<module>/`; it is private unless marked `@AllowAnonymous()` |
 | Change what the API description says, or how its operations are named | `src/app.docs.ts`; then `bun run api-client:generate` |
+| Add a service | a module in `src/connectors/<service>/` with a class marked `@Connector()`, imported in `src/app.module.ts` |
+| Change what is checked when the server starts | `src/connectors/registry/services/helpers/connector.helper.ts` |
+| Add a kind of parameter | `src/connectors/registry/models/connector.model.ts`, then its class in `src/connectors/catalog/validators/catalog.dto.ts` |
+| Change the content of `/about.json` | `src/about/services/helpers/about.helper.ts` |
 | Change the sign-in rules or a rate limit | `src/auth/services/helpers/auth.helper.ts`, `src/auth/constants/auth.constants.ts` |
 | Change what a run does | `execute()` in `src/workflows/runs/services/runs.service.ts` |
 | Add a queue consumer | a `*.processor.ts` file, declared in `src/worker.module.ts` |

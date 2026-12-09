@@ -132,6 +132,28 @@ describe('API docs (e2e)', () => {
     });
   });
 
+  it('GET /docs/json describes the 200 and 503 answers of GET /health/ready', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/docs/json')
+      .expect(200);
+    const document = response.body as OpenAPIObject;
+    const answerWith = (statuses: string[]) => ({
+      content: {
+        'application/json': {
+          schema: { properties: { status: { enum: statuses } } },
+        },
+      },
+    });
+    expect(document.paths['/health/ready']).toMatchObject({
+      get: {
+        responses: {
+          '200': answerWith(['ok', 'degraded']),
+          '503': answerWith(['error', 'shutting_down']),
+        },
+      },
+    });
+  });
+
   it('GET /docs/yaml serves the same document as YAML', async () => {
     const response = await request(app.getHttpServer())
       .get('/docs/yaml')
