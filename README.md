@@ -78,7 +78,7 @@ bun install
 
 A single install at the root: the repository is a Bun workspace with a single `bun.lock`. It also sets up the git hooks (husky).
 
-The server needs PostgreSQL, Redis and an SMTP server. Copy the two environment files, fill `BETTER_AUTH_SECRET` in both (`openssl rand -base64 32`), start the three containers and apply the migrations:
+The server needs PostgreSQL, Redis and an SMTP server. Copy the two environment files, fill `BETTER_AUTH_SECRET` in `apps/api/.env` (`openssl rand -base64 32`; the root `.env` already holds a value for a local stack), start the three containers and apply the migrations:
 
 ```bash
 cp .env.example .env
@@ -135,21 +135,37 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Compose refuses to start until `.env` sets `BETTER_AUTH_SECRET`.
+The values of `.env.example` start a local stack as they are. Its `BETTER_AUTH_SECRET` is public: anywhere else than your machine, replace it with your own (`openssl rand -base64 32`). Compose refuses to start when it is empty.
 
-| Service         | Role                                                          | Port                    |
-| --------------- | ------------------------------------------------------------- | ----------------------- |
-| `server`        | API                                                           | 8080                    |
-| `client_web`    | Web client, served by nginx; exposes the APK at `/client.apk` | 8081                    |
-| `client_mobile` | Builds the Android APK, copies it to the shared volume, exits |                         |
-| `postgres`      | Database, credentials read from `.env`                        | 5432                    |
-| `migrate`       | Applies the pending Prisma migrations, then exits             |                         |
-| `redis`         | Job queue of the worker                                       | 6379                    |
-| `mailpit`       | Catches the emails the server sends, with a web interface     | 8025 (web), 1025 (SMTP) |
+| Service         | Role                                                          | Port                    | Healthy when                    |
+| --------------- | ------------------------------------------------------------- | ----------------------- | ------------------------------- |
+| `server`        | API                                                           | 8080                    | `GET /health/ready` answers 200 |
+| `worker`        | Takes the workflow runs from the Redis queue                  |                         | it listens to the queue         |
+| `client_web`    | Web client, served by nginx; exposes the APK at `/client.apk` | 8081                    | nginx answers on `/`            |
+| `client_mobile` | Builds the Android APK, copies it to the shared volume, exits |                         | exits, no healthcheck           |
+| `postgres`      | Database, credentials read from `.env`                        | 5432                    | `pg_isready` succeeds           |
+| `migrate`       | Applies the pending Prisma migrations, then exits             |                         | exits, no healthcheck           |
+| `redis`         | Job queue of the worker                                       | 6379                    | `redis-cli ping` answers        |
+| `mailpit`       | Catches the emails the server sends, with a web interface     | 8025 (web), 1025 (SMTP) | its own `readyz` check succeeds |
 
 `postgres`, `redis` and `mailpit` only listen on `127.0.0.1`.
 
-The migrations are applied on every `docker compose up`, with no manual command: `server` starts only once `migrate` has finished without an error. The commands to run them by hand are in [docs/database](docs/database/README.md#migrations).
+Each service starts once what it needs is healthy, or has exited without an error for the two jobs:
+
+| Service      | Waits for                                                 |
+| ------------ | --------------------------------------------------------- |
+| `migrate`    | `postgres` healthy                                        |
+| `server`     | `migrate` done; `postgres`, `redis` and `mailpit` healthy |
+| `worker`     | `migrate` done; `postgres` and `redis` healthy            |
+| `client_web` | `server` healthy, `client_mobile` done                    |
+
+```bash
+docker compose ps
+```
+
+Shows the state of each service: the six long-running ones read `healthy`, `migrate` and `client_mobile` read `Exited (0)`. The server stays healthy without a worker: `GET /health/ready` then reports the worker as `degraded`.
+
+The migrations are applied on every `docker compose up`, with no manual command: `server` and `worker` start only once `migrate` has finished without an error. The commands to run them by hand are in [docs/database](docs/database/README.md#migrations).
 
 The three Dockerfiles (`apps/*/docker/Dockerfile`) use the repository root as their build context. The API one also builds the worker, with `--target worker`. To get the APK alone:
 

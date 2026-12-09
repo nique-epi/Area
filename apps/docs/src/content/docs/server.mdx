@@ -39,12 +39,14 @@ flowchart LR
   classDef store fill:#0f766e,stroke:#0f766e,color:#ffffff
 ```
 
-| Process | Started by |
-|---|---|
-| API | `bun run --cwd apps/api dev` |
-| Worker | `bun run --cwd apps/api dev:worker` |
+| Process | Started by | Compose service |
+|---|---|---|
+| API | `bun run --cwd apps/api dev` | `server` |
+| Worker | `bun run --cwd apps/api dev:worker` | `worker` |
 
 Both processes read and write PostgreSQL. The API listens on port 8080 by default. The worker is a NestJS application without an HTTP server, and it is the only process that consumes the queue. The API does not import the runs module yet, so no route queues a run today: the dashed arrow is planned.
+
+In Docker Compose each process is its own service, built from the same image. Docker calls the API healthy once `GET /health/ready` answers 200. The worker has no route to call, so a probe asks Redis how many workers listen to the runs queue: it succeeds when one does, and fails when none does or Redis does not answer within 2 seconds. With several worker containers, one stopped worker would still read healthy while another listens.
 
 ## The API describes itself
 
@@ -156,5 +158,6 @@ The cost is a second service to run: Redis must be deployed, protected and persi
 | Change the sign-in rules or a rate limit | `src/auth/services/helpers/auth.helper.ts`, `src/auth/constants/auth.constants.ts` |
 | Change what a run does | `execute()` in `src/workflows/runs/services/runs.service.ts` |
 | Add a queue consumer | a `*.processor.ts` file, declared in `src/worker.module.ts` |
+| Change how Docker checks the worker | `src/worker-probe.ts` |
 | Add a table or a column | `prisma/models/<module>/`, then a migration and [`docs/database/schema.dbml`](https://github.com/nique-epi/area/blob/main/docs/database/README.md) |
 | Change an email | `src/mail/` |
