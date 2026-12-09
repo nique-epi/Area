@@ -21,8 +21,8 @@ prises.
 | 01/12 | iOS ajouté aux objectifs mobiles (T18.6)                    | Un seul code Expo pour les deux systèmes ; bonus du sujet | 1 sous-issue, un Mac ou EAS, un compte Apple pour un iPhone    |
 | 01/12 | Prisma gardé malgré l'égalité avec Drizzle                  | POC Drizzle du 30/11 : 9 tests sur 9                      | Aucun sur les tâches ; la justification change                 |
 | 30/11 | Spotify et webhooks retirés                                 | Absorber la pause des fêtes                               | Marge réduite à 1 service et 2 composants                      |
-| 29/11 | Pause des fêtes en S5 et S6 (21/12 au 03/01)                | Fêtes de fin d'année                                      | 2 semaines sur 8 ; le périmètre obligatoire finit en S7        |
-| 29/11 | Date du MVP fixée au 14/12 (fin S3)                         | Aucune date n'était donnée avant le plan                  | MVP 3 semaines après le début du projet                        |
+| Plan  | Pause des fêtes en S5 et S6 (21/12 au 03/01)                | Fêtes de fin d'année                                      | 2 semaines sur 8 ; le périmètre obligatoire finit en S7        |
+| Plan  | Date du MVP fixée au 14/12 (fin S3)                         | Aucune date n'était donnée avant le plan                  | MVP 3 semaines après le début du projet                        |
 
 ## Analyse de chaque changement
 
@@ -30,9 +30,9 @@ prises.
 
 - **Ce qui a changé.** Avant le plan, le MVP n'avait pas de date. Le plan du jalon 1 le fixe au
   14/12/2026, fin de S3, soit trois semaines après le début du projet le 23/11.
-- **La preuve qui l'a causé.** Le découpage en jalons du plan demandait une date pour chacun : sans
-  date, le MVP ne pouvait pas devenir une milestone Linear ni porter de tâches. Le 14/12 tombe avant
-  la pause des fêtes, qui commence le 21/12.
+- **La preuve qui l'a causé.** Le plan ne donne pas la raison de cette date. Il précise seulement que
+  chaque jalon devient une milestone Linear (page 6) : une date était donc nécessaire pour y rattacher
+  les tâches du MVP. C'est une déduction, pas une décision écrite de l'équipe.
 - **Coût.** 47 sous-issues sont rattachées au jalon MVP. Au 09/12, 19 sont faites et 28 restent
   ouvertes (voir « État du MVP au 09/12 »).
 
@@ -131,8 +131,9 @@ Le jalon Plan n'est pas clos dans Linear : ses six sous-issues sont faites, la d
 ### Tâches
 
 Les responsables sont ceux des issues Linear : l'assigné de l'issue parente, puis les assignés des
-sous-issues. « Faites » compte les sous-issues terminées, sous-issues annulées exclues. Les tâches T28
-et T29 et la sous-issue T18.7 n'ont pas encore de semaine : elle reste à fixer. L'app iOS (T18.6)
+sous-issues. « Faites » compte toutes les sous-issues terminées d'une tâche, quel que soit leur
+jalon, sous-issues annulées exclues. T27 n'a pas de sous-issue : « Tous » vient du plan. Les titres sont ceux de
+Linear. Pour les tâches T28 et T29 et la sous-issue T18.7, la semaine reste à fixer. L'app iOS (T18.6)
 est prévue en S8 par le plan.
 
 | #   | Tâche                                                      | Linear  | Responsables         | Semaine | Jalon | Faites |
@@ -193,7 +194,9 @@ chaque fonctionnalité l'état observé et la décision de la garder ou de la re
 
 ## État du MVP au 09/12
 
-19 des 47 sous-issues du jalon MVP sont faites. Les 28 ouvertes se répartissent ainsi :
+19 des 47 sous-issues du jalon MVP sont faites. Ce décompte ne prend que les sous-issues rangées dans
+le jalon MVP : 8 sous-issues des tâches du MVP sont prévues après lui, dans le jalon Final (T06.4,
+T08.3, T09.4, T11.4 à T11.6, T13.4 et T13.5). Les 28 ouvertes se répartissent ainsi :
 
 | Domaine              | Sous-issues ouvertes              | Responsables         |
 | -------------------- | --------------------------------- | -------------------- |
@@ -209,9 +212,11 @@ chaque fonctionnalité l'état observé et la décision de la garder ou de la re
 | Plan                 | T17.1, T17.2                      | Yannis, Loann        |
 
 La démo du MVP (T16) dépend du moteur (T10), des connecteurs GitHub et Discord (T11) et de l'éditeur
-web (T13), dont aucune sous-issue n'est terminée. Le plan annonçait aussi au MVP trois fonctionnalités
-sur neuf observables : SYS-HEALTH est en place (T03.3, fait le 09/12), mais la preuve de SEC-CRYPTO
-demande le dump des jetons en clair (T08.4) avant leur chiffrement (T08.2), tous deux ouverts.
+web (T13), dont aucune sous-issue n'est terminée. Le plan annonçait aussi au MVP 3 points
+sur 9 observables, le tiers exigé : SYS-HEALTH (1 point) et SEC-CRYPTO (2 points). Pour SYS-HEALTH,
+l'endpoint de santé est fait (T03.3, le 09/12), mais les healthchecks Compose (T03.4) sont en cours.
+La preuve de SEC-CRYPTO demande le dump des jetons en clair (T08.4) avant leur chiffrement (T08.2),
+tous deux ouverts.
 
 ## Écarts entre le plan et Linear
 
