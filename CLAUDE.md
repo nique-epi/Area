@@ -106,12 +106,15 @@ Never report a gate as green without having read its real output.
 | Name a branch           | `.claude/rules/process/fix-process-nom-de-branche-type-slash-description.md` (`<type>/<id>-<description>`)                                                                                   |
 | Open a PR               | skill `commit-and-pr` (PR in English, draft until validated)                                                                                                                                 |
 | Finish a feature        | subagent `code-reviewer` before announcing it ready or pushing (skill `code-review`); `/feature-review` for a large or cross-app branch                                                      |
+| Finish a mobile change  | `.claude/rules/mobile/fix-process-agent-tests-the-app-on-the-emulator.md` (build, install and run the on-screen table on the Android emulator yourself)                                      |
 | Document a feature      | skill `document-feature`, before committing the feature or opening its pull request (pages of `apps/docs`, `docs/`, README, diagrams)                                                        |
 | Review code             | skill `code-review`, run through the subagent `code-reviewer`                                                                                                                                |
 | Add/change an API route | `.claude/rules/api/fix-architecture-routes-rest-conventions.md`, `.claude/rules/api/swagger-api-docs.md` (Swagger decorators), `.claude/rules/api/bruno-api-tests.md` (one `.bru` per route) |
 | Add mobile code         | `.claude/rules/mobile/fix-architecture-mobile-feature-first.md` (feature-first layout, `src/app/` = routes only)                                                                             |
 | Add an API module       | skill `architecture-module-conventions` (in `apps/api/.claude/skills/`, loaded once a file under `apps/api/` is read)                                                                        |
 | Write an API test       | skill `write-unit-tests` (pure logic, no mocks) or `write-integration-tests` (real DI and database)                                                                                          |
+| Write a client test     | `.claude/rules/testing/fix-process-client-tests-use-no-mock.md` (no mock: the real app against a local HTTP server)                                                                          |
+| Show a screen in a PR   | `.claude/rules/process/fix-process-pr-shows-its-screenshots.md` (screenshots on a `pr-media/<branch>` branch, linked by SHA)                                                                 |
 | Make a mistake          | `.claude/rules/process/errors-learning.md` (the mistake produces a new rule, filed under the matching subfolder)                                                                             |
 
 - Commits follow Conventional Commits with a **mandatory** scope (`api`, `web`, `mobile`,
