@@ -1,6 +1,6 @@
 ---
 title: Application server
-description: The two processes of the server, what each module does, the life of a workflow run and why the queue is BullMQ on Redis.
+description: The two processes of the server, what each module does, how a workflow definition is checked, the life of a workflow run and why the queue is BullMQ on Redis.
 ---
 
 import BarChart from '../../components/BarChart.astro';
@@ -18,6 +18,8 @@ This page tells you where to look when you need to change something. It describe
 | Email | Available |
 | Queue connection | Available |
 | Workflow runs | Available |
+| Check of a workflow definition | Available |
+| Routes that save a workflow | Not yet written |
 | Service connectors | Available |
 | `GET /about.json` and the catalogue `GET /services` | Available |
 | Real services, their Actions, hooks and REActions | Not yet written |
@@ -88,6 +90,36 @@ This connector is an illustration: no connector of a real service is written yet
 
 Both routes answer without a session and list the services sorted by identifier. The parameters are a subset of JSON Schema, so a client can hand them to a form generator as they are. The exact format and the startup errors are in the [Service connectors](https://github.com/nique-epi/area/blob/main/docs/connectors/README.md) reference, written in French.
 
+## A workflow definition
+
+What may a workflow hold? Its definition is a flat list of nodes, each naming the node that follows it: one trigger, at most one condition, and the reactions.
+
+```mermaid
+flowchart LR
+  accTitle: The nodes of a valid workflow
+  accDescr: A trigger leads to a condition. When the condition holds, the run continues with a first reaction, then a second one. When it does not hold, the branch is empty and the run ends.
+  Trigger["Trigger<br/>an Action"]:::external -- "next" --> Condition["Condition<br/>title contains urgent"]:::server
+  Condition -- "then" --> Notify["REAction<br/>send a message"]:::external
+  Notify -- "next" --> Comment["REAction<br/>comment the issue"]:::external
+  Condition -- "else: empty" --> End["End of the run"]:::server
+  classDef server fill:#6d28d9,stroke:#6d28d9,color:#ffffff
+  classDef external fill:#b45309,stroke:#b45309,color:#ffffff
+```
+
+| In the diagram | What the server checks before a definition is saved |
+|---|---|
+| Trigger | There is exactly one, and its service and Action are in the catalogue |
+| Condition | There is at most one; its operator fits the type of the key it compares, and its value has that type |
+| then, else | A branch may be empty, but not both; branches never merge and nothing loops |
+| REAction | There is at least one and no upper limit; each is reachable from the trigger |
+| next | The node it names exists |
+
+A text parameter can reuse a value an earlier node publishes, written `{{ trigger.title }}`: the name of the node, a dot, a key that node declares. The reference is refused when the node does not come before on the path from the trigger, or does not publish that key, so a REAction of one branch never reads the other branch. Braces that hold anything else are refused, so nothing a user writes is ever evaluated as code.
+
+A refused definition is answered with status 400 and every problem at once, each with its place in the JSON and its reason. No route saves a workflow yet, so only the tests call this check.
+
+A condition compares one published key with a literal, through a closed list of nine operators typed by the key: equality for any type, three text operators, four number operators. Text is compared ignoring letter case. The executor of a run is not written yet; it will ask the definitions module which node follows a condition. The exact shape, every rule with its message and the decisions the team took are in the [Workflow definition](https://github.com/nique-epi/area/blob/main/docs/workflows/README.md) reference, written in French.
+
 ## A workflow run
 
 What happens between queuing a run and its end? The runs service queues a run and, in the worker, executes it.
@@ -156,6 +188,9 @@ The cost is a second service to run: Redis must be deployed, protected and persi
 | Add a kind of parameter | `src/connectors/registry/models/connector.model.ts`, then its class in `src/connectors/catalog/validators/catalog.dto.ts` |
 | Change the content of `/about.json` | `src/about/services/helpers/about.helper.ts` |
 | Change the sign-in rules or a rate limit | `src/auth/services/helpers/auth.helper.ts`, `src/auth/constants/auth.constants.ts` |
+| Change the shape of a workflow definition | `src/workflows/definitions/validators/workflow-definition.schema.ts` |
+| Add or change a rule a definition must follow | `src/workflows/definitions/services/helpers/definition.helper.ts` |
+| Add an operator of a condition | `src/workflows/definitions/constants/definitions.constants.ts`, then `src/workflows/definitions/services/helpers/condition.helper.ts` |
 | Change what a run does | `execute()` in `src/workflows/runs/services/runs.service.ts` |
 | Add a queue consumer | a `*.processor.ts` file, declared in `src/worker.module.ts` |
 | Change how Docker checks the worker | `src/worker-probe.ts` |

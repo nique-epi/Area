@@ -1,0 +1,168 @@
+# Définition d'un workflow
+
+La **définition** d'un workflow est le JSON stocké dans la colonne `definition` de la table
+`workflow`. Elle décrit le trigger, la condition éventuelle et les réactions, et l'ordre dans
+lequel ils s'enchaînent. Le serveur la contrôle avant de l'enregistrer : une définition refusée
+n'atteint jamais la base.
+
+Ce document est la référence du format et des règles. Il est versionné avec le code : un
+changement de la forme, d'une règle ou d'un opérateur le met à jour dans la même pull request.
+
+Aucune route n'enregistre encore de workflow. Le contrôle existe dans le module
+[`apps/api/src/workflows/definitions/`](../../apps/api/src/workflows/definitions/) ; la route
+d'enregistrement l'appellera et répondra 400 avec la liste des problèmes.
+
+## La forme
+
+Une définition est un objet avec une seule clé, `nodes` : la liste à plat des nœuds. Chaque nœud
+nomme le nœud qui le suit ; `null` veut dire que le workflow s'arrête là. L'ordre de la liste n'a
+pas de sens.
+
+```json
+{
+  "nodes": [
+    {
+      "id": "trigger",
+      "type": "trigger",
+      "service": "github",
+      "action": "issue_opened",
+      "parameters": { "repository": "nique-epi/Area" },
+      "next": "urgent"
+    },
+    {
+      "id": "urgent",
+      "type": "condition",
+      "reference": { "node": "trigger", "key": "title" },
+      "operator": "contains",
+      "value": "urgent",
+      "then": "notify",
+      "else": null
+    },
+    {
+      "id": "notify",
+      "type": "reaction",
+      "service": "discord",
+      "reaction": "send_message",
+      "parameters": {
+        "channel": "alerts",
+        "text": "Issue {{ trigger.title }}"
+      },
+      "next": "comment"
+    },
+    {
+      "id": "comment",
+      "type": "reaction",
+      "service": "github",
+      "reaction": "comment_issue",
+      "parameters": { "body": "Sent as {{ notify.message_id }}" },
+      "next": null
+    }
+  ]
+}
+```
+
+Les services de cet exemple sont une illustration : aucun connecteur de service réel n'est écrit.
+
+### Les nœuds
+
+Les trois types partagent `id` et `type`. Une clé qui n'est pas dans ces tableaux est refusée.
+
+| Champ  | Contenu                                                                                             |
+| ------ | --------------------------------------------------------------------------------------------------- |
+| `id`   | Nom du nœud dans ce workflow : une lettre, puis des lettres, chiffres ou `_`, 64 caractères au plus |
+| `type` | `trigger`, `reaction` ou `condition`                                                                |
+
+Un **trigger** et une **réaction** :
+
+| Champ                  | Contenu                                                                  |
+| ---------------------- | ------------------------------------------------------------------------ |
+| `service`              | L'`id` du service dans le catalogue                                      |
+| `action` ou `reaction` | L'`id` de l'action (trigger) ou de la réaction dans ce service           |
+| `parameters`           | Un objet nom → valeur ; une valeur est un texte, un nombre ou un booléen |
+| `next`                 | L'`id` du nœud suivant, ou `null`                                        |
+
+Une **condition** :
+
+| Champ       | Contenu                                                                        |
+| ----------- | ------------------------------------------------------------------------------ |
+| `reference` | La clé comparée : `{ "node": <id d'un nœud précédent>, "key": <clé publiée> }` |
+| `operator`  | Un des opérateurs du tableau plus bas                                          |
+| `value`     | La valeur à laquelle la clé est comparée                                       |
+| `then`      | L'`id` du nœud suivant quand la comparaison est vraie, ou `null`               |
+| `else`      | L'`id` du nœud suivant quand elle est fausse, ou `null`                        |
+
+### Les références
+
+Un paramètre de type texte peut reprendre une valeur publiée par un nœud précédent :
+`{{ nœud.clé }}`, où `nœud` est l'`id` du nœud et `clé` une des clés que son action ou sa réaction
+déclare dans `publishes` (voir [Connecteurs de services](../connectors/README.md)). Les espaces
+autour sont libres. Un `{{ … }}` qui ne contient pas exactement `nœud.clé` est refusé : rien de
+ce que l'utilisateur écrit n'est jamais évalué comme du code.
+
+## Les règles contrôlées à l'enregistrement
+
+Chaque règle refusée donne un problème `{ path, message }`. `path` désigne l'endroit dans le
+JSON (`nodes.2.parameters.text`). Tous les problèmes sont renvoyés ensemble.
+
+| Règle                                                                | Exemple de message                                            |
+| -------------------------------------------------------------------- | ------------------------------------------------------------- |
+| exactement un trigger                                                | `a workflow has exactly one trigger, found 2`                 |
+| au moins une réaction                                                | `a workflow has at least one reaction`                        |
+| au plus une condition                                                | `a workflow has at most one condition, found 2`               |
+| un `id` par nœud                                                     | `the id "notify" is already used`                             |
+| un successeur est un nœud du workflow                                | `"ghost" is not a node of this workflow`                      |
+| aucun nœud ne mène au trigger                                        | `no node leads back to the trigger`                           |
+| un seul nœud mène à un nœud donné : pas de jonction, pas de boucle   | `2 nodes lead to "comment": branches do not merge`            |
+| tout nœud est atteignable depuis le trigger                          | `"alone" is not reachable from the trigger`                   |
+| une condition a au moins une branche non vide                        | `a condition needs at least one branch with a reaction`       |
+| le service, puis l'action ou la réaction, existent dans le catalogue | `no service "forge" in the catalogue`                         |
+| un paramètre porte un nom que le nœud déclare                        | `"comment_issue" has no parameter "colour"`                   |
+| chaque paramètre requis est présent                                  | `"comment_issue" requires the parameter "body"`               |
+| une référence vise un nœud précédent                                 | `"comment" is not an earlier node`                            |
+| une référence vise une clé que ce nœud publie                        | `"trigger" does not publish "author"`                         |
+| une référence ne vise pas la condition, qui ne publie rien           | `"urgent" is a condition and publishes no value`              |
+| l'opérateur d'une condition s'applique au type de la clé             | `"greater_than" does not apply to "title", which is a string` |
+| la valeur d'une condition a le type de la clé                        | `"title" is a string, the value must be one too`              |
+
+Un **nœud précédent** est un nœud situé sur le chemin entre le trigger et le nœud qui référence.
+Une réaction d'une branche ne voit donc pas les nœuds de l'autre branche, et le trigger ne peut
+rien référencer.
+
+Aucune limite ne porte sur le nombre de réactions.
+
+## Les opérateurs d'une condition
+
+| Opérateur                                                                  | S'applique à           |
+| -------------------------------------------------------------------------- | ---------------------- |
+| `equals`, `not_equals`                                                     | texte, nombre, booléen |
+| `contains`, `starts_with`, `ends_with`                                     | texte                  |
+| `greater_than`, `greater_than_or_equal`, `less_than`, `less_than_or_equal` | nombre                 |
+
+`conditionHolds` dit si une comparaison est vraie ; `successorAfter` donne l'`id` du nœud par
+lequel le run continue, ou `null` quand la branche choisie est vide. Aucun exécuteur ne les
+appelle encore.
+
+## Les choix du groupe
+
+Le sujet laisse ces points à l'équipe. Ils sont décidés ainsi :
+
+| Question                             | Décision                                                                                                     |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Forme du JSON                        | Une liste à plat où chaque nœud nomme son successeur, plutôt qu'un arbre imbriqué                            |
+| Branche vide                         | Valide : le run s'arrête. Deux branches vides sont refusées, car la condition ne servirait à rien            |
+| Casse du texte                       | Les cinq opérateurs de texte ignorent la casse : « URGENT » contient « urgent »                              |
+| Type des valeurs de paramètres       | Non contrôlé à l'enregistrement : un `{{ … }}` peut alimenter un paramètre numérique. Seuls les noms le sont |
+| Valeur du mauvais type à l'exécution | La comparaison lève `ConditionTypeError` : le run échoue au lieu de prendre une branche au hasard            |
+| Statut d'une définition refusée      | 400, comme toute entrée invalide de l'API                                                                    |
+
+## Où intervenir
+
+| Vous voulez…                                | Regardez                                                                          |
+| ------------------------------------------- | --------------------------------------------------------------------------------- |
+| Changer la forme du JSON                    | `validators/workflow-definition.schema.ts`                                        |
+| Ajouter ou changer une règle du graphe      | `services/helpers/definition.helper.ts`                                           |
+| Ajouter un opérateur                        | `constants/definitions.constants.ts`, puis `services/helpers/condition.helper.ts` |
+| Changer la syntaxe d'une référence          | `constants/definitions.constants.ts`, `services/helpers/reference.helper.ts`      |
+| Changer la réponse d'une définition refusée | `services/definitions.service.ts`                                                 |
+
+Les chemins sont relatifs à `apps/api/src/workflows/definitions/`.
