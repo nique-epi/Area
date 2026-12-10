@@ -40,12 +40,12 @@ apps/api/
 │   ├── connectors/      # the registry, the catalogue, and the module of each service
 │   └── <module>/        # one folder per module: auth, health, mail, queue…
 ├── prisma/              # schema split by module, and the migrations
-├── test/                # end-to-end tests, *.e2e-spec.ts
+├── test/                # end-to-end tests, *.e2e-spec.ts, and the test containers
 ├── bruno/               # request files for the routes
 └── docker/
 ```
 
-A unit test sits beside the file it tests (`*.spec.ts`); a test that needs the database or Redis goes to `test/`. See [Application server](/Area/server/).
+A unit test sits beside the file it tests (`*.spec.ts`). A test that needs the database, Redis or an email goes to the `specs/` folder of its module (`*.integration.spec.ts`), or to `test/` when it goes through HTTP. See [Application server](/Area/server/).
 
 ## `apps/web`: the web client
 

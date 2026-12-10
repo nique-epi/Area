@@ -6,8 +6,6 @@ import request from 'supertest';
 import { AppModule } from '@/app.module.ts';
 import type { Auth } from '@/auth/index.ts';
 import { PrismaService } from '@/database/index.ts';
-import { SmtpClient } from '@/mail/clients/smtp.client.ts';
-import { SmtpCapture } from '@test/support/smtp-capture.ts';
 import {
   TEST_PASSWORD,
   deleteUser,
@@ -42,10 +40,7 @@ describe('global auth guard (e2e)', () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
       controllers: [GuardProbeController],
-    })
-      .overrideProvider(SmtpClient)
-      .useValue(new SmtpCapture())
-      .compile();
+    }).compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({
       bodyParser: false,
     });

@@ -2,23 +2,21 @@ import { randomUUID } from 'node:crypto';
 import type { INestApplicationContext } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { Test, type TestingModule } from '@nestjs/testing';
-import { PrismaPg } from '@prisma/adapter-pg';
 import { Queue } from 'bullmq';
-import { PrismaClient } from '@generated/prisma/client.ts';
-import { DatabaseModule } from '@/database/index.ts';
+import { DatabaseModule, PrismaService } from '@/database/index.ts';
 import { QueueModule } from '@/queue/index.ts';
 import { RunsModule, RunsService } from '@/workflows/runs/index.ts';
 import { RUNS_QUEUE } from '@/workflows/runs/jobs/index.ts';
 import { WorkerModule } from '@/worker.module.ts';
+import { truncateDatabase } from '@test/support/database.ts';
 
 const RUNS_DONE_TIMEOUT_MS = 10_000;
 
-describe('worker (e2e)', () => {
-  let prisma: PrismaClient;
+describe('worker', () => {
+  let prisma: PrismaService;
   let queue: Queue;
   let api: TestingModule;
   let runs: RunsService;
-  let userId: string;
   let workflowId: string;
   let worker: INestApplicationContext | undefined;
 
@@ -28,14 +26,21 @@ describe('worker (e2e)', () => {
     prisma.workflowRun.findMany({ where: { id: { in: ids } } });
 
   beforeAll(async () => {
-    prisma = new PrismaClient({
-      adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
-    });
     queue = new Queue(RUNS_QUEUE, {
       connection: { url: process.env.REDIS_URL },
     });
+    api = await Test.createTestingModule({
+      imports: [DatabaseModule, QueueModule, RunsModule],
+    }).compile();
+    await api.init();
+    prisma = api.get(PrismaService);
+    runs = api.get(RunsService);
+  });
 
-    userId = randomUUID();
+  beforeEach(async () => {
+    await queue.obliterate({ force: true });
+    await truncateDatabase(prisma);
+    const userId = randomUUID();
     await prisma.user.create({
       data: {
         id: userId,
@@ -47,16 +52,6 @@ describe('worker (e2e)', () => {
       data: { userId, name: 'Worker test', definition: {} },
     });
     workflowId = workflow.id;
-
-    api = await Test.createTestingModule({
-      imports: [DatabaseModule, QueueModule, RunsModule],
-    }).compile();
-    await api.init();
-    runs = api.get(RunsService);
-  });
-
-  beforeEach(async () => {
-    await queue.obliterate({ force: true });
   });
 
   afterEach(async () => {
@@ -65,11 +60,9 @@ describe('worker (e2e)', () => {
   });
 
   afterAll(async () => {
-    await api.close();
     await queue.obliterate({ force: true });
     await queue.close();
-    await prisma.user.delete({ where: { id: userId } });
-    await prisma.$disconnect();
+    await api.close();
   });
 
   it('queues the run and answers before any worker executes it', async () => {

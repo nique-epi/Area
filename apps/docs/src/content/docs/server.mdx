@@ -119,7 +119,7 @@ sequenceDiagram
 | run RUNNING | The `workflow_run` row is created, or taken back if it exists |
 | run SUCCEEDED | The row gets its end date |
 
-Three guarantees follow, each covered by an end-to-end test of the worker:
+Three guarantees follow, each covered by an integration test of the worker:
 
 - Queuing a run answers before any worker executes it.
 - Runs queued while no worker is running are executed once one starts.
@@ -146,6 +146,22 @@ The queue was chosen from a proof of concept that compared three ways to store t
 
 The cost is a second service to run: Redis must be deployed, protected and persisted to disk. Alternative considered: pg-boss on PostgreSQL. It needs no second service and can queue a job in the same transaction as a database write, but its integration is written by hand and its delay is the highest. In notification mode it comes down to 47 to 59 ms, and a delayed retry then waits up to 30 s. The full record, with the other criteria, is [ADR 0001](https://github.com/nique-epi/area/blob/main/docs/adr/0001-file-de-jobs-bullmq-redis.md), written in French.
 
+## Tests
+
+Three suites, from the fastest to the most complete. None of them replaces a part of the server with a mock.
+
+| Suite | What it runs | Needs |
+|---|---|---|
+| Unit | Pure logic, one function or class at a time | Nothing |
+| Integration | A module with its real dependencies: the database, the queue, the worker | Docker |
+| End-to-end | The whole server through HTTP, emails included | Docker |
+
+The integration and end-to-end suites start their own PostgreSQL, Redis and Mailpit containers, apply the migrations to the empty database, and stop the containers at the end. No test connects with the values of your `.env` file or to the services of `docker compose`, so a run cannot change your development data.
+
+An email is really sent over SMTP; the test then reads it in Mailpit, for example to follow the verification link of a sign-up.
+
+Test files of both suites run one at a time. Integration tests empty the database before each test, so two files cannot share it. End-to-end tests leave the database as it is, so each one creates its own account with a unique email; their files wait for each other because the readiness tests need to know whether a worker listens to the queue.
+
 ## Where to intervene
 
 | You want to… | Look at |
@@ -161,3 +177,5 @@ The cost is a second service to run: Redis must be deployed, protected and persi
 | Change how Docker checks the worker | `src/worker-probe.ts` |
 | Add a table or a column | `prisma/models/<module>/`, then a migration and [`docs/database/schema.dbml`](https://github.com/nique-epi/area/blob/main/docs/database/README.md) |
 | Change an email | `src/mail/` |
+| Change a test container or its image | `test/containers/global-setup.ts` |
+| Read an email or empty the database in a test | `test/support/` |
