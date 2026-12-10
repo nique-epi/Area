@@ -34,7 +34,7 @@ The three apps start, are tested, build, and run with Docker Compose. The server
 | Worker      | A second process of the server that takes workflow runs from a Redis queue ([ADR 0001](docs/adr/0001-file-de-jobs-bullmq-redis.md))                                                                                                                                                  |
 | Database    | PostgreSQL schema for accounts, service connections, workflows and runs ([docs/database](docs/database/README.md))                                                                                                                                                                   |
 | Web         | A home page in English and French, and the APK served at `/client.apk`                                                                                                                                                                                                               |
-| Mobile      | A home screen; the screen design is in [docs/design/mobile](docs/design/mobile/README.md)                                                                                                                                                                                            |
+| Mobile      | The server address, email sign-up and sign-in, sign-out; the screen design is in [docs/design/mobile](docs/design/mobile/README.md)                                                                                                                                                  |
 | Coming next | Real services, actions, reactions, the client screens                                                                                                                                                                                                                                |
 
 ## Repository layout
@@ -184,7 +184,7 @@ One CI per app (`.github/workflows/api-ci.yml`, `web-ci.yml`, `mobile-ci.yml`), 
 
 `docs-ci.yml` lints and builds the documentation site when `apps/docs` changes, checks its internal links, and deploys it to GitHub Pages on a push to `main`.
 
-`repo-ci.yml` runs on every PR: commit messages (commitlint), Biome format and lint, `bun audit` (fails from a `high` vulnerability up).
+`repo-ci.yml` runs on every PR: commit messages (commitlint), Biome format and lint, `bun audit` (fails from a `high` vulnerability up). On a push to `main`, once those checks pass, its `mirror` job pushes every branch and tag to the Epitech repository (`EpitechPGE3-2026/G-YEP-500-NAN-5-1-area-2`). It needs the `GIT_SSH_PRIVATE_KEY` repository secret: a private SSH key with write access to that repository, authorized for the `EpitechPGE3-2026` organization's SSO.
 
 ## Conventions
 
