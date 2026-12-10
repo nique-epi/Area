@@ -160,7 +160,7 @@ The integration and end-to-end suites start their own PostgreSQL, Redis and Mail
 
 An email is really sent over SMTP; the test then reads it in Mailpit, for example to follow the verification link of a sign-up.
 
-Test files of both suites run one at a time: the readiness tests need to know whether a worker listens to the queue. Integration tests empty the database before each test. End-to-end tests leave it as it is, so each one creates its own account with a unique email.
+Test files of both suites run one at a time. Integration tests empty the database before each test, so two files cannot share it. End-to-end tests leave the database as it is, so each one creates its own account with a unique email; their files wait for each other because the readiness tests need to know whether a worker listens to the queue.
 
 ## Where to intervene
 
