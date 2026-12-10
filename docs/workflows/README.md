@@ -98,7 +98,7 @@ Un paramètre de type texte peut reprendre une valeur publiée par un nœud pré
 déclare dans `publishes` (voir [Connecteurs de services](../connectors/README.md)). Les espaces
 autour sont libres, sauts de ligne compris. Un `{{ … }}` qui ne contient pas exactement
 `nœud.clé` est refusé : rien de ce que l'utilisateur écrit n'est jamais évalué comme du code. Un
-`{{` sans `}}` n'est pas une référence : il reste du texte. Une clé publiée ne peut être reprise
+`{{` sans `}}` plus loin dans la valeur n'est pas une référence : il reste du texte. Une clé publiée ne peut être reprise
 que si elle est faite de lettres, de chiffres et de `_`.
 
 ## Les règles contrôlées à l'enregistrement
