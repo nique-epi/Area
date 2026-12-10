@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AuthModule as BetterAuthModule } from '@thallesp/nestjs-better-auth';
 import { PrismaService } from '@/database/index.ts';
 import { MailModule, MailService } from '@/mail/index.ts';
+import { AuthDocsService } from '@/auth/services/auth-docs.service.ts';
 import { createAuth } from '@/auth/services/helpers/auth.helper.ts';
 import { forwardClientIp } from '@/auth/services/helpers/client-ip.helper.ts';
 
@@ -25,6 +26,7 @@ import { forwardClientIp } from '@/auth/services/helpers/client-ip.helper.ts';
       },
     }),
   ],
-  exports: [BetterAuthModule],
+  providers: [AuthDocsService],
+  exports: [BetterAuthModule, AuthDocsService],
 })
 export class AuthModule {}

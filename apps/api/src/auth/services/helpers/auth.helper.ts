@@ -1,6 +1,7 @@
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
+import { openAPI } from 'better-auth/plugins';
 import type { PrismaService } from '@/database/index.ts';
 import type { MailService } from '@/mail/index.ts';
 import {
@@ -68,6 +69,9 @@ export function createAuth(prisma: PrismaService, mail: MailService) {
       backgroundTasks: { handler: (task) => void task },
     },
     hooks: { before: rejectUsedVerificationLink },
+    // Describes the routes for /docs; its own Scalar page would be a second,
+    // partial reference.
+    plugins: [openAPI({ disableDefaultReference: true })],
   });
 }
 

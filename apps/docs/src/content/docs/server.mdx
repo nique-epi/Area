@@ -54,7 +54,7 @@ The web and mobile clients call the API through a client generated from that doc
 
 ## Authentication
 
-Better Auth serves sign-up, sign-in, sign-out and the session under `/api/auth/*`. Sign-in is by email and password, and an account must verify its email first.
+Better Auth serves sign-up, sign-in, sign-out and the session under `/api/auth/*`. Sign-in is by email and password, and an account must verify its email first. Better Auth describes these routes itself, and the API merges that description into its OpenAPI document: they appear on `/docs` under the `auth` tag and in the generated client.
 
 The authentication module registers a global guard: every route needs a session unless it is marked `@AllowAnonymous()`, as the liveness probe is. A new route is therefore private by default.
 

@@ -154,6 +154,36 @@ describe('API docs (e2e)', () => {
     });
   });
 
+  it('GET /docs/json describes the Better Auth routes the clients call', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/docs/json')
+      .expect(200);
+    const document = response.body as OpenAPIObject;
+    expect(document.openapi).toBe('3.1.0');
+    for (const route of [
+      '/api/auth/sign-up/email',
+      '/api/auth/sign-in/email',
+      '/api/auth/sign-out',
+    ]) {
+      expect(document.paths[route]?.post).toMatchObject({
+        tags: ['auth'],
+        responses: { '200': {}, '400': {}, '401': {}, '429': {} },
+      });
+    }
+    expect(
+      document.paths['/api/auth/sign-up/email']?.post?.requestBody,
+    ).toBeDefined();
+    expect(
+      document.paths['/api/auth/sign-in/email']?.post?.requestBody,
+    ).toBeDefined();
+    expect(document.paths['/api/auth/verify-email']?.get).toBeDefined();
+    expect(document.paths['/api/auth/get-session']?.get).toBeDefined();
+  });
+
+  it('GET /api/auth/reference is not served: /docs is the only reference', async () => {
+    await request(app.getHttpServer()).get('/api/auth/reference').expect(404);
+  });
+
   it('GET /docs/yaml serves the same document as YAML', async () => {
     const response = await request(app.getHttpServer())
       .get('/docs/yaml')

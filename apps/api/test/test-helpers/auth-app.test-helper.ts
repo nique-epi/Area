@@ -24,7 +24,7 @@ export async function createAuthTestApp(
   const app = moduleRef.createNestApplication<NestExpressApplication>({
     bodyParser: false,
   });
-  setupApiDocs(app);
+  await setupApiDocs(app);
   await app.init();
   return app;
 }
