@@ -142,7 +142,7 @@ function catalogueMismatches(
   const names = Object.keys(node.parameters);
   return [
     ...names
-      .filter((name) => !(name in declared.parameters.properties))
+      .filter((name) => !Object.hasOwn(declared.parameters.properties, name))
       .map((name) => ({
         path: `${path}.parameters.${name}`,
         message: `"${declared.id}" has no parameter "${name}"`,

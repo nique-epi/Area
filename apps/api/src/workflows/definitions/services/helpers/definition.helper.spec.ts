@@ -437,6 +437,35 @@ describe('definitionProblems', () => {
       ],
     ],
     [
+      'a parameter named like a built-in property',
+      chain(1).map((node, index) =>
+        index === 1 && node.type === 'reaction'
+          ? { ...node, parameters: { body: 'Seen', constructor: 'x' } }
+          : node,
+      ),
+      [
+        {
+          path: 'nodes.1.parameters.constructor',
+          message: '"comment_issue" has no parameter "constructor"',
+        },
+      ],
+    ],
+    [
+      'braces that hold code over several lines',
+      chain(1).map((node, index) =>
+        index === 1 && node.type === 'reaction'
+          ? { ...node, parameters: { body: '{{\nprocess.exit(1)\n}}' } }
+          : node,
+      ),
+      [
+        {
+          path: 'nodes.1.parameters.body',
+          message:
+            '{{\nprocess.exit(1)\n}} is not a reference of the form {{ node.key }}',
+        },
+      ],
+    ],
+    [
       'a missing required parameter',
       chain(1).map((node, index) =>
         index === 1 && node.type === 'reaction'

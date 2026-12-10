@@ -6,7 +6,7 @@ const NODE_ID = '[A-Za-z][A-Za-z0-9_]{0,63}';
 export const NODE_ID_PATTERN = new RegExp(`^${NODE_ID}$`);
 
 /** Finds every `{{ … }}` of a parameter value. */
-export const TEMPLATE_PATTERN = /\{\{(.*?)\}\}/g;
+export const TEMPLATE_PATTERN = /\{\{(.*?)\}\}/gs;
 
 /** Shape of what a `{{ … }}` must hold: a node id, a dot, a published key. */
 export const REFERENCE_PATTERN = new RegExp(

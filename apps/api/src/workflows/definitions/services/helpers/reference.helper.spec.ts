@@ -42,6 +42,21 @@ describe('templates', () => {
       [{ text: '{{ process.exit(1) }}', reference: null }],
     ],
     ['empty braces', '{{}}', [{ text: '{{}}', reference: null }]],
+    [
+      'a reference written over several lines',
+      '{{\n  trigger.subject\n}}',
+      [
+        {
+          text: '{{\n  trigger.subject\n}}',
+          reference: { node: 'trigger', key: 'subject' },
+        },
+      ],
+    ],
+    [
+      'braces that hold code over several lines',
+      '{{\nprocess.exit(1)\n}}',
+      [{ text: '{{\nprocess.exit(1)\n}}', reference: null }],
+    ],
     ['nothing in single braces', '{ trigger.subject }', []],
   ])('finds %s', (_, value, found) => {
     expect(templates(value)).toEqual(found);
