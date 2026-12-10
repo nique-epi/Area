@@ -27,3 +27,64 @@ The API faces its clients directly, so it takes the client IP from the TCP conne
 it to the `x-area-client-ip` header that Better Auth reads, replacing any value the client sent.
 If a reverse proxy is put in front of the API, enable Express `trust proxy` for that proxy so the
 IP is read from its `X-Forwarded-For` instead of the proxy's own address.
+
+## Plug in a service
+
+A signed-in user plugs a service into AREA through Better Auth's account linking. The tokens of
+the provider are stored on a Better Auth `account` row, and AREA records the service in
+`service_connection` (see [Database](../database/README.md#service-tokens)). Nobody signs in to
+AREA through a provider: `POST /api/auth/sign-in/social` answers `404`.
+
+| Service id | Provider (`provider`) | Scopes asked                                     |
+| ---------- | --------------------- | ------------------------------------------------ |
+| `github`   | `github`              | `read:user`, `user:email`, `repo`                |
+| `discord`  | `discord`             | `identify`, `email`, `bot` (bot permissions set) |
+
+The table is `OAUTH_SERVICES` in
+[`connections.constants.ts`](../../apps/api/src/connections/constants/connections.constants.ts).
+
+### Start
+
+`POST /api/auth/link-social`, with the session cookie:
+
+```json
+{
+  "provider": "github",
+  "callbackURL": "http://localhost:8081/services",
+  "errorCallbackURL": "http://localhost:8081/services",
+  "disableRedirect": true,
+  "additionalData": { "serviceId": "github" }
+}
+```
+
+| Status | Body                                                           | When                                               |
+| ------ | -------------------------------------------------------------- | -------------------------------------------------- |
+| `200`  | `{ "url": "<provider authorization URL>", "redirect": false }` | The flow started                                   |
+| `400`  | `{ "code": "UNKNOWN_OAUTH_SERVICE" }`                          | `serviceId` is unknown or not served by `provider` |
+| `401`  | Better Auth's body                                             | No session                                         |
+
+The server picks the scopes: any `scopes` sent by the client are replaced. `callbackURL` and
+`errorCallbackURL` must be on the API's origin or on `WEB_CLIENT_URL`.
+
+The client then sends the browser to `url`. The URL carries a `state` and a PKCE challenge
+(`code_challenge`, `code_challenge_method=S256`).
+
+### Return
+
+The provider sends the browser back to `GET /api/auth/callback/<provider>`, the URL to register in
+each provider's OAuth app (`<BETTER_AUTH_URL>/api/auth/callback/github`, `…/discord`). The API
+then redirects to `callbackURL` once the service is plugged in, or to `errorCallbackURL` with an
+`error` query parameter.
+
+The return is refused, and nothing is written, when:
+
+| Case                                                   | `error`                                    |
+| ------------------------------------------------------ | ------------------------------------------ |
+| `state` missing                                        | `state_not_found`                          |
+| `state` unknown, altered or already used               | `state_mismatch`                           |
+| `state` started in another browser or by another user  | `state_mismatch`                           |
+| The session that started the flow ended                | `unable_to_link_account`                   |
+| The provider account is plugged into another AREA user | `account_already_linked_to_different_user` |
+
+The `state` is single-use and expires after 10 minutes. It is bound to the browser by a signed
+cookie, so the flow works only from the web client, where the session cookie is sent.

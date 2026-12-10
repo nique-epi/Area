@@ -81,3 +81,13 @@ The tokens of a service plugged into AREA stay in `account`, where Better Auth r
 service (`serviceId`, the key `/about.json` exposes) and keeps its state (`CONNECTED` or
 `NEEDS_RECONNECT`). Removing a service deletes its `service_connection` row and leaves the
 sign-in methods alone.
+
+Life of the tokens of a service (the flow is described in [Authentication API](../api/auth.md#plug-in-a-service)):
+
+| Moment                                       | What happens                                                                                                                                                                                                              |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The user plugs it in                         | Better Auth trades the code for the tokens and writes them on the `account` row of the provider (created, or updated when the provider is already linked). AREA upserts the `service_connection` row in the same request. |
+| A service of the same provider is plugged in | The same `account` row is reused: its scopes are merged, and the new `service_connection` row points to it.                                                                                                               |
+| The access token expires                     | Better Auth's `getAccessToken` refreshes it with the refresh token and writes the new tokens on the row.                                                                                                                  |
+| At rest                                      | In clear text for now. Encryption comes with `account.encryptOAuthTokens`.                                                                                                                                                |
+| The user removes it                          | Not built yet: revoking the tokens at the provider is AREA's to write, Better Auth's `unlink-account` does not.                                                                                                           |
