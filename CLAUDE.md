@@ -76,7 +76,8 @@ CI: one workflow per app (`api-ci.yml`, `web-ci.yml`, `mobile-ci.yml`: lint, typ
 build, Docker image; the mobile one uploads the APK), triggered only when that app, `packages/`
 or the root config changes; `docs-ci.yml` lints and builds the documentation site and deploys it to
 GitHub Pages on a push to `main`; `repo-ci.yml` runs commitlint on the PR's commits, `biome ci .` and
-`bun audit` on every PR.
+`bun audit` on every PR, and on a push to `main` its `mirror` job pushes every branch and tag to
+the Epitech repository with the `GIT_SSH_PRIVATE_KEY` secret.
 
 Never report a gate as green without having read its real output.
 
