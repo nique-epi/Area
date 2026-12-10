@@ -88,6 +88,12 @@ bun run --cwd apps/api db:migrate
 ```
 
 ```bash
+bun run db:seed
+```
+
+Writes the development data to that database: one account that can sign in (`dev@area.local`, password `area-dev-password`) and one workflow it owns. Running it again creates no duplicate. See [`docs/database/README.md`](docs/database/README.md#development-seed).
+
+```bash
 bun run dev
 ```
 
