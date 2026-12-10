@@ -1,5 +1,6 @@
 # The password goes in as typed: a character a URL reserves (@ : / #) breaks it.
 x-database-url: &database-url postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+x-redis-url: &redis-url redis://redis:6379
 
 services:
   # Applies the pending migrations and exits.
@@ -20,6 +21,7 @@ services:
       dockerfile: apps/api/docker/Dockerfile
     environment:
       DATABASE_URL: *database-url
+      REDIS_URL: *redis-url
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:8080}
       SMTP_HOST: ${SMTP_HOST:-mailpit}
@@ -29,11 +31,55 @@ services:
       MAIL_FROM: ${MAIL_FROM:-AREA <no-reply@area.local>}
     ports:
       - "8080:8080"
+    # The slim Bun image has neither curl nor wget: Bun itself calls the readiness route.
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "const r = await fetch('http://localhost:8080/health/ready'); process.exit(r.ok ? 0 : 1)",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
     depends_on:
       migrate:
         condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+
+  # Takes the workflow runs from the Redis queue; no port. Healthy while it
+  # listens to the queue.
+  worker:
+    build:
+      context: .
+      dockerfile: apps/api/docker/Dockerfile
+      target: worker
+    environment:
+      DATABASE_URL: *database-url
+      REDIS_URL: *redis-url
+    healthcheck:
+      test: ["CMD", "bun", "dist/worker-probe.js"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 
   # Catches every email the server sends; read them at http://localhost:8025.
+  # Its image carries its own healthcheck, /mailpit readyz.
   mailpit:
     image: axllent/mailpit:v1.34.0
     ports:
@@ -56,9 +102,14 @@ services:
       - "8081:8081"
     volumes:
       - apk:/apk:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8081/"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     depends_on:
       server:
-        condition: service_started
+        condition: service_healthy
       client_mobile:
         condition: service_completed_successfully
 

@@ -6,5 +6,6 @@ export default defineConfig({
   test: {
     ...containersTest,
     include: ['test/**/*.e2e-spec.ts'],
+    fileParallelism: false,
   },
 });

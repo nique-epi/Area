@@ -20,8 +20,8 @@ the migration SQL is right.
 ## Migrations
 
 `docker compose up` applies the migrations by itself. The `migrate` service runs
-`prisma migrate deploy` once PostgreSQL is healthy, then exits, and `server` starts only after it
-succeeded. On a database that is already up to date it applies nothing. When a migration fails,
+`prisma migrate deploy` once PostgreSQL is healthy, then exits, and `server` and `worker` start only
+after it succeeded. On a database that is already up to date it applies nothing. When a migration fails,
 `docker compose up` stops with `service "migrate" didn't complete successfully` and
 `docker compose logs migrate` shows the SQL error.
 
