@@ -1,17 +1,21 @@
 import { randomUUID } from 'node:crypto';
+import type { Type } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { setupApiDocs } from '@/app.docs.ts';
 import { AppModule } from '@/app.module.ts';
+import { SESSION_COOKIE_NAME } from '@/auth/index.ts';
 import { PrismaService } from '@/database/index.ts';
 
 export const TEST_PASSWORD = 'correct-horse-battery-staple';
 
 // The app as main.ts builds it: no Nest body parser, AuthModule adds its own.
-export async function createAuthTestApp(): Promise<NestExpressApplication> {
+export async function createAuthTestApp(
+  extraImports: Type[] = [],
+): Promise<NestExpressApplication> {
   const moduleRef = await Test.createTestingModule({
-    imports: [AppModule],
+    imports: [AppModule, ...extraImports],
   }).compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({
     bodyParser: false,
@@ -41,4 +45,24 @@ export async function deleteUser(
   email: string,
 ): Promise<void> {
   await app.get(PrismaService).user.deleteMany({ where: { email } });
+}
+
+/** Signs up a user, marks the email verified, signs in, and gives the session cookie. */
+export async function signInVerifiedUser(
+  app: NestExpressApplication,
+  email: string,
+): Promise<{ cookie: string; userId: string }> {
+  await signUpUser(app, email);
+  const user = await app
+    .get(PrismaService)
+    .user.update({ where: { email }, data: { emailVerified: true } });
+  const signIn = await request(app.getHttpServer())
+    .post('/api/auth/sign-in/email')
+    .send({ email, password: TEST_PASSWORD })
+    .expect(200);
+  const cookie = ([] as string[])
+    .concat(signIn.headers['set-cookie'] ?? [])
+    .find((line) => line.startsWith(`${SESSION_COOKIE_NAME}=`))!
+    .split(';')[0];
+  return { cookie, userId: user.id };
 }

@@ -19,7 +19,8 @@ This page tells you where to look when you need to change something. It describe
 | Queue connection | Available |
 | Workflow runs | Available |
 | Check of a workflow definition | Available |
-| Routes that save a workflow | Not yet written |
+| Routes that save a workflow | Available |
+| Polling of an enabled workflow | Scheduled; the job that polls is not yet written |
 | Service connectors | Available |
 | `GET /about.json` and the catalogue `GET /services` | Available |
 | Real services, their Actions, hooks and REActions | Not yet written |
@@ -31,9 +32,10 @@ Which process does what? The same code starts as two processes, so a long job ne
 ```mermaid
 flowchart LR
   accTitle: The two processes of the server
-  accDescr: A client sends HTTP requests to the API process. The API queuing jobs in Redis is planned and not wired yet. The worker process takes the jobs from Redis. Both processes read and write PostgreSQL, which the diagram leaves out.
+  accDescr: A client sends HTTP requests to the API process. The API schedules the polls of enabled workflows in Redis; the API queuing runs is planned and not wired yet. The worker process takes the jobs from Redis. Both processes read and write PostgreSQL, which the diagram leaves out.
   Clients["Clients"]:::client -- "HTTP" --> Api["API"]:::server
-  Api -. "queues jobs: planned" .-> Redis[("Redis")]:::store
+  Api -- "schedules polls" --> Redis[("Redis")]:::store
+  Api -. "queues runs: planned" .-> Redis
   Redis -- "jobs" --> Worker["Worker"]:::worker
   classDef client fill:#1d4ed8,stroke:#1d4ed8,color:#ffffff
   classDef server fill:#6d28d9,stroke:#6d28d9,color:#ffffff
@@ -46,7 +48,7 @@ flowchart LR
 | API | `bun run --cwd apps/api dev` | `server` |
 | Worker | `bun run --cwd apps/api dev:worker` | `worker` |
 
-Both processes read and write PostgreSQL. The API listens on port 8080 by default. The worker is a NestJS application without an HTTP server, and it is the only process that consumes the queue. The API does not import the runs module yet, so no route queues a run today: the dashed arrow is planned.
+Both processes read and write PostgreSQL. The API listens on port 8080 by default. The worker is a NestJS application without an HTTP server, and it is the only process that consumes the queue. The API schedules the polls of enabled workflows, but it does not import the runs module yet, so no route queues a run today: the dashed arrow is planned.
 
 In Docker Compose each process is its own service, built from the same image. Docker calls the API healthy once `GET /health/ready` answers 200. The worker has no route to call, so a probe asks Redis how many workers listen to the runs queue: it succeeds when one does, and fails when none does or Redis does not answer within 2 seconds. With several worker containers, one stopped worker would still read healthy while another listens.
 
@@ -116,9 +118,26 @@ flowchart LR
 
 A text parameter can reuse a value an earlier node publishes, written `{{ trigger.title }}`: the name of the node, a dot, a key that node declares. The reference is refused when the node does not come before on the path from the trigger, or does not publish that key, so a REAction of one branch never reads the other branch. Braces that hold anything else are refused, so nothing a user writes is ever evaluated as code.
 
-A refused definition is answered with status 400 and every problem at once, each with its place in the JSON and its reason. No route saves a workflow yet, so only the tests call this check.
+A refused definition is answered with status 400 and every problem at once, each with its place in the JSON and its reason. The workflow routes call this check before every write.
 
 A condition compares one published key with a literal, through a closed list of nine operators typed by the key: equality for any type, three text operators, four number operators. Text is compared ignoring letter case. The executor of a run is not written yet; it will ask the definitions module which node follows a condition. The exact shape, every rule with its message and the decisions the team took are in the [Workflow definition](https://github.com/nique-epi/area/blob/main/docs/workflows/README.md) reference, written in French.
+
+## The workflows of a user
+
+A signed-in user manages their workflows under `/workflows`: create, list, read, change and delete. Every route reads the user from the session, so a workflow of another user answers 404, the same answer as an unknown identifier, and its existence is never confirmed.
+
+| Route | Answer |
+|---|---|
+| `POST /workflows` | 201 and a `Location` header pointing at the new workflow |
+| `GET /workflows`, `GET /workflows/:id` | 200; the list is the user's own, newest first |
+| `PATCH /workflows/:id` | 200; only the fields sent change |
+| `DELETE /workflows/:id` | 204; its runs go with it |
+
+The definition is checked before any write, and every refused body, a definition or a name, answers 400 with the same list of problems: a definition's places start with `definition.`, so a client can point at the field.
+
+A workflow is created enabled unless the body says otherwise. Turning it off and on is a change of its `enabled` field, not a route of its own. An enabled workflow has one repeating poll of its trigger, every minute (**provisional**: the polling job will set the interval per service). The poll is scheduled before a workflow is turned on and removed after it is turned off or deleted, so a failure midway never leaves an enabled workflow unwatched; at worst a poll remains for a disabled or deleted workflow, which the polling job must skip. No worker takes these polls yet.
+
+The routes, the shape of a 400 and the order of the polling calls are in the [Workflows API](https://github.com/nique-epi/area/blob/main/docs/api/workflows.md) reference.
 
 ## A workflow run
 
@@ -207,6 +226,9 @@ Test files of both suites run one at a time. Integration tests empty the databas
 | Change the shape of a workflow definition | `src/workflows/definitions/validators/workflow-definition.schema.ts` |
 | Add or change a rule a definition must follow | `src/workflows/definitions/services/helpers/definition.helper.ts` |
 | Add an operator of a condition | `src/workflows/definitions/constants/definitions.constants.ts`, then `src/workflows/definitions/services/helpers/condition.helper.ts` |
+| Change a workflow route or who may reach a workflow | `src/workflows/library/` |
+| Change how a refused body is answered | `src/app.validation.ts` |
+| Change how often a workflow is polled | `src/workflows/polling/constants/polling.constants.ts` |
 | Change what a run does | `execute()` in `src/workflows/runs/services/runs.service.ts` |
 | Add a queue consumer | a `*.processor.ts` file, declared in `src/worker.module.ts` |
 | Change how Docker checks the worker | `src/worker-probe.ts` |

@@ -8,10 +8,8 @@ import type {
   WorkflowDefinition,
   WorkflowNode,
 } from '@/workflows/definitions/models/workflow-definition.model.ts';
-import {
-  definitionProblems,
-  shapeProblems,
-} from '@/workflows/definitions/services/helpers/definition.helper.ts';
+import { requestProblems } from '@/app.validation.ts';
+import { definitionProblems } from '@/workflows/definitions/services/helpers/definition.helper.ts';
 import { workflowDefinitionSchema } from '@/workflows/definitions/validators/workflow-definition.schema.ts';
 
 const catalogueNode = (
@@ -536,7 +534,7 @@ describe('definitionProblems', () => {
 
 describe('workflowDefinitionSchema', () => {
   const issuesOf = (input: unknown) =>
-    shapeProblems(
+    requestProblems(
       workflowDefinitionSchema.safeParse(input).error?.issues ?? [],
     ).map(({ path }) => path);
   const definition = (...nodes: unknown[]): unknown => ({ nodes });

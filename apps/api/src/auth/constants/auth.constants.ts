@@ -20,3 +20,5 @@ export const USED_VERIFICATION_LINK_ERROR = {
   code: 'EMAIL_ALREADY_VERIFIED',
   message: 'This verification link was already used',
 };
+
+export const SESSION_COOKIE_NAME = 'better-auth.session_token';
