@@ -54,7 +54,9 @@ In Docker Compose each process is its own service, built from the same image. Do
 
 ## The API describes itself
 
-The running API serves the description of its routes, built from its controllers: a page to browse at `/docs`, and the OpenAPI document at `/docs/json` and `/docs/yaml`. That document is the contract the clients are written against, so a route missing from it is a defect. No client reads it by program yet.
+The running API serves the description of its routes, built from its controllers: a page to browse at `/docs`, and the OpenAPI document at `/docs/json` and `/docs/yaml`. That document is the contract the clients are written against, so a route missing from it is a defect.
+
+The web and mobile clients call the API through a client generated from that document: one function per route, named after its controller and method (`healthLive` for the liveness probe), and one type per DTO. `bun run api-client:generate` exports the document without starting the API, so without a database, then regenerates the client. A change to a route or a DTO is committed with the regenerated client; the API CI regenerates it and fails when the two differ.
 
 ## Authentication
 
@@ -220,6 +222,7 @@ Test files of both suites run one at a time. Integration tests empty the databas
 | You want to… | Look at |
 |---|---|
 | Add a route | a controller in `src/<module>/`; it is private unless marked `@AllowAnonymous()` |
+| Change what the API description says, or how its operations are named | `src/app.docs.ts`; then `bun run api-client:generate` |
 | Add a service | a module in `src/connectors/<service>/` with a class marked `@Connector()`, imported in `src/app.module.ts` |
 | Change what is checked when the server starts | `src/connectors/registry/services/helpers/connector.helper.ts` |
 | Add a kind of parameter | `src/connectors/registry/models/connector.model.ts`, then its class in `src/connectors/catalog/validators/catalog.dto.ts` |

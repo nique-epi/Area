@@ -29,6 +29,7 @@ describe('API docs (e2e)', () => {
     const document = response.body as OpenAPIObject;
     expect(document.paths['/health/live']).toMatchObject({
       get: {
+        operationId: 'Health_live',
         responses: {
           '200': {
             content: {

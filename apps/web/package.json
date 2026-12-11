@@ -13,6 +13,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@area/api-client": "workspace:*",
     "next": "^16.4.6",
     "next-intl": "^4.16.2",
     "react": "19.3.0",
