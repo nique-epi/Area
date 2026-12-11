@@ -3,11 +3,20 @@ import type { Locale } from 'next-intl';
 import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
 import { type Mock, vi } from 'vitest';
-import { setApiBaseUrl } from '@/lib/api-client';
+import { setApiBaseUrl, type WorkflowDto } from '@/lib/api-client';
 import en from '@/messages/en.json';
 import fr from '@/messages/fr.json';
 
 export const API_URL = 'http://api.test';
+
+export const WORKFLOW: WorkflowDto = {
+  id: 'w1',
+  name: 'Mail vers Discord',
+  definition: { nodes: [] },
+  enabled: true,
+  createdAt: '2026-12-10T10:00:00.000Z',
+  updatedAt: '2026-12-10T10:00:00.000Z',
+};
 
 const MESSAGES = { en, fr } as const satisfies Record<Locale, typeof en>;
 

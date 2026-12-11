@@ -7,6 +7,7 @@ import {
   renderInLocale,
   requestOf,
   stubApi,
+  WORKFLOW,
 } from '@/test/support';
 
 const router = vi.hoisted(() => ({ current: null as unknown }));
@@ -31,8 +32,14 @@ beforeEach(() => {
   router.current = routerMock;
 });
 
+function answerSessionAndWorkflows() {
+  fetchMock
+    .mockResolvedValueOnce(Response.json(SESSION))
+    .mockResolvedValueOnce(Response.json([WORKFLOW]));
+}
+
 test('greets the signed-in user from the session', async () => {
-  fetchMock.mockResolvedValue(Response.json(SESSION, { status: 200 }));
+  answerSessionAndWorkflows();
   renderInLocale(<DashboardPage />);
 
   expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe(
@@ -43,6 +50,14 @@ test('greets the signed-in user from the session', async () => {
   expect(request.init?.credentials).toBe('include');
 });
 
+test('lists the workflows once the session is known', async () => {
+  answerSessionAndWorkflows();
+  renderInLocale(<DashboardPage />);
+
+  expect(await screen.findByText(WORKFLOW.name)).toBeDefined();
+  expect(requestOf(fetchMock, 1).url).toBe(`${API_URL}/workflows`);
+});
+
 test('sends a visitor without a session to the sign-in page', async () => {
   fetchMock.mockResolvedValue(Response.json(null, { status: 200 }));
   renderInLocale(<DashboardPage />);
@@ -51,13 +66,14 @@ test('sends a visitor without a session to the sign-in page', async () => {
     expect(routerMock.replace).toHaveBeenCalledWith('/fr/sign-in'),
   );
   expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
 });
 
 test('signs out and goes back to the sign-in page', async () => {
-  fetchMock
-    .mockResolvedValueOnce(Response.json(SESSION, { status: 200 }))
-    .mockResolvedValueOnce(Response.json({ success: true }, { status: 200 }));
+  answerSessionAndWorkflows();
   renderInLocale(<DashboardPage />);
+  await screen.findByText(WORKFLOW.name);
+  fetchMock.mockResolvedValueOnce(Response.json({ success: true }));
 
   fireEvent.click(
     await screen.findByRole('button', { name: 'Se déconnecter' }),
@@ -66,7 +82,7 @@ test('signs out and goes back to the sign-in page', async () => {
   await vi.waitFor(() =>
     expect(routerMock.replace).toHaveBeenCalledWith('/fr/sign-in'),
   );
-  const request = requestOf(fetchMock, 1);
+  const request = requestOf(fetchMock, 2);
   expect(request.url).toBe(`${API_URL}/api/auth/sign-out`);
   expect(request.init?.method).toBe('POST');
   expect(request.init?.credentials).toBe('include');
@@ -83,7 +99,7 @@ test('stays on the page and says so when the server cannot be reached', async ()
 });
 
 test('renders the page in English', async () => {
-  fetchMock.mockResolvedValue(Response.json(SESSION, { status: 200 }));
+  answerSessionAndWorkflows();
   renderInLocale(<DashboardPage />, 'en');
 
   expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe(

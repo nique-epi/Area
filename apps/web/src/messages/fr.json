@@ -69,7 +69,14 @@
     "metaTitle": "Accueil · AREA",
     "loading": "Chargement de votre session…",
     "greeting": "Bonjour {name}",
-    "subtitle": "Vos AREAs apparaîtront ici.",
+    "subtitle": "Activez ou désactivez vos workflows.",
     "signOut": "Se déconnecter"
+  },
+  "Workflows": {
+    "title": "Vos workflows",
+    "loading": "Chargement de vos workflows…",
+    "empty": "Vous n'avez pas encore de workflow.",
+    "enabled": "Actif",
+    "disabled": "Inactif"
   }
 }

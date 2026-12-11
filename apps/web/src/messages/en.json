@@ -69,7 +69,14 @@
     "metaTitle": "Home · AREA",
     "loading": "Loading your session…",
     "greeting": "Hello {name}",
-    "subtitle": "Your AREAs will show up here.",
+    "subtitle": "Turn your workflows on or off.",
     "signOut": "Sign out"
+  },
+  "Workflows": {
+    "title": "Your workflows",
+    "loading": "Loading your workflows…",
+    "empty": "You have no workflow yet.",
+    "enabled": "On",
+    "disabled": "Off"
   }
 }
