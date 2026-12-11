@@ -1,0 +1,39 @@
+meta {
+  name: Plug in a service
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/auth/link-social
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "provider": "github",
+    "callbackURL": "{{baseUrl}}/docs",
+    "disableRedirect": true,
+    "additionalData": { "serviceId": "github" }
+  }
+}
+
+docs {
+  Starts plugging a service into the signed-in account. Needs the session of
+  "Sign in after verification". Open the returned url in a browser holding the
+  same session to authorize the app; the provider then returns to
+  /api/auth/callback/<provider>, which can only be followed in that browser.
+  serviceId picks the service (github, discord) and must match provider; any
+  other pair answers 400 UNKNOWN_OAUTH_SERVICE.
+}
+
+tests {
+  test("returns the provider's authorization url with a PKCE challenge", function () {
+    expect(res.getStatus()).to.equal(200);
+    const url = new URL(res.getBody().url);
+    expect(url.searchParams.get("state")).to.be.a("string");
+    expect(url.searchParams.get("code_challenge")).to.be.a("string");
+    expect(url.searchParams.get("code_challenge_method")).to.equal("S256");
+  });
+}

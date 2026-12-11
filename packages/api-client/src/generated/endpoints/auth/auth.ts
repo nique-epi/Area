@@ -226,14 +226,6 @@ import type {
   SignUpWithEmailAndPassword429,
   SignUpWithEmailAndPassword500,
   SignUpWithEmailAndPasswordBody,
-  SocialSignIn200,
-  SocialSignIn400,
-  SocialSignIn401,
-  SocialSignIn403,
-  SocialSignIn404,
-  SocialSignIn429,
-  SocialSignIn500,
-  SocialSignInBody,
   UpdateSession200,
   UpdateSession400,
   UpdateSession401,
@@ -307,76 +299,6 @@ const jsonRequestOptions = <Method extends string>(
   headers: getHeaders({ 'Content-Type': 'application/json' }, headers),
   body: JSON.stringify(body),
 });
-
-export type socialSignInResponse200 = {
-  data: SocialSignIn200;
-  status: 200;
-};
-
-export type socialSignInResponse400 = {
-  data: SocialSignIn400;
-  status: 400;
-};
-
-export type socialSignInResponse401 = {
-  data: SocialSignIn401;
-  status: 401;
-};
-
-export type socialSignInResponse403 = {
-  data: SocialSignIn403;
-  status: 403;
-};
-
-export type socialSignInResponse404 = {
-  data: SocialSignIn404;
-  status: 404;
-};
-
-export type socialSignInResponse429 = {
-  data: SocialSignIn429;
-  status: 429;
-};
-
-export type socialSignInResponse500 = {
-  data: SocialSignIn500;
-  status: 500;
-};
-
-export type socialSignInResponseSuccess = socialSignInResponse200 & {
-  headers: Headers;
-};
-export type socialSignInResponseError = (
-  | socialSignInResponse400
-  | socialSignInResponse401
-  | socialSignInResponse403
-  | socialSignInResponse404
-  | socialSignInResponse429
-  | socialSignInResponse500
-) & {
-  headers: Headers;
-};
-
-export type socialSignInResponse =
-  | socialSignInResponseSuccess
-  | socialSignInResponseError;
-
-export const getSocialSignInUrl = () => {
-  return `/api/auth/sign-in/social`;
-};
-
-/**
- * Sign in with a social provider
- */
-export const socialSignIn = async (
-  socialSignInBody: SocialSignInBody,
-  options?: Parameters<typeof apiFetch>[1],
-): Promise<socialSignInResponse> => {
-  return apiFetch<socialSignInResponse>(getSocialSignInUrl(), {
-    ...options,
-    ...jsonRequestOptions('POST', socialSignInBody, options?.headers),
-  });
-};
 
 export type getApiAuthCallbackIdResponse400 = {
   data: GetApiAuthCallbackId400;

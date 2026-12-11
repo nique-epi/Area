@@ -4,7 +4,7 @@ import packageJson from '@package.json' with { type: 'json' };
 await rm('./dist', { recursive: true, force: true });
 
 const result = await Bun.build({
-  entrypoints: ['./src/main.ts', './src/worker.ts'],
+  entrypoints: ['./src/main.ts', './src/worker.ts', './src/worker-probe.ts'],
   outdir: './dist',
   target: 'bun',
   sourcemap: 'external',

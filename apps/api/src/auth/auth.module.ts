@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule as BetterAuthModule } from '@thallesp/nestjs-better-auth';
+import { ConnectionsModule, ConnectionsService } from '@/connections/index.ts';
 import { PrismaService } from '@/database/index.ts';
 import { MailModule, MailService } from '@/mail/index.ts';
 import { AuthDocsService } from '@/auth/services/auth-docs.service.ts';
@@ -16,10 +17,14 @@ import { forwardClientIp } from '@/auth/services/helpers/client-ip.helper.ts';
 @Module({
   imports: [
     BetterAuthModule.forRootAsync({
-      imports: [MailModule],
-      inject: [PrismaService, MailService],
-      useFactory: async (prisma: PrismaService, mail: MailService) => {
-        const auth = createAuth(prisma, mail);
+      imports: [MailModule, ConnectionsModule],
+      inject: [PrismaService, MailService, ConnectionsService],
+      useFactory: async (
+        prisma: PrismaService,
+        mail: MailService,
+        connections: ConnectionsService,
+      ) => {
+        const auth = createAuth(prisma, mail, connections);
         // Fails the boot on an invalid config (missing secret in production).
         await auth.$context;
         return { auth, middleware: forwardClientIp };
