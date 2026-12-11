@@ -16,7 +16,8 @@ is in [Workflow definition](../workflows/README.md).
 
 A workflow answers `{ id, name, definition, enabled, createdAt, updatedAt }`. `name` is 1 to 100
 characters once trimmed. `enabled` defaults to `true` at creation. A `PATCH` changes only the fields
-it sends; a body key that is not listed is refused.
+it sends; a body key that is not listed is refused. A definition holds 50 nodes at most, and a text
+parameter or a condition's text value 4000 characters at most.
 
 ## Errors
 
