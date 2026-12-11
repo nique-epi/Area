@@ -579,7 +579,30 @@ describe('workflowDefinitionSchema', () => {
       definition(trigger, { ...urgent, else: undefined }),
       ['nodes.1.else'],
     ],
+    ['more than 50 nodes', definition(...chain(50)), ['nodes']],
+    [
+      'a text parameter longer than 4000 characters',
+      definition({ ...trigger, parameters: { repository: 'r'.repeat(4001) } }),
+      ['nodes.0.parameters.repository'],
+    ],
+    [
+      'a condition value longer than 4000 characters',
+      definition(trigger, { ...urgent, value: 'v'.repeat(4001) }),
+      ['nodes.1.value'],
+    ],
   ])('refuses %s', (_, input, paths) => {
     expect(issuesOf(input)).toEqual(paths);
+  });
+
+  it('accepts 50 nodes and texts of 4000 characters', () => {
+    const nodes = chain(49).map((node) =>
+      node.type === 'reaction'
+        ? { ...node, parameters: { body: 'b'.repeat(4000) } }
+        : node,
+    );
+    expect(issuesOf(definition(...nodes))).toEqual([]);
+    expect(
+      issuesOf(definition(trigger, { ...urgent, value: 'v'.repeat(4000) })),
+    ).toEqual([]);
   });
 });
