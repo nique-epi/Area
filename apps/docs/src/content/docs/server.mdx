@@ -118,6 +118,8 @@ flowchart LR
 
 A text parameter can reuse a value an earlier node publishes, written `{{ trigger.title }}`: the name of the node, a dot, a key that node declares. The reference is refused when the node does not come before on the path from the trigger, or does not publish that key, so a REAction of one branch never reads the other branch. Braces that hold anything else are refused, so nothing a user writes is ever evaluated as code.
 
+When a run reaches a REAction, each reference of its parameters is replaced by the value the named node published during that run. The value is copied once and never read again, so a published text that itself looks like a reference or like code is sent as it is. A reference that fills a whole parameter keeps the type of the value, so a published number can feed a number parameter; inside a sentence it becomes text. A value missing from the run, or published as null, fails the substitution instead of sending a text with a hole in it. Only the tests call this substitution today.
+
 A refused definition is answered with status 400 and every problem at once, each with its place in the JSON and its reason. The workflow routes call this check before every write.
 
 A condition compares one published key with a literal, through a closed list of nine operators typed by the key: equality for any type, three text operators, four number operators. Text is compared ignoring letter case. The executor of a run is not written yet; it will ask the definitions module which node follows a condition. The exact shape, every rule with its message and the decisions the team took are in the [Workflow definition](https://github.com/nique-epi/area/blob/main/docs/workflows/README.md) reference, written in French.

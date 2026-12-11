@@ -96,7 +96,7 @@ Une **condition** :
 
 ### Les références
 
-Un paramètre de type texte peut reprendre une valeur publiée par un nœud précédent :
+Un paramètre dont la valeur est écrite en texte peut reprendre une valeur publiée par un nœud précédent :
 `{{ nœud.clé }}`, où `nœud` est l'`id` du nœud et `clé` une des clés que son action ou sa réaction
 déclare dans `publishes` (voir [Connecteurs de services](../connectors/README.md)). Les espaces
 autour sont libres, sauts de ligne compris. Un `{{ … }}` qui ne contient pas exactement
@@ -147,6 +147,33 @@ Aucune limite ne porte sur le nombre de réactions.
 lequel le run continue, ou `null` quand la branche choisie est vide. Aucun exécuteur ne les
 appelle encore.
 
+## La substitution à l'exécution
+
+Avant d'appeler une réaction, le moteur remplace chaque référence `{{ nœud.clé }}` de ses
+paramètres par la valeur que ce nœud a publiée pendant le run. `resolvedParameters` fait ce
+remplacement : il reçoit les paramètres d'un nœud et ce que les nœuds du run ont publié, rangé
+par `id` de nœud puis par clé, et rend les paramètres prêts à envoyer. Aucun exécuteur ne
+l'appelle encore.
+
+```ts
+resolvedParameters(
+  { channel: 'alerts', text: 'Issue {{ trigger.title }}' },
+  { trigger: { title: 'Database down', number: 42 } },
+);
+// { channel: 'alerts', text: 'Issue Database down' }
+```
+
+| Cas                                                          | Résultat                                                                         |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| Une référence dans un texte : `Issue #{{ trigger.number }}`  | La valeur est écrite dans le texte : `Issue #42`                                 |
+| Une référence seule : `{{ trigger.number }}`                 | La valeur publiée, avec son type : le nombre `42`, pas le texte `"42"`           |
+| Un paramètre sans référence (texte, nombre, booléen)         | Inchangé                                                                         |
+| Une valeur publiée qui ressemble à du code ou à un `{{ … }}` | Copiée telle quelle, en une seule passe : elle n'est ni évaluée ni relue         |
+| Une valeur absente                                           | `MissingValueError` : aucun paramètre n'est rendu, la réaction n'est pas appelée |
+
+Une valeur est **absente** quand le nœud visé n'a rien publié sous cette clé pendant ce run, ou
+qu'il a publié `null`. Un texte vide, `0` et `false` sont des valeurs présentes.
+
 ## Les choix du groupe
 
 Le sujet laisse ces points à l'équipe. Ils sont décidés ainsi :
@@ -159,6 +186,8 @@ Le sujet laisse ces points à l'équipe. Ils sont décidés ainsi :
 | Type des valeurs de paramètres       | Non contrôlé à l'enregistrement : un `{{ … }}` peut alimenter un paramètre numérique. Seuls les noms le sont |
 | Valeur du mauvais type à l'exécution | La comparaison lève `ConditionTypeError` : le run échoue au lieu de prendre une branche au hasard            |
 | Statut d'une définition refusée      | 400, comme toute entrée invalide de l'API                                                                    |
+| Valeur absente à l'exécution         | La substitution lève `MissingValueError` : le run échoue au lieu d'envoyer un texte troué au service         |
+| Type d'une valeur substituée         | Une référence seule garde le type publié ; mêlée à du texte, la valeur devient du texte                      |
 
 ## Où intervenir
 
@@ -168,6 +197,7 @@ Le sujet laisse ces points à l'équipe. Ils sont décidés ainsi :
 | Ajouter ou changer une règle du graphe      | `services/helpers/definition.helper.ts`                                           |
 | Ajouter un opérateur                        | `constants/definitions.constants.ts`, puis `services/helpers/condition.helper.ts` |
 | Changer la syntaxe d'une référence          | `constants/definitions.constants.ts`, `services/helpers/reference.helper.ts`      |
+| Changer ce qui remplace une référence       | `services/helpers/substitution.helper.ts`                                         |
 | Changer la réponse d'une définition refusée | `services/definitions.service.ts`                                                 |
 
 Les chemins sont relatifs à `apps/api/src/workflows/definitions/`.

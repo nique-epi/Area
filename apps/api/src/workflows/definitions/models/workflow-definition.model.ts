@@ -20,5 +20,11 @@ export type PublishedValue = z.infer<typeof publishedValueSchema>;
 /** The published key of an earlier node, as a condition or a `{{ … }}` names it. */
 export type Reference = ConditionNode['reference'];
 
+/** What the nodes of a run have published so far, by node id then by key. */
+export type PublishedByNode = Record<
+  string,
+  Record<string, PublishedValue | null | undefined>
+>;
+
 /** One reason a definition is refused, with the place it was found. */
 export type { RequestProblem as DefinitionProblem } from '@/app.validation.ts';
