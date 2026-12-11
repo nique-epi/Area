@@ -1,0 +1,71 @@
+# Workflows API
+
+The routes under `/workflows` let a signed-in user manage their own workflows. Every route needs a
+session (the Better Auth session cookie); without one it answers `401`. The format of a definition
+is in [Workflow definition](../workflows/README.md).
+
+## Routes
+
+| Route                   | Body                               | Success                                         | Errors        |
+| ----------------------- | ---------------------------------- | ----------------------------------------------- | ------------- |
+| `POST /workflows`       | `{ name, definition, enabled? }`   | `201`, the workflow, `Location: /workflows/:id` | 400, 401      |
+| `GET /workflows`        | —                                  | `200`, the user's workflows, newest first       | 401           |
+| `GET /workflows/:id`    | —                                  | `200`, the workflow                             | 400, 401, 404 |
+| `PATCH /workflows/:id`  | `{ name?, definition?, enabled? }` | `200`, the workflow                             | 400, 401, 404 |
+| `DELETE /workflows/:id` | —                                  | `204`, the workflow and its runs are deleted    | 400, 401, 404 |
+
+A workflow answers `{ id, name, definition, enabled, createdAt, updatedAt }`. `name` is 1 to 100
+characters once trimmed. `enabled` defaults to `true` at creation. A `PATCH` changes only the fields
+it sends; a body key that is not listed is refused.
+
+## Errors
+
+- **`404`**: no workflow with this id belongs to the signed-in user. Another user's workflow gets
+  the same answer as an unknown id, so its existence is never confirmed.
+- **`400` on `:id`**: the id is not a UUID (`{ "message": "Validation failed (uuid is expected)" }`).
+- **`400` on a body**: every problem at once, each with its place in the body.
+
+```json
+{
+  "statusCode": 400,
+  "error": "Bad Request",
+  "message": "the workflow definition is invalid",
+  "problems": [
+    {
+      "path": "definition.nodes.1.parameters.text",
+      "message": "\"trigger\" does not publish \"author\""
+    }
+  ]
+}
+```
+
+`message` is `the request is invalid` when the body breaks its shape (a missing name, an unknown
+key, a node of the wrong form) and `the workflow definition is invalid` when the definition breaks
+a rule of its graph or of the catalogue. Both carry `problems`.
+
+## Turning a workflow on and off
+
+`PATCH /workflows/:id` with `{ "enabled": false }` turns it off, `true` turns it on. An enabled
+workflow has one BullMQ job scheduler on the `workflow-polls` queue, whose id is the workflow id
+and which adds a poll job every 60 seconds (**provisional**: the polling job will set the interval
+per service). No worker consumes this queue yet.
+
+Each `enabled` sent schedules or removes the scheduler, even when the workflow is already in that
+state, so sending the same request again repairs a scheduler a failure left behind. The calls are ordered so that a failure never
+leaves an enabled workflow without its scheduler:
+
+| Step that fails                           | Answer | What is left                               | What the client does                                       |
+| ----------------------------------------- | ------ | ------------------------------------------ | ---------------------------------------------------------- |
+| scheduling at creation                    | 500    | nothing: the row just written is deleted   | sends the same `POST` again                                |
+| scheduling before turning on              | 500    | the workflow, still off                    | sends the same `PATCH` again                               |
+| the write after scheduling                | 500    | a scheduler for a workflow that is off     | sends the same `PATCH` again                               |
+| removing the scheduler after off / delete | 500    | a scheduler for an off or deleted workflow | sends the same `PATCH` again; a `DELETE` retry answers 404 |
+
+After a failed `DELETE` only the polling job can clean up: it must read its workflow first, and do nothing
+and remove its scheduler when the workflow is off or gone.
+
+## Known gap
+
+No connector of a real service is registered yet, so on a running server the catalogue is empty and
+every `POST` answers `400` (`no service "github" in the catalogue`). The end-to-end tests use test
+connectors. The Bruno requests are in `apps/api/bruno/workflows/`.

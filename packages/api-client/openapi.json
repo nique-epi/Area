@@ -1,0 +1,1360 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/health/live": {
+      "get": {
+        "operationId": "Health_live",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The server process is running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthStatusDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Report that the server process is running",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "Health_ready",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The Health Check is successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/TerminusHealthCheckResult"
+                    }
+                  ],
+                  "properties": {
+                    "status": {
+                      "enum": [
+                        "ok",
+                        "degraded"
+                      ],
+                      "example": "ok"
+                    },
+                    "error": {
+                      "example": {}
+                    },
+                    "details": {
+                      "example": {
+                        "database": {
+                          "status": "up",
+                          "responseTime": 12
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The Health Check is not successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/TerminusHealthCheckResult"
+                    }
+                  ],
+                  "properties": {
+                    "status": {
+                      "enum": [
+                        "error",
+                        "shutting_down"
+                      ],
+                      "example": "error"
+                    },
+                    "error": {
+                      "example": {
+                        "redis": {
+                          "status": "down",
+                          "message": "Could not connect",
+                          "responseTime": 3005
+                        }
+                      }
+                    },
+                    "details": {
+                      "example": {
+                        "database": {
+                          "status": "up",
+                          "responseTime": 12
+                        },
+                        "redis": {
+                          "status": "down",
+                          "message": "Could not connect",
+                          "responseTime": 3005
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Report the state of the database, Redis and the worker, each checked in under a second",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/about.json": {
+      "get": {
+        "operationId": "About_describe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The client, the server time and the services",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AboutResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Describe the client, the server time and every service",
+        "tags": [
+          "about"
+        ]
+      }
+    },
+    "/services": {
+      "get": {
+        "operationId": "Catalog_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The services, their parameters and published keys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List every service with its actions and reactions",
+        "tags": [
+          "services"
+        ]
+      }
+    },
+    "/workflows": {
+      "post": {
+        "operationId": "Library_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "definition": {
+                    "type": "object",
+                    "properties": {
+                      "nodes": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                                },
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "trigger"
+                                  ]
+                                },
+                                "service": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "action": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "parameters": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "boolean"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "next": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "type",
+                                "service",
+                                "action",
+                                "parameters",
+                                "next"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                                },
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "reaction"
+                                  ]
+                                },
+                                "service": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "reaction": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "parameters": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "boolean"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "next": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "type",
+                                "service",
+                                "reaction",
+                                "parameters",
+                                "next"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                                },
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "condition"
+                                  ]
+                                },
+                                "reference": {
+                                  "type": "object",
+                                  "properties": {
+                                    "node": {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                                    },
+                                    "key": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "node",
+                                    "key"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "operator": {
+                                  "type": "string",
+                                  "enum": [
+                                    "equals",
+                                    "not_equals",
+                                    "contains",
+                                    "starts_with",
+                                    "ends_with",
+                                    "greater_than",
+                                    "greater_than_or_equal",
+                                    "less_than",
+                                    "less_than_or_equal"
+                                  ]
+                                },
+                                "value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "boolean"
+                                    }
+                                  ]
+                                },
+                                "then": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                                },
+                                "else": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "type",
+                                "reference",
+                                "operator",
+                                "value",
+                                "then",
+                                "else"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "nodes"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "name",
+                  "definition"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "headers": {
+              "Location": {
+                "description": "Path of the created workflow",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body or its definition is refused; problems says where and why",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Create a workflow",
+        "tags": [
+          "workflows"
+        ]
+      },
+      "get": {
+        "operationId": "Library_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkflowDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "List the workflows of the signed-in user",
+        "tags": [
+          "workflows"
+        ]
+      }
+    },
+    "/workflows/{id}": {
+      "get": {
+        "operationId": "Library_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The id is not a UUID"
+          },
+          "401": {
+            "description": "No valid session"
+          },
+          "404": {
+            "description": "No workflow with this id belongs to the signed-in user"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Read one workflow",
+        "tags": [
+          "workflows"
+        ]
+      },
+      "patch": {
+        "operationId": "Library_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "definition": {
+                    "type": "object",
+                    "properties": {
+                      "nodes": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                                },
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "trigger"
+                                  ]
+                                },
+                                "service": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "action": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "parameters": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "boolean"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "next": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "type",
+                                "service",
+                                "action",
+                                "parameters",
+                                "next"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                                },
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "reaction"
+                                  ]
+                                },
+                                "service": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "reaction": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "parameters": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "boolean"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "next": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "type",
+                                "service",
+                                "reaction",
+                                "parameters",
+                                "next"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                                },
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "condition"
+                                  ]
+                                },
+                                "reference": {
+                                  "type": "object",
+                                  "properties": {
+                                    "node": {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                                    },
+                                    "key": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "node",
+                                    "key"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "operator": {
+                                  "type": "string",
+                                  "enum": [
+                                    "equals",
+                                    "not_equals",
+                                    "contains",
+                                    "starts_with",
+                                    "ends_with",
+                                    "greater_than",
+                                    "greater_than_or_equal",
+                                    "less_than",
+                                    "less_than_or_equal"
+                                  ]
+                                },
+                                "value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "boolean"
+                                    }
+                                  ]
+                                },
+                                "then": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                                },
+                                "else": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "type",
+                                "reference",
+                                "operator",
+                                "value",
+                                "then",
+                                "else"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "nodes"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body or its definition is refused; problems says where and why",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session"
+          },
+          "404": {
+            "description": "No workflow with this id belongs to the signed-in user"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Change the name, the definition or the state of a workflow",
+        "tags": [
+          "workflows"
+        ]
+      },
+      "delete": {
+        "operationId": "Library_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted, with its runs"
+          },
+          "400": {
+            "description": "The id is not a UUID"
+          },
+          "401": {
+            "description": "No valid session"
+          },
+          "404": {
+            "description": "No workflow with this id belongs to the signed-in user"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Delete a workflow",
+        "tags": [
+          "workflows"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "AREA API",
+    "description": "Application server of the AREA automation platform",
+    "version": "0.0.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "cookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "better-auth.session_token"
+      }
+    },
+    "schemas": {
+      "HealthStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ],
+            "example": "ok"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "TerminusHealthIndicatorResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "up",
+              "degraded",
+              "down"
+            ],
+            "description": "The status of this health indicator"
+          },
+          "responseTime": {
+            "type": "number",
+            "description": "Time the health indicator took to respond, in ms"
+          },
+          "cachedResponse": {
+            "type": "boolean",
+            "description": "Whether this result was served from the cache"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "TerminusHealthCheckResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "error",
+              "ok",
+              "degraded",
+              "shutting_down"
+            ],
+            "example": "ok"
+          },
+          "info": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/TerminusHealthIndicatorResult"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              ]
+            },
+            "example": {
+              "database": {
+                "status": "up",
+                "responseTime": 12
+              }
+            },
+            "nullable": true
+          },
+          "error": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/TerminusHealthIndicatorResult"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              ]
+            },
+            "example": {},
+            "nullable": true
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/TerminusHealthIndicatorResult"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              ]
+            },
+            "example": {
+              "database": {
+                "status": "up",
+                "responseTime": 12
+              }
+            }
+          }
+        },
+        "required": [
+          "status",
+          "details"
+        ]
+      },
+      "AboutClientDto": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "type": "string",
+            "description": "Address the server sees for the client",
+            "example": "10.101.53.35"
+          }
+        },
+        "required": [
+          "host"
+        ]
+      },
+      "AboutNodeDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "message_received"
+          },
+          "description": {
+            "type": "string",
+            "example": "A message reached a channel."
+          }
+        },
+        "required": [
+          "name",
+          "description"
+        ]
+      },
+      "AboutServiceDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "discord"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AboutNodeDto"
+            }
+          },
+          "reactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AboutNodeDto"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "actions",
+          "reactions"
+        ]
+      },
+      "AboutServerDto": {
+        "type": "object",
+        "properties": {
+          "current_time": {
+            "type": "integer",
+            "description": "Server time in Unix seconds",
+            "example": 1531680780
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AboutServiceDto"
+            }
+          }
+        },
+        "required": [
+          "current_time",
+          "services"
+        ]
+      },
+      "AboutResponseDto": {
+        "type": "object",
+        "properties": {
+          "client": {
+            "$ref": "#/components/schemas/AboutClientDto"
+          },
+          "server": {
+            "$ref": "#/components/schemas/AboutServerDto"
+          }
+        },
+        "required": [
+          "client",
+          "server"
+        ]
+      },
+      "StringParameterDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "string"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "example": "Channel to watch."
+          },
+          "enum": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "description"
+        ]
+      },
+      "NumberParameterDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "integer",
+              "number"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "example": "Minutes between two checks."
+          },
+          "minimum": {
+            "type": "number"
+          },
+          "maximum": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "type",
+          "description"
+        ]
+      },
+      "BooleanParameterDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "boolean"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "example": "Include archived items."
+          }
+        },
+        "required": [
+          "type",
+          "description"
+        ]
+      },
+      "ParameterSchemaDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "object"
+            ]
+          },
+          "properties": {
+            "type": "object",
+            "description": "Each parameter by name",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/StringParameterDto"
+                },
+                {
+                  "$ref": "#/components/schemas/NumberParameterDto"
+                },
+                {
+                  "$ref": "#/components/schemas/BooleanParameterDto"
+                }
+              ]
+            }
+          },
+          "required": {
+            "description": "Names of the parameters a user must fill in",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "properties",
+          "required",
+          "additionalProperties"
+        ]
+      },
+      "PublishedKeyDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "text"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "example": "Text of the message."
+          }
+        },
+        "required": [
+          "key",
+          "type",
+          "description"
+        ]
+      },
+      "CatalogNodeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "message_received"
+          },
+          "name": {
+            "type": "string",
+            "example": "Message received"
+          },
+          "description": {
+            "type": "string",
+            "example": "A message reached a channel."
+          },
+          "parameters": {
+            "$ref": "#/components/schemas/ParameterSchemaDto"
+          },
+          "publishes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublishedKeyDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "parameters",
+          "publishes"
+        ]
+      },
+      "CatalogServiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "discord"
+          },
+          "name": {
+            "type": "string",
+            "example": "Discord"
+          },
+          "description": {
+            "type": "string",
+            "example": "Chat platform for communities."
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogNodeDto"
+            }
+          },
+          "reactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogNodeDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "actions",
+          "reactions"
+        ]
+      },
+      "CatalogResponseDto": {
+        "type": "object",
+        "properties": {
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogServiceDto"
+            }
+          }
+        },
+        "required": [
+          "services"
+        ]
+      },
+      "WorkflowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "definition": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The nodes of the workflow, as docs/workflows/README.md describes them"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether the trigger is watched"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "definition",
+          "enabled",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "ProblemDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "example": "definition.nodes.1.parameters.text"
+          },
+          "message": {
+            "type": "string",
+            "example": "\"trigger\" does not publish \"author\""
+          }
+        },
+        "required": [
+          "path",
+          "message"
+        ]
+      },
+      "InvalidRequestDto": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 400
+          },
+          "error": {
+            "type": "string",
+            "example": "Bad Request"
+          },
+          "message": {
+            "type": "string",
+            "example": "the workflow definition is invalid"
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProblemDto"
+            }
+          }
+        },
+        "required": [
+          "statusCode",
+          "error",
+          "message",
+          "problems"
+        ]
+      }
+    }
+  }
+}

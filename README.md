@@ -34,18 +34,18 @@ The three apps start, are tested, build, and run with Docker Compose. The server
 | Worker      | A second process of the server that takes workflow runs from a Redis queue ([ADR 0001](docs/adr/0001-file-de-jobs-bullmq-redis.md))                                                                                                                                                  |
 | Database    | PostgreSQL schema for accounts, service connections, workflows and runs ([docs/database](docs/database/README.md))                                                                                                                                                                   |
 | Web         | A home page in English and French, and the APK served at `/client.apk`                                                                                                                                                                                                               |
-| Mobile      | A home screen; the screen design is in [docs/design/mobile](docs/design/mobile/README.md)                                                                                                                                                                                            |
+| Mobile      | The server address, email sign-up and sign-in, sign-out; the screen design is in [docs/design/mobile](docs/design/mobile/README.md)                                                                                                                                                  |
 | Coming next | Real services, actions, reactions, the client screens                                                                                                                                                                                                                                |
 
 ## Repository layout
 
-| Folder        | Content                                             | Tooling                         |
-| ------------- | --------------------------------------------------- | ------------------------------- |
-| `apps/api`    | NestJS 12 application server, run by Bun, port 8080 | ESLint + Prettier, Vitest       |
-| `apps/web`    | Next.js 16 web client as a static export, port 8081 | Biome, Vitest + Testing Library |
-| `apps/mobile` | Expo SDK 58 Android client (React Native 0.88)      | Biome, Jest (`jest-expo`)       |
-| `apps/docs`   | Documentation site (Starlight on Astro)             | Biome                           |
-| `packages/*`  | Code shared between the apps (empty for now)        |                                 |
+| Folder                | Content                                                                | Tooling                         |
+| --------------------- | ---------------------------------------------------------------------- | ------------------------------- |
+| `apps/api`            | NestJS 12 application server, run by Bun, port 8080                    | ESLint + Prettier, Vitest       |
+| `apps/web`            | Next.js 16 web client as a static export, port 8081                    | Biome, Vitest + Testing Library |
+| `apps/mobile`         | Expo SDK 58 Android client (React Native 0.88)                         | Biome, Jest (`jest-expo`)       |
+| `apps/docs`           | Documentation site (Starlight on Astro)                                | Biome                           |
+| `packages/api-client` | API client generated from the OpenAPI document, used by web and mobile |                                 |
 
 ```
 area/
@@ -68,7 +68,7 @@ Each app has an `AGENTS.md` listing its pitfalls and where its reference documen
 
 - [Bun](https://bun.sh) 1.4.5: the repository's package manager and the API runtime (version in `packageManager`).
 - [Node.js](https://nodejs.org) 26 LTS: runs Next.js, Vitest, ESLint, Jest and Expo (version in `.node-version`).
-- Docker, for the images and Compose.
+- Docker, for the images, Compose, and the integration and end-to-end tests of the API.
 
 ## Getting started
 
@@ -78,7 +78,7 @@ bun install
 
 A single install at the root: the repository is a Bun workspace with a single `bun.lock`. It also sets up the git hooks (husky).
 
-The server needs PostgreSQL, Redis and an SMTP server. Copy the two environment files, fill `BETTER_AUTH_SECRET` in both (`openssl rand -base64 32`), start the three containers and apply the migrations:
+The server needs PostgreSQL, Redis and an SMTP server. Copy the two environment files, fill `BETTER_AUTH_SECRET` in `apps/api/.env` (`openssl rand -base64 32`; the root `.env` already holds a value for a local stack), start the three containers and apply the migrations:
 
 ```bash
 cp .env.example .env
@@ -86,6 +86,12 @@ cp apps/api/.env.example apps/api/.env
 docker compose up -d postgres redis mailpit
 bun run --cwd apps/api db:migrate
 ```
+
+```bash
+bun run db:seed
+```
+
+Writes the development data to that database: one account that can sign in (`dev@area.local`, password `area-dev-password`) and one workflow it owns. Running it again creates no duplicate. See [`docs/database/README.md`](docs/database/README.md#development-seed).
 
 ```bash
 bun run dev
@@ -115,18 +121,33 @@ Serves the site on <http://localhost:4321/Area/>. `bun run dev` starts it with t
 
 ## Checks
 
-| Command             | Effect                                                                    |
-| ------------------- | ------------------------------------------------------------------------- |
-| `bun run lint`      | ESLint + Prettier (API), Biome (web, mobile), the web "client only" guard |
-| `bun run typecheck` | `tsc --noEmit` in each app                                                |
-| `bun run test`      | Unit tests of the three apps                                              |
-| `bun run test:e2e`  | API end-to-end tests                                                      |
-| `bun run build`     | API bundle, web static export, Android Metro bundle, documentation site   |
-| `bun run check`     | All of the above, as the CI runs it                                       |
+| Command                    | Effect                                                                    |
+| -------------------------- | ------------------------------------------------------------------------- |
+| `bun run lint`             | ESLint + Prettier (API), Biome (web, mobile), the web "client only" guard |
+| `bun run typecheck`        | `tsc --noEmit` in each app                                                |
+| `bun run test`             | Unit tests of the three apps                                              |
+| `bun run test:integration` | API integration tests, against throwaway containers                       |
+| `bun run test:e2e`         | API end-to-end tests, against throwaway containers                        |
+| `bun run build`            | API bundle, web static export, Android Metro bundle, documentation site   |
+| `bun run check`            | All of the above, as the CI runs it                                       |
 
 Every command accepts a filter: `bunx turbo run test --filter=@area/web`.
 
+The integration and end-to-end tests of the API need Docker running and nothing else: they start their own PostgreSQL, Redis and Mailpit with [Testcontainers](https://node.testcontainers.org/) and never touch the services of `docker compose`.
+
 The web app is a client of the API and nothing else: `bun run lint` fails if it contains a route handler (`src/app/**/route.ts`) or a `"use server"` directive.
+
+## Generated API client
+
+The web and mobile apps call the API through `@area/api-client` (`packages/api-client`), generated by [orval](https://orval.dev) from the API's OpenAPI document. Both the document (`openapi.json`) and the generated code are committed.
+
+```bash
+bun run api-client:generate
+```
+
+Run it after any change to a route or a DTO, and commit the result with that change. It builds the API without starting it (no database needed), writes `packages/api-client/openapi.json`, then regenerates `packages/api-client/src/generated/`. The API CI runs it again and fails if the committed client differs.
+
+Each app sets the API address before its first call: `NEXT_PUBLIC_API_URL` for the web (`apps/web/.env.example`), `EXPO_PUBLIC_API_URL` for the mobile app (`apps/mobile/.env.example`).
 
 ## Docker
 
@@ -135,21 +156,37 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Compose refuses to start until `.env` sets `BETTER_AUTH_SECRET`.
+The values of `.env.example` start a local stack as they are. Its `BETTER_AUTH_SECRET` is public: anywhere else than your machine, replace it with your own (`openssl rand -base64 32`). Compose refuses to start when it is empty.
 
-| Service         | Role                                                          | Port                    |
-| --------------- | ------------------------------------------------------------- | ----------------------- |
-| `server`        | API                                                           | 8080                    |
-| `client_web`    | Web client, served by nginx; exposes the APK at `/client.apk` | 8081                    |
-| `client_mobile` | Builds the Android APK, copies it to the shared volume, exits |                         |
-| `postgres`      | Database, credentials read from `.env`                        | 5432                    |
-| `migrate`       | Applies the pending Prisma migrations, then exits             |                         |
-| `redis`         | Job queue of the worker                                       | 6379                    |
-| `mailpit`       | Catches the emails the server sends, with a web interface     | 8025 (web), 1025 (SMTP) |
+| Service         | Role                                                          | Port                    | Healthy when                    |
+| --------------- | ------------------------------------------------------------- | ----------------------- | ------------------------------- |
+| `server`        | API                                                           | 8080                    | `GET /health/ready` answers 200 |
+| `worker`        | Takes the workflow runs from the Redis queue                  |                         | it listens to the queue         |
+| `client_web`    | Web client, served by nginx; exposes the APK at `/client.apk` | 8081                    | nginx answers on `/`            |
+| `client_mobile` | Builds the Android APK, copies it to the shared volume, exits |                         | exits, no healthcheck           |
+| `postgres`      | Database, credentials read from `.env`                        | 5432                    | `pg_isready` succeeds           |
+| `migrate`       | Applies the pending Prisma migrations, then exits             |                         | exits, no healthcheck           |
+| `redis`         | Job queue of the worker                                       | 6379                    | `redis-cli ping` answers        |
+| `mailpit`       | Catches the emails the server sends, with a web interface     | 8025 (web), 1025 (SMTP) | its own `readyz` check succeeds |
 
 `postgres`, `redis` and `mailpit` only listen on `127.0.0.1`.
 
-The migrations are applied on every `docker compose up`, with no manual command: `server` starts only once `migrate` has finished without an error. The commands to run them by hand are in [docs/database](docs/database/README.md#migrations).
+Each service starts once what it needs is healthy, or has exited without an error for the two jobs:
+
+| Service      | Waits for                                                 |
+| ------------ | --------------------------------------------------------- |
+| `migrate`    | `postgres` healthy                                        |
+| `server`     | `migrate` done; `postgres`, `redis` and `mailpit` healthy |
+| `worker`     | `migrate` done; `postgres` and `redis` healthy            |
+| `client_web` | `server` healthy, `client_mobile` done                    |
+
+```bash
+docker compose ps
+```
+
+Shows the state of each service: the six long-running ones read `healthy`, `migrate` and `client_mobile` read `Exited (0)`. The server stays healthy without a worker: `GET /health/ready` then reports the worker as `degraded`.
+
+The migrations are applied on every `docker compose up`, with no manual command: `server` and `worker` start only once `migrate` has finished without an error. The commands to run them by hand are in [docs/database](docs/database/README.md#migrations).
 
 The three Dockerfiles (`apps/*/docker/Dockerfile`) use the repository root as their build context. The API one also builds the worker, with `--target worker`. To get the APK alone:
 
@@ -165,7 +202,7 @@ One CI per app (`.github/workflows/api-ci.yml`, `web-ci.yml`, `mobile-ci.yml`), 
 
 `docs-ci.yml` lints and builds the documentation site when `apps/docs` changes, checks its internal links, and deploys it to GitHub Pages on a push to `main`.
 
-`repo-ci.yml` runs on every PR: commit messages (commitlint), Biome format and lint, `bun audit` (fails from a `high` vulnerability up).
+`repo-ci.yml` runs on every PR: commit messages (commitlint), Biome format and lint, `bun audit` (fails from a `high` vulnerability up). On a push to `main`, once those checks pass, its `mirror` job pushes every branch and tag to the Epitech repository (`EpitechPGE3-2026/G-YEP-500-NAN-5-1-area-2`). It needs the `GIT_SSH_PRIVATE_KEY` repository secret: a private SSH key with write access to that repository, authorized for the `EpitechPGE3-2026` organization's SSO.
 
 ## Conventions
 

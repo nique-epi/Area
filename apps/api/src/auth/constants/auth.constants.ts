@@ -21,6 +21,8 @@ export const USED_VERIFICATION_LINK_ERROR = {
   message: 'This verification link was already used',
 };
 
+export const SESSION_COOKIE_NAME = 'better-auth.session_token';
+
 // Path of Better Auth's route, relative to AUTH_BASE_PATH, as hooks see it.
 export const LINK_SOCIAL_PATH = '/link-social';
 

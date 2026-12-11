@@ -55,7 +55,7 @@ relative. The team made the clients' rule the rule of the API too.
    - `@generated/` for the Prisma client, which Prisma writes outside `src/`
      (`@generated/prisma/client.ts`, imported only by a module's `models/` file, `src/database/`
      and the tests);
-   - `@test/` for the e2e helpers under `test/` (`@test/support/smtp-capture.ts`);
+   - `@test/` for the e2e helpers under `test/` (`@test/support/mailbox.ts`);
    - `@package.json` for the app's own `package.json` (its version in the OpenAPI document, its
      dependencies in `scripts/build.ts`).
 2. **`bun run lint` refuses a relative import** in `src/`, `test/` and `scripts/`

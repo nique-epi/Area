@@ -181,7 +181,7 @@ This table is derived from the actual repo (AREA: Bun + Turborepo workspace, `ap
 
 | Gate                                                                                         | Source                     |
 | -------------------------------------------------------------------------------------------- | -------------------------- |
-| `bun run check` green (lint, typecheck, test, test:e2e, build of every app), with real output         | `package.json`, `turbo.json` |
+| `bun run check` green (lint, typecheck, test, test:integration, test:e2e, build of every app), with real output | `package.json`, `turbo.json` |
 | `bunx biome ci .` green (format and lint of the repo outside `apps/api` and `.claude/`)               | `biome.json`, `repo-ci.yml`  |
 | `docker compose build` green when a Dockerfile or `compose.yml` changes                               | `compose.yml`                |
 | The `commit-msg` (commitlint) and `pre-commit` (lint-staged) hooks are never bypassed (`--no-verify`) | `.husky/`                    |

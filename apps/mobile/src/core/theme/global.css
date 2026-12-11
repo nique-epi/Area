@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "uniwind";
 
+@source "../..";
+
 /* Design tokens of the AREA mobile app, as RGB channels so Tailwind can apply opacity
    (bg-primary/90). The light values come from the design canvas; the dark ones are
    gluestack's defaults, kept until a dark theme is designed. */

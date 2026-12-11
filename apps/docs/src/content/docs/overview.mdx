@@ -81,7 +81,7 @@ flowchart LR
   classDef external fill:#b45309,stroke:#b45309,color:#ffffff
 ```
 
-`client_mobile` builds the APK, copies it to the volume and exits. `client_web`, nginx on port 8081, starts only once `client_mobile` has completed successfully. The table of every Compose service and its port is in the [README](https://github.com/nique-epi/area#docker).
+`client_mobile` builds the APK, copies it to the volume and exits. `client_web`, nginx on port 8081, starts only once `client_mobile` has completed successfully and the server is healthy. The table of every Compose service and its port is in the [README](https://github.com/nique-epi/area#docker).
 
 ## What exists today
 
@@ -91,9 +91,11 @@ flowchart LR
 | Liveness probe `GET /health/live` | Available |
 | Readiness probe `GET /health/ready`: database, Redis and worker | Available |
 | API description (OpenAPI) on `/docs` | Available |
+| API client generated from that description, shared by the web and mobile clients | Available |
 | Database schema: accounts, service connections, workflows, runs | Available |
 | Queue and worker of workflow runs | Available |
+| Workflow routes: create, read, change, delete, turn on and off | Available |
 | Web home page, in English and French | Available |
-| Mobile home screen | Available |
+| Mobile: server address, email sign-up and sign-in, sign-out | Available |
 | Service connectors, `GET /about.json` and the catalogue `GET /services` | Available |
 | Real services, their Actions, hooks and REActions | Not yet written |

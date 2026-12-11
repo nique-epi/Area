@@ -1,0 +1,34 @@
+meta {
+  name: Disable a workflow
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/workflows/{{workflowId}}
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: better-auth.session_token={{sessionToken}}
+}
+
+body:json {
+  {
+    "enabled": false
+  }
+}
+
+docs {
+  Changes the name, the definition or the state of a workflow: only the fields
+  sent change. Turning it off removes the polling of its trigger, turning it
+  on adds it back.
+}
+
+tests {
+  test("disables the workflow", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().enabled).to.equal(false);
+  });
+}
