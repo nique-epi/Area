@@ -22,3 +22,14 @@ export const USED_VERIFICATION_LINK_ERROR = {
 };
 
 export const SESSION_COOKIE_NAME = 'better-auth.session_token';
+
+// Path of Better Auth's route, relative to AUTH_BASE_PATH, as hooks see it.
+export const LINK_SOCIAL_PATH = '/link-social';
+
+// Services are plugged in with link-social only: nobody signs in to AREA
+// through a provider.
+export const DISABLED_AUTH_PATHS = ['/sign-in/social'];
+
+export const DISCORD_API_URL = 'https://discord.com/api';
+export const DISCORD_AUTHORIZATION_URL = 'https://discord.com/oauth2/authorize';
+export const DISCORD_TOKEN_URL = 'https://discord.com/api/oauth2/token';
