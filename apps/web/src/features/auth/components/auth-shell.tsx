@@ -16,7 +16,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         <LocaleSwitcher />
       </header>
       <main className="flex flex-1 items-start justify-center px-4 pt-6 pb-12 md:items-center md:pt-0">
-        <div className="w-full max-w-sm rounded-lg border border-border bg-background p-6 md:p-8">
+        <div className="w-full max-w-sm overflow-hidden rounded-lg border border-border bg-background p-6 md:p-8">
           {children}
         </div>
       </main>
