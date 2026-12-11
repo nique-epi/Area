@@ -144,16 +144,16 @@ Aucune limite ne porte sur le nombre de réactions.
 | `greater_than`, `greater_than_or_equal`, `less_than`, `less_than_or_equal` | nombre                 |
 
 `conditionHolds` dit si une comparaison est vraie ; `successorAfter` donne l'`id` du nœud par
-lequel le run continue, ou `null` quand la branche choisie est vide. Aucun exécuteur ne les
-appelle encore.
+lequel le run continue, ou `null` quand la branche choisie est vide. L'exécuteur du worker les
+appelle à chaque condition.
 
 ## La substitution à l'exécution
 
 Avant d'appeler une réaction, le moteur remplace chaque référence `{{ nœud.clé }}` de ses
 paramètres par la valeur que ce nœud a publiée pendant le run. `resolvedParameters` fait ce
 remplacement : il reçoit les paramètres d'un nœud et ce que les nœuds du run ont publié, rangé
-par `id` de nœud puis par clé, et rend les paramètres prêts à envoyer. Aucun exécuteur ne
-l'appelle encore.
+par `id` de nœud puis par clé, et rend les paramètres prêts à envoyer. L'exécuteur du worker
+l'appelle avant chaque réaction.
 
 ```ts
 resolvedParameters(
@@ -178,16 +178,29 @@ qu'il a publié `null`. Un texte vide, `0` et `false` sont des valeurs présente
 
 Le sujet laisse ces points à l'équipe. Ils sont décidés ainsi :
 
-| Question                             | Décision                                                                                                     |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| Forme du JSON                        | Une liste à plat où chaque nœud nomme son successeur, plutôt qu'un arbre imbriqué                            |
-| Branche vide                         | Valide : le run s'arrête. Deux branches vides sont refusées, car la condition ne servirait à rien            |
-| Casse du texte                       | Les cinq opérateurs de texte ignorent la casse : « URGENT » contient « urgent »                              |
-| Type des valeurs de paramètres       | Non contrôlé à l'enregistrement : un `{{ … }}` peut alimenter un paramètre numérique. Seuls les noms le sont |
-| Valeur du mauvais type à l'exécution | La comparaison lève `ConditionTypeError` : le run échoue au lieu de prendre une branche au hasard            |
-| Statut d'une définition refusée      | 400, comme toute entrée invalide de l'API                                                                    |
-| Valeur absente à l'exécution         | La substitution lève `MissingValueError` : le run échoue au lieu d'envoyer un texte troué au service         |
-| Type d'une valeur substituée         | Une référence seule garde le type publié ; mêlée à du texte, la valeur devient du texte                      |
+| Question                             | Décision                                                                                                                                                                                                                                                                         |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Forme du JSON                        | Une liste à plat où chaque nœud nomme son successeur, plutôt qu'un arbre imbriqué                                                                                                                                                                                                |
+| Branche vide                         | Valide : le run s'arrête. Deux branches vides sont refusées, car la condition ne servirait à rien                                                                                                                                                                                |
+| Casse du texte                       | Les cinq opérateurs de texte ignorent la casse : « URGENT » contient « urgent »                                                                                                                                                                                                  |
+| Type des valeurs de paramètres       | Non contrôlé à l'enregistrement : un `{{ … }}` peut alimenter un paramètre numérique. Seuls les noms le sont                                                                                                                                                                     |
+| Valeur du mauvais type à l'exécution | La comparaison lève `ConditionTypeError` : le run échoue au lieu de prendre une branche au hasard                                                                                                                                                                                |
+| Statut d'une définition refusée      | 400, comme toute entrée invalide de l'API                                                                                                                                                                                                                                        |
+| Valeur absente à l'exécution         | La substitution lève `MissingValueError` : le run échoue au lieu d'envoyer un texte troué au service                                                                                                                                                                             |
+| Type d'une valeur substituée         | Une référence seule garde le type publié ; mêlée à du texte, la valeur devient du texte                                                                                                                                                                                          |
+| Réaction qui échoue                  | Le run s'arrête sur ce nœud : il est enregistré `FAILED` avec l'`id` du nœud et le message, les réactions suivantes ne sont pas appelées, celles déjà faites ne sont pas annulées                                                                                                |
+| Type d'un paramètre à l'exécution    | Contrôlé juste avant la réaction, contre le type que le catalogue déclare : un texte dans un paramètre numérique, ou un nombre publié mis seul dans un paramètre texte, fait échouer le run sur ce nœud. Les bornes et les listes de valeurs du catalogue ne sont pas contrôlées |
+| Nouvel essai d'un run échoué         | Aucun pour l'instant                                                                                                                                                                                                                                                             |
+
+## L'exécution
+
+Le worker exécute un run avec `runNodes` (`apps/api/src/workflows/runs/services/helpers/execution.helper.ts`).
+Il reçoit la définition, ce que le trigger a publié et la fonction qui appelle une réaction. Il part
+du trigger et suit `next`, ou la branche que la condition choisit, jusqu'à un nœud sans successeur.
+Ce qu'une réaction publie est rangé sous l'`id` de son nœud et devient lisible par les nœuds suivants.
+
+Toute erreur levée sur un nœud est rendue dans une `NodeFailedError` qui porte l'`id` du nœud ;
+`failureOf` en tire ce que le run enregistre (`failedNodeId` et `error`).
 
 ## Où intervenir
 
@@ -198,6 +211,7 @@ Le sujet laisse ces points à l'équipe. Ils sont décidés ainsi :
 | Ajouter un opérateur                        | `constants/definitions.constants.ts`, puis `services/helpers/condition.helper.ts` |
 | Changer la syntaxe d'une référence          | `constants/definitions.constants.ts`, `services/helpers/reference.helper.ts`      |
 | Changer ce qui remplace une référence       | `services/helpers/substitution.helper.ts`                                         |
+| Changer le parcours des nœuds d'un run      | `apps/api/src/workflows/runs/services/helpers/execution.helper.ts`                |
 | Changer la réponse d'une définition refusée | `services/definitions.service.ts`                                                 |
 
 Les chemins sont relatifs à `apps/api/src/workflows/definitions/`.
