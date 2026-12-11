@@ -55,7 +55,9 @@ test('lists the workflows once the session is known', async () => {
   renderInLocale(<DashboardPage />);
 
   expect(await screen.findByText(WORKFLOW.name)).toBeDefined();
-  expect(requestOf(fetchMock, 1).url).toBe(`${API_URL}/workflows`);
+  const request = requestOf(fetchMock, 1);
+  expect(request.url).toBe(`${API_URL}/workflows`);
+  expect(request.init?.credentials).toBe('include');
 });
 
 test('sends a visitor without a session to the sign-in page', async () => {
