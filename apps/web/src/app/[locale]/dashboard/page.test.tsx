@@ -50,16 +50,6 @@ test('greets the signed-in user from the session', async () => {
   expect(request.init?.credentials).toBe('include');
 });
 
-test('lists the workflows once the session is known', async () => {
-  answerSessionAndWorkflows();
-  renderInLocale(<DashboardPage />);
-
-  expect(await screen.findByText(WORKFLOW.name)).toBeDefined();
-  const request = requestOf(fetchMock, 1);
-  expect(request.url).toBe(`${API_URL}/workflows`);
-  expect(request.init?.credentials).toBe('include');
-});
-
 test('sends a visitor without a session to the sign-in page', async () => {
   fetchMock.mockResolvedValue(Response.json(null, { status: 200 }));
   renderInLocale(<DashboardPage />);

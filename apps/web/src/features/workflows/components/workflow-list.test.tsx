@@ -16,13 +16,19 @@ import { WORKFLOW } from '@/test/support';
 const MAIL = WORKFLOW;
 const ISSUE = {
   ...MAIL,
-  id: 'w2',
+  id: '7d2e4a10-8f35-4c6b-a1d9-2e3f4a5b6c02',
   name: 'Issue vers Drive',
   enabled: false,
 };
 const EMPTY_TEXT = "Vous n'avez pas encore de workflow.";
-const SERVER_ERROR: Reply = { status: 500, body: { statusCode: 500 } };
-const NO_SESSION: Reply = { status: 401, body: { statusCode: 401 } };
+const SERVER_ERROR: Reply = {
+  status: 500,
+  body: { statusCode: 500, message: 'Internal server error' },
+};
+const NO_SESSION: Reply = {
+  status: 401,
+  body: { statusCode: 401, message: 'Unauthorized' },
+};
 
 let server: ApiServer;
 let saved: (typeof MAIL)[];
@@ -145,6 +151,19 @@ test.each([
     expect(isOn(workflow.name)).toBe(String(enabled));
   },
 );
+
+test('shows the state the server answers, not the one that was asked for', async () => {
+  answerChange = () => ({ status: 200, body: MAIL });
+  openPage();
+  const mailSwitch = await findSwitch(MAIL.name);
+  fireEvent.click(mailSwitch);
+
+  expect(mailSwitch.getAttribute('aria-disabled')).toBe('true');
+  await waitFor(() =>
+    expect(mailSwitch.getAttribute('aria-disabled')).toBeNull(),
+  );
+  expect(isOn(MAIL.name)).toBe('true');
+});
 
 test('keeps the server state and the focus until the API answers, and sends one request', async () => {
   let release = () => {};

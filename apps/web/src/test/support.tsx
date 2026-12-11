@@ -10,7 +10,7 @@ import fr from '@/messages/fr.json';
 export const API_URL = 'http://api.test';
 
 export const WORKFLOW: WorkflowDto = {
-  id: 'w1',
+  id: '0b9c1f6e-3c1d-4a53-9d0e-5f6a7b8c9d01',
   name: 'Mail vers Discord',
   definition: { nodes: [] },
   enabled: true,
