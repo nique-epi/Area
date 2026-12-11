@@ -12,6 +12,9 @@ import type {
 } from '@/workflows/library/validators/library.dto.ts';
 import { PollingService } from '@/workflows/polling/index.ts';
 
+const unknownWorkflow = (id: string) =>
+  new NotFoundException(`no workflow ${id}`);
+
 /** Saves the workflows of a user and keeps their polling in step with them. */
 @Injectable()
 export class LibraryService {
@@ -45,7 +48,7 @@ export class LibraryService {
   async get(id: string, userId: string): Promise<Workflow> {
     const workflow = await this.workflows.findOwned(id, userId);
     if (!workflow) {
-      throw new NotFoundException(`no workflow ${id}`);
+      throw unknownWorkflow(id);
     }
     return workflow;
   }
@@ -71,7 +74,7 @@ export class LibraryService {
       enabled: input.enabled,
     });
     if (!after) {
-      throw new NotFoundException(`no workflow ${id}`);
+      throw unknownWorkflow(id);
     }
     if (disabling) {
       await this.polling.unschedule(id);
@@ -81,7 +84,7 @@ export class LibraryService {
 
   async delete(id: string, userId: string): Promise<void> {
     if (!(await this.workflows.deleteOwned(id, userId))) {
-      throw new NotFoundException(`no workflow ${id}`);
+      throw unknownWorkflow(id);
     }
     await this.polling.unschedule(id);
   }

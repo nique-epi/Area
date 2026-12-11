@@ -21,4 +21,4 @@ export type PublishedValue = z.infer<typeof publishedValueSchema>;
 export type Reference = ConditionNode['reference'];
 
 /** One reason a definition is refused, with the place it was found. */
-export type DefinitionProblem = { path: string; message: string };
+export type { RequestProblem as DefinitionProblem } from '@/app.validation.ts';

@@ -262,16 +262,6 @@ function referenceProblems(
   });
 }
 
-/** Turns the issues of a refused shape into problems, each with its dotted path. */
-export function shapeProblems(
-  issues: { path: PropertyKey[]; message: string }[],
-): DefinitionProblem[] {
-  return issues.map(({ path, message }) => ({
-    path: path.map(String).join('.'),
-    message,
-  }));
-}
-
 /** Lists what makes a definition invalid against the catalogue; empty when it can be saved. */
 export function definitionProblems(
   { nodes }: WorkflowDefinition,

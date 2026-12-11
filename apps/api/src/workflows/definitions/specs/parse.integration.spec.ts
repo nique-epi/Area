@@ -1,31 +1,11 @@
 import { Test } from '@nestjs/testing';
 import { FakeConnectorsModule } from '@/connectors/registry/specs/fake-connectors.module.ts';
 import { DefinitionsModule } from '@/workflows/definitions/definitions.module.ts';
+import { repeat } from '@/workflows/definitions/specs/echo-definition.fixture.ts';
 import {
   DefinitionsService,
   InvalidDefinitionException,
 } from '@/workflows/definitions/services/definitions.service.ts';
-
-const repeat = {
-  nodes: [
-    {
-      id: 'trigger',
-      type: 'trigger',
-      service: 'echo',
-      action: 'message_received',
-      parameters: { channel: 'general' },
-      next: 'answer',
-    },
-    {
-      id: 'answer',
-      type: 'reaction',
-      service: 'echo',
-      reaction: 'send_message',
-      parameters: { channel: 'general', text: 'Heard {{ trigger.text }}' },
-      next: null,
-    },
-  ],
-};
 
 async function bootDefinitions() {
   const moduleRef = await Test.createTestingModule({

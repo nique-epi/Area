@@ -1,39 +1,18 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { Test } from '@nestjs/testing';
 import { Queue } from 'bullmq';
 import request from 'supertest';
-import { AppModule } from '@/app.module.ts';
 import type { RequestProblem } from '@/app.validation.ts';
 import { FakeConnectorsModule } from '@/connectors/registry/specs/fake-connectors.module.ts';
 import { PrismaService } from '@/database/index.ts';
+import { repeat } from '@/workflows/definitions/specs/echo-definition.fixture.ts';
 import type { WorkflowDto } from '@/workflows/library/validators/library.dto.ts';
 import { POLLS_QUEUE } from '@/workflows/polling/jobs/index.ts';
 import {
+  createAuthTestApp,
   deleteUser,
   signInVerifiedUser,
   uniqueEmail,
 } from '@test/test-helpers/auth-app.test-helper.ts';
-
-const repeat = {
-  nodes: [
-    {
-      id: 'trigger',
-      type: 'trigger',
-      service: 'echo',
-      action: 'message_received',
-      parameters: { channel: 'general' },
-      next: 'answer',
-    },
-    {
-      id: 'answer',
-      type: 'reaction',
-      service: 'echo',
-      reaction: 'send_message',
-      parameters: { channel: 'general', text: 'Heard {{ trigger.text }}' },
-      next: null,
-    },
-  ],
-};
 
 const unknownKey = {
   nodes: [
@@ -65,13 +44,7 @@ describe('workflows (e2e)', () => {
     (await polls.getJobScheduler(id)) !== undefined;
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule, FakeConnectorsModule],
-    }).compile();
-    app = moduleRef.createNestApplication<NestExpressApplication>({
-      bodyParser: false,
-    });
-    await app.init();
+    app = await createAuthTestApp([FakeConnectorsModule]);
     prisma = app.get(PrismaService);
     polls = new Queue(POLLS_QUEUE, {
       connection: { url: process.env.REDIS_URL },

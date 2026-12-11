@@ -24,13 +24,16 @@ export function requestProblems(issues: Issues): RequestProblem[] {
   }));
 }
 
-/** Answers 400 with every reason a request is refused. */
-export class InvalidRequestException extends BadRequestException {
-  constructor(readonly problems: RequestProblem[]) {
+/** Answers 400 with a message and every reason the request is refused. */
+export class ProblemsException extends BadRequestException {
+  constructor(
+    message: string,
+    readonly problems: RequestProblem[],
+  ) {
     super({
       statusCode: HttpStatus.BAD_REQUEST,
       error: 'Bad Request',
-      message: 'the request is invalid',
+      message,
       problems,
     });
   }
@@ -39,5 +42,5 @@ export class InvalidRequestException extends BadRequestException {
 export const createValidationPipe = (): StandardSchemaValidationPipe =>
   new StandardSchemaValidationPipe({
     exceptionFactory: (issues) =>
-      new InvalidRequestException(requestProblems(issues)),
+      new ProblemsException('the request is invalid', requestProblems(issues)),
   });
