@@ -2,6 +2,8 @@ import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { DiscoveryService } from '@nestjs/core';
 import { CONNECTOR_KEY } from '@/connectors/registry/decorators/connector.decorator.ts';
 import type {
+  PublishedValues,
+  ReactionCall,
   ServiceConnector,
   ServiceDefinition,
 } from '@/connectors/registry/models/connector.model.ts';
@@ -18,6 +20,18 @@ export class UnknownServiceError extends Error {
 
   constructor(readonly serviceId: string) {
     super(`no connector serves the service "${serviceId}"`);
+  }
+}
+
+/** Error thrown when a connector is asked for a reaction it cannot carry out. */
+export class ReactionNotSupportedError extends Error {
+  override readonly name = 'ReactionNotSupportedError';
+
+  constructor(
+    readonly serviceId: string,
+    readonly reaction: string,
+  ) {
+    super(`the connector of "${serviceId}" does not carry out "${reaction}"`);
   }
 }
 
@@ -51,6 +65,14 @@ export class RegistryService implements OnModuleInit {
       throw new UnknownServiceError(serviceId);
     }
     return connector;
+  }
+
+  react(serviceId: string, call: ReactionCall): Promise<PublishedValues> {
+    const connector = this.get(serviceId);
+    if (!connector.react) {
+      throw new ReactionNotSupportedError(serviceId, call.reaction);
+    }
+    return connector.react(call);
   }
 
   definitions(): ServiceDefinition[] {
