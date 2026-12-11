@@ -4,9 +4,7 @@
     "description": "Automatisez des actions et des réactions entre vos services."
   },
   "HomePage": {
-    "title": "AREA",
-    "signIn": "Se connecter",
-    "signUp": "Créer un compte"
+    "signIn": "Se connecter"
   },
   "LocaleSwitcher": {
     "label": "Langue"
