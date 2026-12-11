@@ -74,6 +74,19 @@ test('refuses an unconfirmed account with a message', async () => {
     "Ce compte n'est pas encore confirmé. Ouvrez le lien reçu par email, puis reconnectez-vous.",
   );
   expect(routerMock.replace).not.toHaveBeenCalled();
+  expect(
+    screen
+      .getByRole('link', { name: 'Recevoir un nouveau lien' })
+      .getAttribute('href'),
+  ).toBe('/fr/verify-email');
+});
+
+test('does not submit while a required field is empty', () => {
+  renderInLocale(<SignInPage />);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
+
+  expect(fetchMock).not.toHaveBeenCalled();
 });
 
 test('says the email or the password is wrong', async () => {
@@ -133,6 +146,12 @@ test('renders the page and its errors in English', async () => {
   );
   renderInLocale(<SignInPage />, 'en');
 
+  fireEvent.change(screen.getByLabelText('Email'), {
+    target: { value: 'lea@example.com' },
+  });
+  fireEvent.change(screen.getByLabelText('Password'), {
+    target: { value: 'correct horse' },
+  });
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
   expect((await screen.findByRole('alert')).textContent).toBe(

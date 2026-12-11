@@ -7,10 +7,15 @@ import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
 import { TextField } from '@/components/text-field';
 import { TextLink } from '@/components/text-link';
-import { AuthErrorNotice } from '@/features/auth/components/auth-error-notice';
+import {
+  AuthErrorNotice,
+  useFieldError,
+} from '@/features/auth/components/auth-error-notice';
 import { AuthHeading } from '@/features/auth/components/auth-heading';
 import { authErrorFromCode } from '@/features/auth/lib/auth-errors';
 import {
+  VERIFIED_PARAM,
+  VERIFIED_VALUE,
   verifyEmailCallbackUrl,
   WITH_SESSION_COOKIE,
 } from '@/features/auth/lib/session';
@@ -24,8 +29,13 @@ export function VerifyEmailPanel() {
   const t = useTranslations('VerifyEmail');
   const tAuth = useTranslations('Auth');
   const locale = useLocale();
-  const linkError = authErrorFromCode(useSearchParams().get(ERROR_PARAM));
+  const params = useSearchParams();
+  const linkError = authErrorFromCode(params.get(ERROR_PARAM));
+  const isConfirmed =
+    params.get(VERIFIED_PARAM) === VERIFIED_VALUE &&
+    (!linkError || linkError === 'EMAIL_ALREADY_VERIFIED');
   const { error, isPending, run } = useAuthRequest(linkError);
+  const fieldError = useFieldError(error);
   const [isResent, setIsResent] = useState(false);
 
   async function resend(event: FormEvent<HTMLFormElement>) {
@@ -43,7 +53,7 @@ export function VerifyEmailPanel() {
     setIsResent(response !== null);
   }
 
-  if (!linkError || linkError === 'EMAIL_ALREADY_VERIFIED') {
+  if (isConfirmed) {
     return (
       <div className="grid gap-4">
         <AuthHeading title={t('confirmedTitle')} />
@@ -54,8 +64,11 @@ export function VerifyEmailPanel() {
   }
 
   return (
-    <form onSubmit={resend} noValidate className="grid gap-4">
-      <AuthHeading title={t('failedTitle')} subtitle={t('resendBody')} />
+    <form onSubmit={resend} className="grid gap-4">
+      <AuthHeading
+        title={linkError ? t('failedTitle') : t('requestTitle')}
+        subtitle={t('resendBody')}
+      />
       <AuthErrorNotice error={error} />
       {isResent ? <Notice tone="success">{t('resent')}</Notice> : null}
       <TextField
@@ -64,6 +77,7 @@ export function VerifyEmailPanel() {
         type="email"
         autoComplete="email"
         required
+        error={fieldError('email')}
       />
       <Button type="submit" isPending={isPending}>
         {t('resend')}

@@ -44,7 +44,7 @@ test('sends the account to the sign-up route with the confirmation page as callb
     name: 'Léa Martin',
     email: 'lea@example.com',
     password: 'correct horse',
-    callbackURL: `${window.location.origin}/fr/verify-email`,
+    callbackURL: `${window.location.origin}/fr/verify-email?verified=1`,
   });
 });
 
@@ -62,6 +62,11 @@ test('tells the user where the confirmation link was sent', async () => {
   expect(
     screen.getByRole('link', { name: 'Se connecter' }).getAttribute('href'),
   ).toBe('/fr/sign-in');
+  expect(
+    screen
+      .getByRole('link', { name: 'Recevoir un nouveau lien' })
+      .getAttribute('href'),
+  ).toBe('/fr/verify-email');
 });
 
 test('shows a password error from the API under the password field', async () => {

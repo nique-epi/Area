@@ -45,7 +45,8 @@
     "signIn": "Sign in",
     "sentTitle": "Check your email",
     "sentBody": "We sent a link to {email}. Open it to activate your account.",
-    "sentHint": "Nothing yet? Check your spam folder."
+    "sentHint": "Nothing yet? Check your spam folder.",
+    "resendLink": "Send me a new link"
   },
   "VerifyEmail": {
     "metaTitle": "Confirmation · AREA",
@@ -53,6 +54,7 @@
     "confirmedTitle": "Account confirmed",
     "confirmedBody": "Your email address is confirmed. You can sign in now.",
     "failedTitle": "Invalid link",
+    "requestTitle": "Get a confirmation link",
     "resendBody": "Enter your email to get a new link.",
     "resend": "Send a new link",
     "resent": "If an unconfirmed account exists for this address, a new link is on its way.",
@@ -65,7 +67,8 @@
     "subtitle": "Good to see you again.",
     "submit": "Sign in",
     "noAccount": "No account yet?",
-    "signUp": "Create an account"
+    "signUp": "Create an account",
+    "resendLink": "Send me a new link"
   },
   "Dashboard": {
     "metaTitle": "Home · AREA",

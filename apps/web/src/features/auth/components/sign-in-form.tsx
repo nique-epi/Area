@@ -15,7 +15,7 @@ import { WITH_SESSION_COOKIE } from '@/features/auth/lib/session';
 import { useAuthRequest } from '@/features/auth/lib/use-auth-request';
 import { useRouter } from '@/i18n/navigation';
 import { signInEmail } from '@/lib/api-client';
-import { DASHBOARD_PATH, SIGN_UP_PATH } from '@/lib/routes';
+import { DASHBOARD_PATH, SIGN_UP_PATH, VERIFY_EMAIL_PATH } from '@/lib/routes';
 
 export function SignInForm() {
   const t = useTranslations('SignIn');
@@ -40,7 +40,7 @@ export function SignInForm() {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-4">
+    <form onSubmit={submit} className="grid gap-4">
       <AuthHeading title={t('title')} subtitle={t('subtitle')} />
       <TextField
         label={tAuth('email')}
@@ -58,6 +58,9 @@ export function SignInForm() {
         error={fieldError('password')}
       />
       <AuthErrorNotice error={error} />
+      {error === 'EMAIL_NOT_VERIFIED' ? (
+        <TextLink href={VERIFY_EMAIL_PATH}>{t('resendLink')}</TextLink>
+      ) : null}
       <Button type="submit" isPending={isPending}>
         {t('submit')}
       </Button>

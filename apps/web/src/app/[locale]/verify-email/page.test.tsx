@@ -18,7 +18,8 @@ beforeEach(() => {
   search.params = new URLSearchParams();
 });
 
-test('confirms the account when the API redirects without an error', () => {
+test('confirms the account when the API redirects to the callback without an error', () => {
+  search.params = new URLSearchParams({ verified: '1' });
   renderInLocale(<VerifyEmailPage />);
 
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
@@ -33,7 +34,10 @@ test('confirms the account when the API redirects without an error', () => {
 });
 
 test('treats a link used twice as a confirmed account', () => {
-  search.params = new URLSearchParams({ error: 'EMAIL_ALREADY_VERIFIED' });
+  search.params = new URLSearchParams({
+    verified: '1',
+    error: 'EMAIL_ALREADY_VERIFIED',
+  });
   renderInLocale(<VerifyEmailPage />);
 
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
@@ -41,8 +45,21 @@ test('treats a link used twice as a confirmed account', () => {
   );
 });
 
+test('does not claim a confirmation when the page is opened directly', () => {
+  renderInLocale(<VerifyEmailPage />);
+
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+    'Recevoir un lien de confirmation',
+  );
+  expect(screen.queryByText('Compte confirmé')).toBeNull();
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
 test('explains an expired link', () => {
-  search.params = new URLSearchParams({ error: 'TOKEN_EXPIRED' });
+  search.params = new URLSearchParams({
+    verified: '1',
+    error: 'TOKEN_EXPIRED',
+  });
   renderInLocale(<VerifyEmailPage />);
 
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
@@ -80,11 +97,12 @@ test('sends a new link back to the confirmation page', async () => {
   expect(request.init?.credentials).toBe('include');
   expect(request.body).toEqual({
     email: 'lea@example.com',
-    callbackURL: `${window.location.origin}/fr/verify-email`,
+    callbackURL: `${window.location.origin}/fr/verify-email?verified=1`,
   });
 });
 
 test('renders the page in English', () => {
+  search.params = new URLSearchParams({ verified: '1' });
   renderInLocale(<VerifyEmailPage />, 'en');
 
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(

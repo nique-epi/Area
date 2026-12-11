@@ -45,7 +45,8 @@
     "signIn": "Se connecter",
     "sentTitle": "Vérifiez vos emails",
     "sentBody": "Nous avons envoyé un lien à {email}. Ouvrez-le pour activer votre compte.",
-    "sentHint": "Rien reçu ? Regardez dans les indésirables."
+    "sentHint": "Rien reçu ? Regardez dans les indésirables.",
+    "resendLink": "Recevoir un nouveau lien"
   },
   "VerifyEmail": {
     "metaTitle": "Confirmation · AREA",
@@ -53,6 +54,7 @@
     "confirmedTitle": "Compte confirmé",
     "confirmedBody": "Votre adresse email est confirmée. Vous pouvez maintenant vous connecter.",
     "failedTitle": "Lien invalide",
+    "requestTitle": "Recevoir un lien de confirmation",
     "resendBody": "Entrez votre email pour recevoir un nouveau lien.",
     "resend": "Renvoyer le lien",
     "resent": "Si un compte non confirmé existe pour cette adresse, un nouveau lien vient de partir.",
@@ -65,7 +67,8 @@
     "subtitle": "Content de vous revoir.",
     "submit": "Se connecter",
     "noAccount": "Pas encore de compte ?",
-    "signUp": "Créer un compte"
+    "signUp": "Créer un compte",
+    "resendLink": "Recevoir un nouveau lien"
   },
   "Dashboard": {
     "metaTitle": "Accueil · AREA",

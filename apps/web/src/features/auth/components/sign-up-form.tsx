@@ -18,7 +18,7 @@ import {
 } from '@/features/auth/lib/session';
 import { useAuthRequest } from '@/features/auth/lib/use-auth-request';
 import { signUpWithEmailAndPassword } from '@/lib/api-client';
-import { SIGN_IN_PATH } from '@/lib/routes';
+import { SIGN_IN_PATH, VERIFY_EMAIL_PATH } from '@/lib/routes';
 
 export function SignUpForm() {
   const t = useTranslations('SignUp');
@@ -52,13 +52,14 @@ export function SignUpForm() {
         <AuthHeading title={t('sentTitle')} />
         <Notice tone="success">{t('sentBody', { email: sentTo })}</Notice>
         <p className="text-muted-foreground text-sm">{t('sentHint')}</p>
+        <TextLink href={VERIFY_EMAIL_PATH}>{t('resendLink')}</TextLink>
         <TextLink href={SIGN_IN_PATH}>{t('signIn')}</TextLink>
       </div>
     );
   }
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-4">
+    <form onSubmit={submit} className="grid gap-4">
       <AuthHeading title={t('title')} subtitle={t('subtitle')} />
       <TextField
         label={tAuth('name')}
