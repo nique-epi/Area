@@ -60,6 +60,12 @@ export class ProblemDto {
   message!: string;
 }
 
+/** Body of GET /workflows. */
+export class WorkflowListDto {
+  @ApiProperty({ type: [WorkflowDto] })
+  workflows!: WorkflowDto[];
+}
+
 /** Body of a 400 answer. */
 export class InvalidRequestDto {
   @ApiProperty({ example: 400 })

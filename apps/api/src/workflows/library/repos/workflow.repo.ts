@@ -16,7 +16,7 @@ export class WorkflowRepo {
   listOwned(userId: string): Promise<Workflow[]> {
     return this.prisma.workflow.findMany({
       where: { userId },
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
   }
 
