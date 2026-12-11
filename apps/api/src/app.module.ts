@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
+import { APP_PIPE } from '@nestjs/core';
 import { AboutModule } from '@/about/index.ts';
+import { createValidationPipe } from '@/app.validation.ts';
 import { AuthModule } from '@/auth/index.ts';
 import { CatalogModule } from '@/connectors/catalog/index.ts';
 import { DatabaseModule } from '@/database/index.ts';
@@ -15,5 +17,6 @@ import { QueueModule } from '@/queue/index.ts';
     AboutModule,
     CatalogModule,
   ],
+  providers: [{ provide: APP_PIPE, useFactory: createValidationPipe }],
 })
 export class AppModule {}
