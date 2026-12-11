@@ -1,0 +1,27 @@
+import { z } from 'zod';
+import type { RunCursor } from '@/workflows/runs/models/workflow-run.model.ts';
+
+const cursorSchema = z.tuple([z.iso.datetime(), z.uuid()]);
+
+/** Writes a cursor as an opaque base64url token. */
+export function encodeRunCursor({ startedAt, id }: RunCursor): string {
+  return Buffer.from(JSON.stringify([startedAt.toISOString(), id])).toString(
+    'base64url',
+  );
+}
+
+/** Reads a token written by encodeRunCursor; null for anything else. */
+export function decodeRunCursor(token: string): RunCursor | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(Buffer.from(token, 'base64url').toString('utf8'));
+  } catch {
+    return null;
+  }
+  const result = cursorSchema.safeParse(parsed);
+  if (!result.success) {
+    return null;
+  }
+  const [startedAt, id] = result.data;
+  return { startedAt: new Date(startedAt), id };
+}

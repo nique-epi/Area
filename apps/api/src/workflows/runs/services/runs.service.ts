@@ -7,13 +7,20 @@ import {
   type ExecuteRunJob,
   RUNS_QUEUE,
 } from '@/workflows/runs/jobs/index.ts';
+import type {
+  RunCursor,
+  RunPage,
+} from '@/workflows/runs/models/workflow-run.model.ts';
 import { WorkflowRunRepo } from '@/workflows/runs/repos/workflow-run.repo.ts';
+import { ExecutorService } from '@/workflows/runs/services/helpers/executor.service.ts';
+import { failureMessage } from '@/workflows/runs/services/helpers/failure.helper.ts';
 
-/** Queues the runs of a workflow and executes them in the worker. */
+/** Queues the runs of a workflow, executes them in the worker and reads their history. */
 @Injectable()
 export class RunsService {
   constructor(
     private readonly runs: WorkflowRunRepo,
+    private readonly executor: ExecutorService,
     @InjectQueue(RUNS_QUEUE) private readonly queue: Queue<ExecuteRunJob>,
   ) {}
 
@@ -29,6 +36,27 @@ export class RunsService {
 
   async execute({ runId, workflowId }: ExecuteRunJob): Promise<void> {
     await this.runs.start(runId, workflowId);
+    try {
+      await this.executor.run();
+    } catch (error) {
+      await this.runs.fail(runId, failureMessage(error));
+      throw error;
+    }
     await this.runs.succeed(runId);
+  }
+
+  async listOf(
+    workflowId: string,
+    limit: number,
+    after?: RunCursor,
+  ): Promise<RunPage> {
+    const rows = await this.runs.listOf(workflowId, limit + 1, after);
+    const runs = rows.slice(0, limit);
+    const last = runs.at(-1);
+    const next =
+      rows.length > limit && last
+        ? { startedAt: last.startedAt, id: last.id }
+        : null;
+    return { runs, next };
   }
 }

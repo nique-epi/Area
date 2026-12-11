@@ -6,17 +6,37 @@ is in [Workflow definition](../workflows/README.md).
 
 ## Routes
 
-| Route                   | Body                               | Success                                         | Errors        |
-| ----------------------- | ---------------------------------- | ----------------------------------------------- | ------------- |
-| `POST /workflows`       | `{ name, definition, enabled? }`   | `201`, the workflow, `Location: /workflows/:id` | 400, 401      |
-| `GET /workflows`        | —                                  | `200`, the user's workflows, newest first       | 401           |
-| `GET /workflows/:id`    | —                                  | `200`, the workflow                             | 400, 401, 404 |
-| `PATCH /workflows/:id`  | `{ name?, definition?, enabled? }` | `200`, the workflow                             | 400, 401, 404 |
-| `DELETE /workflows/:id` | —                                  | `204`, the workflow and its runs are deleted    | 400, 401, 404 |
+| Route                     | Body                               | Success                                         | Errors        |
+| ------------------------- | ---------------------------------- | ----------------------------------------------- | ------------- |
+| `POST /workflows`         | `{ name, definition, enabled? }`   | `201`, the workflow, `Location: /workflows/:id` | 400, 401      |
+| `GET /workflows`          | —                                  | `200`, the user's workflows, newest first       | 401           |
+| `GET /workflows/:id`      | —                                  | `200`, the workflow                             | 400, 401, 404 |
+| `GET /workflows/:id/runs` | query `limit?`, `cursor?`          | `200`, `{ runs, nextCursor }`, newest first     | 400, 401, 404 |
+| `PATCH /workflows/:id`    | `{ name?, definition?, enabled? }` | `200`, the workflow                             | 400, 401, 404 |
+| `DELETE /workflows/:id`   | —                                  | `204`, the workflow and its runs are deleted    | 400, 401, 404 |
 
 A workflow answers `{ id, name, definition, enabled, createdAt, updatedAt }`. `name` is 1 to 100
 characters once trimmed. `enabled` defaults to `true` at creation. A `PATCH` changes only the fields
 it sends; a body key that is not listed is refused.
+
+## Run history
+
+`GET /workflows/:id/runs` lists the runs of one of the user's workflows, newest first. A run answers
+`{ id, status, startedAt, endedAt, error }`:
+
+- `status` is `RUNNING` while the worker executes it, then `SUCCEEDED` or `FAILED`. A run is written
+  when the worker starts it, so a run still waiting in the queue is not listed yet and `PENDING` is
+  never answered today.
+- `endedAt` is `null` while the run is `RUNNING`.
+- `error` is the reason of a `FAILED` run, cut to 1000 characters, and `null` otherwise.
+
+The list comes in pages. `limit` is 1 to 100, 20 when absent. `nextCursor` is `null` on the last
+page; otherwise, send it back as `cursor` to read the next, older runs. A cursor is opaque: a
+value the server did not write answers `400` with `problems: [{ "path": "cursor", … }]`. Runs
+started at the same millisecond come out by descending id, so a page never repeats or skips one.
+
+Known gap: if the worker process dies while a run executes, BullMQ gives the job back to a worker
+once, then fails it without running our code, and the run stays `RUNNING`.
 
 ## Errors
 

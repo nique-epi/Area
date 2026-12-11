@@ -5,6 +5,12 @@ import {
   workflowDefinitionSchema,
 } from '@/workflows/definitions/index.ts';
 import { WORKFLOW_NAME_MAX_LENGTH } from '@/workflows/library/constants/library.constants.ts';
+import {
+  decodeRunCursor,
+  RUN_PAGE_DEFAULT_LIMIT,
+  RUN_PAGE_MAX_LIMIT,
+  WorkflowRunStatus,
+} from '@/workflows/runs/index.ts';
 
 const name = z.string().trim().min(1).max(WORKFLOW_NAME_MAX_LENGTH);
 
@@ -73,4 +79,66 @@ export class InvalidRequestDto {
 
   @ApiProperty({ type: [ProblemDto] })
   problems!: ProblemDto[];
+}
+
+/** Query of GET /workflows/:id/runs. */
+export const runPageSchema = z.object({
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(RUN_PAGE_MAX_LIMIT)
+    .default(RUN_PAGE_DEFAULT_LIMIT),
+  cursor: z
+    .string()
+    .transform((token, context) => {
+      const cursor = decodeRunCursor(token);
+      if (!cursor) {
+        context.addIssue({
+          code: 'custom',
+          message: 'not a cursor of this list',
+        });
+        return z.NEVER;
+      }
+      return cursor;
+    })
+    .optional(),
+});
+
+export type RunPageInput = z.infer<typeof runPageSchema>;
+
+/** One run of a workflow, as its owner reads it. */
+export class WorkflowRunDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ enum: WorkflowRunStatus, enumName: 'WorkflowRunStatus' })
+  status!: WorkflowRunStatus;
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  startedAt!: Date;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  endedAt!: Date | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Why the run failed, when it did',
+  })
+  error!: string | null;
+}
+
+/** Body of GET /workflows/:id/runs. */
+export class WorkflowRunListDto {
+  @ApiProperty({ type: [WorkflowRunDto] })
+  runs!: WorkflowRunDto[];
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'Pass it as cursor to read the next, older runs; null on the last page',
+  })
+  nextCursor!: string | null;
 }

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/database/index.ts';
 import {
+  type RunCursor,
   type WorkflowRun,
   WorkflowRunStatus,
 } from '@/workflows/runs/models/workflow-run.model.ts';
@@ -21,6 +22,34 @@ export class WorkflowRunRepo {
     return this.prisma.workflowRun.update({
       where: { id },
       data: { status: WorkflowRunStatus.SUCCEEDED, endedAt: new Date() },
+    });
+  }
+
+  fail(id: string, error: string): Promise<WorkflowRun> {
+    return this.prisma.workflowRun.update({
+      where: { id },
+      data: { status: WorkflowRunStatus.FAILED, endedAt: new Date(), error },
+    });
+  }
+
+  /** The runs of a workflow, newest first, from the one after `after`. */
+  listOf(
+    workflowId: string,
+    take: number,
+    after?: RunCursor,
+  ): Promise<WorkflowRun[]> {
+    return this.prisma.workflowRun.findMany({
+      where: {
+        workflowId,
+        ...(after && {
+          OR: [
+            { startedAt: { lt: after.startedAt } },
+            { startedAt: after.startedAt, id: { lt: after.id } },
+          ],
+        }),
+      },
+      orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
+      take,
     });
   }
 }

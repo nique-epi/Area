@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   Res,
 } from '@nestjs/common';
 import {
@@ -19,6 +20,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -33,10 +35,28 @@ import {
   type CreateWorkflowInput,
   createWorkflowSchema,
   InvalidRequestDto,
+  type RunPageInput,
+  runPageSchema,
   type UpdateWorkflowInput,
   updateWorkflowSchema,
   WorkflowDto,
+  WorkflowRunDto,
+  WorkflowRunListDto,
 } from '@/workflows/library/validators/library.dto.ts';
+import {
+  encodeRunCursor,
+  RUN_PAGE_DEFAULT_LIMIT,
+  RUN_PAGE_MAX_LIMIT,
+  type WorkflowRun,
+} from '@/workflows/runs/index.ts';
+
+const presentRun = ({
+  id,
+  status,
+  startedAt,
+  endedAt,
+  error,
+}: WorkflowRun): WorkflowRunDto => ({ id, status, startedAt, endedAt, error });
 
 const present = ({
   id,
@@ -113,6 +133,43 @@ export class LibraryController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<WorkflowDto> {
     return present(await this.library.get(id, session.user.id));
+  }
+
+  @Get(':id/runs')
+  @ApiOperation({ summary: 'List the runs of a workflow, newest first' })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    schema: {
+      type: 'integer',
+      minimum: 1,
+      maximum: RUN_PAGE_MAX_LIMIT,
+      default: RUN_PAGE_DEFAULT_LIMIT,
+    },
+  })
+  @ApiQuery({
+    name: 'cursor',
+    required: false,
+    type: String,
+    description: 'The nextCursor of the previous page',
+  })
+  @ApiOkResponse({ type: WorkflowRunListDto })
+  @ApiBadRequestResponse({
+    type: InvalidRequestDto,
+    description:
+      'limit or cursor is refused, and problems says which; an id that is not a UUID gets { message } only',
+  })
+  @ApiNotFoundResponse(UNKNOWN)
+  async listRuns(
+    @Session() session: UserSession<Auth>,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query({ schema: runPageSchema }) query: RunPageInput,
+  ): Promise<WorkflowRunListDto> {
+    const page = await this.library.listRuns(id, session.user.id, query);
+    return {
+      runs: page.runs.map(presentRun),
+      nextCursor: page.next && encodeRunCursor(page.next),
+    };
   }
 
   @Patch(':id')
