@@ -1,0 +1,93 @@
+import { fireEvent, screen } from '@testing-library/react';
+import { beforeEach, expect, test, vi } from 'vitest';
+import DashboardPage from '@/app/[locale]/dashboard/page';
+import {
+  API_URL,
+  mockRouter,
+  renderInLocale,
+  requestOf,
+  stubApi,
+} from '@/test/support';
+
+const router = vi.hoisted(() => ({ current: null as unknown }));
+
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  usePathname: () => '/fr/dashboard',
+  useRouter: () => router.current,
+}));
+
+const SESSION = {
+  session: { id: 's1', userId: 'u1' },
+  user: { id: 'u1', name: 'Léa Martin', email: 'lea@example.com' },
+};
+
+let fetchMock: ReturnType<typeof stubApi>;
+let routerMock: ReturnType<typeof mockRouter>;
+
+beforeEach(() => {
+  fetchMock = stubApi();
+  routerMock = mockRouter();
+  router.current = routerMock;
+});
+
+test('greets the signed-in user from the session', async () => {
+  fetchMock.mockResolvedValue(Response.json(SESSION, { status: 200 }));
+  renderInLocale(<DashboardPage />);
+
+  expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe(
+    'Bonjour Léa Martin',
+  );
+  const request = requestOf(fetchMock);
+  expect(request.url).toBe(`${API_URL}/api/auth/get-session`);
+  expect(request.init?.credentials).toBe('include');
+});
+
+test('sends a visitor without a session to the sign-in page', async () => {
+  fetchMock.mockResolvedValue(Response.json(null, { status: 200 }));
+  renderInLocale(<DashboardPage />);
+
+  await vi.waitFor(() =>
+    expect(routerMock.replace).toHaveBeenCalledWith('/fr/sign-in'),
+  );
+  expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+});
+
+test('signs out and goes back to the sign-in page', async () => {
+  fetchMock
+    .mockResolvedValueOnce(Response.json(SESSION, { status: 200 }))
+    .mockResolvedValueOnce(Response.json({ success: true }, { status: 200 }));
+  renderInLocale(<DashboardPage />);
+
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Se déconnecter' }),
+  );
+
+  await vi.waitFor(() =>
+    expect(routerMock.replace).toHaveBeenCalledWith('/fr/sign-in'),
+  );
+  const request = requestOf(fetchMock, 1);
+  expect(request.url).toBe(`${API_URL}/api/auth/sign-out`);
+  expect(request.init?.method).toBe('POST');
+  expect(request.init?.credentials).toBe('include');
+});
+
+test('stays on the page and says so when the server cannot be reached', async () => {
+  fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+  renderInLocale(<DashboardPage />);
+
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    'Serveur injoignable. Réessayez plus tard.',
+  );
+  expect(routerMock.replace).not.toHaveBeenCalled();
+});
+
+test('renders the page in English', async () => {
+  fetchMock.mockResolvedValue(Response.json(SESSION, { status: 200 }));
+  renderInLocale(<DashboardPage />, 'en');
+
+  expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe(
+    'Hello Léa Martin',
+  );
+  expect(screen.getByRole('button', { name: 'Sign out' })).toBeDefined();
+});

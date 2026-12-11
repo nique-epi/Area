@@ -4,12 +4,74 @@
     "description": "Automatisez des actions et des réactions entre vos services."
   },
   "HomePage": {
-    "title": "AREA"
+    "title": "AREA",
+    "signIn": "Se connecter",
+    "signUp": "Créer un compte"
   },
   "LocaleSwitcher": {
     "label": "Langue"
   },
   "NotFound": {
     "title": "Page introuvable"
+  },
+  "Auth": {
+    "name": "Nom",
+    "email": "Email",
+    "password": "Mot de passe",
+    "showPassword": "Afficher",
+    "showPasswordLabel": "Afficher le mot de passe",
+    "errors": {
+      "INVALID_EMAIL_OR_PASSWORD": "Email ou mot de passe incorrect.",
+      "EMAIL_NOT_VERIFIED": "Ce compte n'est pas encore confirmé. Ouvrez le lien reçu par email, puis reconnectez-vous.",
+      "INVALID_EMAIL": "Cette adresse email n'est pas valide.",
+      "PASSWORD_TOO_SHORT": "Ce mot de passe est trop court.",
+      "PASSWORD_TOO_LONG": "Ce mot de passe est trop long.",
+      "TOKEN_EXPIRED": "Ce lien de confirmation a expiré.",
+      "INVALID_TOKEN": "Ce lien de confirmation n'est pas valide.",
+      "EMAIL_ALREADY_VERIFIED": "Ce compte est déjà confirmé. Vous pouvez vous connecter.",
+      "USER_NOT_FOUND": "Aucun compte ne correspond à ce lien.",
+      "TOO_MANY_REQUESTS": "Trop de tentatives. Réessayez dans un instant.",
+      "UNREACHABLE": "Serveur injoignable. Réessayez plus tard.",
+      "UNKNOWN": "Une erreur est survenue. Réessayez."
+    }
+  },
+  "SignUp": {
+    "metaTitle": "Créer un compte · AREA",
+    "headline": "Quand ceci arrive, fais cela.",
+    "title": "Créer un compte",
+    "subtitle": "Un nom, un email et un mot de passe suffisent.",
+    "submit": "Créer mon compte",
+    "haveAccount": "Déjà un compte ?",
+    "signIn": "Se connecter",
+    "sentTitle": "Vérifiez vos emails",
+    "sentBody": "Nous avons envoyé un lien à {email}. Ouvrez-le pour activer votre compte.",
+    "sentHint": "Rien reçu ? Regardez dans les indésirables."
+  },
+  "VerifyEmail": {
+    "metaTitle": "Confirmation · AREA",
+    "headline": "Plus qu'un clic.",
+    "confirmedTitle": "Compte confirmé",
+    "confirmedBody": "Votre adresse email est confirmée. Vous pouvez maintenant vous connecter.",
+    "failedTitle": "Lien invalide",
+    "resendBody": "Entrez votre email pour recevoir un nouveau lien.",
+    "resend": "Renvoyer le lien",
+    "resent": "Si un compte non confirmé existe pour cette adresse, un nouveau lien vient de partir.",
+    "signIn": "Se connecter"
+  },
+  "SignIn": {
+    "metaTitle": "Connexion · AREA",
+    "headline": "Vos services vous attendent.",
+    "title": "Connexion",
+    "subtitle": "Content de vous revoir.",
+    "submit": "Se connecter",
+    "noAccount": "Pas encore de compte ?",
+    "signUp": "Créer un compte"
+  },
+  "Dashboard": {
+    "metaTitle": "Accueil · AREA",
+    "loading": "Chargement de votre session…",
+    "greeting": "Bonjour {name}",
+    "subtitle": "Vos AREAs apparaîtront ici.",
+    "signOut": "Se déconnecter"
   }
 }
