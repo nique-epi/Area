@@ -20,7 +20,7 @@ const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
   .compile();
 const app = moduleRef.createNestApplication({ logger: ['error'] });
 await app.init();
-const document = createApiDocument(app);
+const document = await createApiDocument(app);
 await app.close();
 
 await writeFile(OUTPUT_PATH, `${JSON.stringify(document, null, 2)}\n`);

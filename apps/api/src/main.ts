@@ -8,6 +8,6 @@ const DEFAULT_PORT = 8080;
 const app = await NestFactory.create<NestExpressApplication>(AppModule, {
   bodyParser: false,
 });
-setupApiDocs(app);
+await setupApiDocs(app);
 app.enableShutdownHooks();
 await app.listen(process.env.PORT ?? DEFAULT_PORT);

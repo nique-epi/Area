@@ -2,6 +2,11 @@
 
 Better Auth serves authentication under `/api/auth/*` (sign-up, sign-in, sign-out, session).
 
+Each route, with its request body and responses, is on `/docs` under the `auth` tag, and the
+generated client (`@area/api-client`) exposes it. The error responses there show only
+`{ message }`: Better Auth also sends a `code` (for example `EMAIL_NOT_VERIFIED`), which its
+generated description leaves out.
+
 ## Rate limits
 
 Counted per client IP and per path, successful requests included. Past the limit, the API

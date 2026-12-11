@@ -26,8 +26,13 @@ three see the same document:
   no secret;
 - the Nest CLI plugin does not run (the API is bundled by `Bun.build`): every DTO property
   carries its decorator;
-- Better Auth routes (`/api/auth/*`) are mounted outside Nest and are not in the generated
-  document;
+- Better Auth routes (`/api/auth/*`) are mounted outside Nest: Better Auth's `openAPI` plugin
+  describes them, and `createApiDocument` merges that description into the document (tag
+  `auth`, paths prefixed with `/api/auth`). The document is OpenAPI 3.1 because Better Auth's
+  is. A route added by a new Better Auth plugin appears on its own; a schema or path that both
+  sides define fails the boot. Their operation ids are Better Auth's own (`signInEmail`), or
+  absent, and orval then names the function after the method and path
+  (`getApiAuthVerifyEmail`);
 - each operation id is `<controller without the Controller suffix>_<method>`
   (`HealthController.live` → `Health_live`); orval names the client function after it
   (`healthLive`).
