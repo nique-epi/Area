@@ -69,6 +69,20 @@ test('tells the user where the confirmation link was sent', async () => {
   ).toBe('/fr/verify-email');
 });
 
+test('moves focus to the confirmation so keyboard and screen reader users land on it', async () => {
+  fetchMock.mockResolvedValue(
+    Response.json({ token: null, user: {} }, { status: 200 }),
+  );
+  renderInLocale(<SignUpPage />);
+
+  fillAndSubmit();
+
+  const heading = await screen.findByRole('heading', {
+    name: 'Vérifiez vos emails',
+  });
+  expect(document.activeElement).toBe(heading);
+});
+
 test('shows a password error from the API under the password field', async () => {
   fetchMock.mockResolvedValue(
     Response.json(

@@ -19,13 +19,15 @@ function canAnimate(node: HTMLElement): boolean {
 
 export async function slideOut(node: HTMLElement): Promise<void> {
   if (!canAnimate(node)) return;
-  await node.animate(
-    [
-      { transform: 'translateX(0)', opacity: 1 },
-      { transform: `translateX(-${SLIDE_DISTANCE})`, opacity: 0 },
-    ],
-    { duration: SLIDE_OUT_MS, easing: EASE_IN_EXPO, fill: 'forwards' },
-  ).finished;
+  await node
+    .animate(
+      [
+        { transform: 'translateX(0)', opacity: 1 },
+        { transform: `translateX(-${SLIDE_DISTANCE})`, opacity: 0 },
+      ],
+      { duration: SLIDE_OUT_MS, easing: EASE_IN_EXPO, fill: 'forwards' },
+    )
+    .finished.catch(() => undefined);
 }
 
 export function slideIn(node: HTMLElement, fromHeight: number): void {

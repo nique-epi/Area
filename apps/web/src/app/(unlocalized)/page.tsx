@@ -13,7 +13,7 @@ export default function RootPage() {
           {routing.locales.map((locale) => (
             <li key={locale}>
               <a
-                href={`/${locale}`}
+                href={`/${locale}${SIGN_IN_PATH}`}
                 lang={locale}
                 hrefLang={locale}
                 className="underline"

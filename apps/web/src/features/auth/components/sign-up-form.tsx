@@ -29,10 +29,14 @@ export function SignUpForm() {
   const fieldError = useFieldError(error);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const frame = useRef<HTMLDivElement>(null);
+  const sentHeading = useRef<HTMLHeadingElement>(null);
   const heightBefore = useRef(0);
 
   useLayoutEffect(() => {
-    if (sentTo && frame.current) slideIn(frame.current, heightBefore.current);
+    if (!sentTo || !frame.current) return;
+    frame.current.inert = false;
+    sentHeading.current?.focus();
+    slideIn(frame.current, heightBefore.current);
   }, [sentTo]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -52,6 +56,7 @@ export function SignUpForm() {
     );
     if (!response) return;
     if (frame.current) {
+      frame.current.inert = true;
       heightBefore.current = frame.current.offsetHeight;
       await slideOut(frame.current);
     }
@@ -62,7 +67,7 @@ export function SignUpForm() {
     <div ref={frame}>
       {sentTo ? (
         <div className="grid gap-4">
-          <AuthHeading title={t('sentTitle')} />
+          <AuthHeading ref={sentHeading} title={t('sentTitle')} />
           <Notice tone="success">{t('sentBody', { email: sentTo })}</Notice>
           <p className="text-muted-foreground text-sm">{t('sentHint')}</p>
           <TextLink href={VERIFY_EMAIL_PATH}>{t('resendLink')}</TextLink>
