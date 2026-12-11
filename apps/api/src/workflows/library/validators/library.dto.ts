@@ -1,0 +1,76 @@
+import { ApiProperty } from '@nestjs/swagger';
+import { z } from 'zod';
+import {
+  type WorkflowDefinition,
+  workflowDefinitionSchema,
+} from '@/workflows/definitions/index.ts';
+import { WORKFLOW_NAME_MAX_LENGTH } from '@/workflows/library/constants/library.constants.ts';
+
+const name = z.string().trim().min(1).max(WORKFLOW_NAME_MAX_LENGTH);
+
+/** Body of POST /workflows. */
+export const createWorkflowSchema = z.strictObject({
+  name,
+  definition: workflowDefinitionSchema,
+  enabled: z.boolean().optional(),
+});
+
+/** Body of PATCH /workflows/:id: the fields to change. */
+export const updateWorkflowSchema = z.strictObject({
+  name: name.optional(),
+  definition: workflowDefinitionSchema.optional(),
+  enabled: z.boolean().optional(),
+});
+
+export type CreateWorkflowInput = z.infer<typeof createWorkflowSchema>;
+export type UpdateWorkflowInput = z.infer<typeof updateWorkflowSchema>;
+
+/** A workflow, as its owner reads it. */
+export class WorkflowDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ maxLength: WORKFLOW_NAME_MAX_LENGTH })
+  name!: string;
+
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: true,
+    description:
+      'The nodes of the workflow, as docs/workflows/README.md describes them',
+  })
+  definition!: WorkflowDefinition;
+
+  @ApiProperty({ description: 'Whether the trigger is watched' })
+  enabled!: boolean;
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  createdAt!: Date;
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  updatedAt!: Date;
+}
+
+/** One reason a request is refused. */
+export class ProblemDto {
+  @ApiProperty({ example: 'definition.nodes.1.parameters.text' })
+  path!: string;
+
+  @ApiProperty({ example: '"trigger" does not publish "author"' })
+  message!: string;
+}
+
+/** Body of a 400 answer. */
+export class InvalidRequestDto {
+  @ApiProperty({ example: 400 })
+  statusCode!: number;
+
+  @ApiProperty({ example: 'Bad Request' })
+  error!: string;
+
+  @ApiProperty({ example: 'the workflow definition is invalid' })
+  message!: string;
+
+  @ApiProperty({ type: [ProblemDto] })
+  problems!: ProblemDto[];
+}

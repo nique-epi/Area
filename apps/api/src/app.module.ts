@@ -7,6 +7,7 @@ import { CatalogModule } from '@/connectors/catalog/index.ts';
 import { DatabaseModule } from '@/database/index.ts';
 import { HealthModule } from '@/health/index.ts';
 import { QueueModule } from '@/queue/index.ts';
+import { LibraryModule } from '@/workflows/library/index.ts';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { QueueModule } from '@/queue/index.ts';
     HealthModule,
     AboutModule,
     CatalogModule,
+    LibraryModule,
   ],
   providers: [{ provide: APP_PIPE, useFactory: createValidationPipe }],
 })

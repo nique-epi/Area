@@ -1,0 +1,57 @@
+meta {
+  name: Create a workflow
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/workflows
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: better-auth.session_token={{sessionToken}}
+}
+
+body:json {
+  {
+    "name": "Urgent issues to Discord",
+    "definition": {
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "trigger",
+          "service": "github",
+          "action": "issue_opened",
+          "parameters": { "repository": "nique-epi/Area" },
+          "next": "notify"
+        },
+        {
+          "id": "notify",
+          "type": "reaction",
+          "service": "discord",
+          "reaction": "send_message",
+          "parameters": { "channel": "alerts", "text": "Issue {{ trigger.title }}" },
+          "next": null
+        }
+      ]
+    }
+  }
+}
+
+docs {
+  Creates a workflow for the signed-in user, enabled unless the body says
+  "enabled": false, and schedules the polling of its trigger. Set sessionToken
+  to the value of the better-auth.session_token cookie of a signed-in session.
+  The services of this example need the GitHub and Discord connectors: until
+  they are registered, the server answers 400 with the problems it found.
+}
+
+tests {
+  test("creates the workflow and points at it", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getHeader("location")).to.equal("/workflows/" + res.getBody().id);
+    bru.setVar("workflowId", res.getBody().id);
+  });
+}

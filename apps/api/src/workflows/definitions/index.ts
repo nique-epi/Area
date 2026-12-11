@@ -15,3 +15,4 @@ export {
   DefinitionsService,
   InvalidDefinitionException,
 } from '@/workflows/definitions/services/definitions.service.ts';
+export { workflowDefinitionSchema } from '@/workflows/definitions/validators/workflow-definition.schema.ts';

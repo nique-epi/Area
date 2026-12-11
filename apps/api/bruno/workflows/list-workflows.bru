@@ -1,0 +1,25 @@
+meta {
+  name: List workflows
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/workflows
+  auth: none
+}
+
+headers {
+  Cookie: better-auth.session_token={{sessionToken}}
+}
+
+docs {
+  Lists the workflows of the signed-in user, newest first.
+}
+
+tests {
+  test("lists the workflows of the signed-in user", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody()).to.be.an("array");
+  });
+}

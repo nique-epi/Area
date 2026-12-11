@@ -1,0 +1,26 @@
+meta {
+  name: Get a workflow
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/workflows/{{workflowId}}
+  auth: none
+}
+
+headers {
+  Cookie: better-auth.session_token={{sessionToken}}
+}
+
+docs {
+  Reads one workflow of the signed-in user. Another user's workflow, or an
+  unknown id, answers 404.
+}
+
+tests {
+  test("reads the workflow", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar("workflowId"));
+  });
+}
