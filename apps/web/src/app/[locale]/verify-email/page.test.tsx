@@ -33,6 +33,15 @@ test('confirms the account when the API redirects to the callback without an err
   ).toBe('/fr/sign-in');
 });
 
+test('keeps the confirmation when the language is switched', () => {
+  search.params = new URLSearchParams({ verified: '1' });
+  renderInLocale(<VerifyEmailPage />);
+
+  expect(
+    screen.getByRole('link', { name: 'English' }).getAttribute('href'),
+  ).toBe('/en/verify-email?verified=1');
+});
+
 test('treats a link used twice as a confirmed account', () => {
   search.params = new URLSearchParams({
     verified: '1',
