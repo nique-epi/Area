@@ -12,12 +12,12 @@ test('shows the title and the subtitle', async () => {
 });
 
 test('is a button that calls onPress when it has one', async () => {
-  const onPress = jest.fn();
-  await render(<ListRow title="Server address" onPress={onPress} />);
+  let presses = 0;
+  await render(<ListRow title="Server address" onPress={() => presses++} />);
 
   await fireEvent.press(screen.getByRole('button'));
 
-  expect(onPress).toHaveBeenCalledTimes(1);
+  expect(presses).toBe(1);
 });
 
 test('is not a button without onPress', async () => {

@@ -20,8 +20,8 @@ the migration SQL is right.
 ## Migrations
 
 `docker compose up` applies the migrations by itself. The `migrate` service runs
-`prisma migrate deploy` once PostgreSQL is healthy, then exits, and `server` starts only after it
-succeeded. On a database that is already up to date it applies nothing. When a migration fails,
+`prisma migrate deploy` once PostgreSQL is healthy, then exits, and `server` and `worker` start only
+after it succeeded. On a database that is already up to date it applies nothing. When a migration fails,
 `docker compose up` stops with `service "migrate" didn't complete successfully` and
 `docker compose logs migrate` shows the SQL error.
 
@@ -37,6 +37,7 @@ By hand, from the repository root:
 | `bun run db:status`                  | List the migrations and say which ones are not applied             |
 | `bun run db:migrate --name <change>` | Write a new migration from the schema and apply it, in development |
 | `docker compose run --rm migrate`    | Apply the pending migrations to the Compose database               |
+| `bun run db:seed`                    | Write the development data to the database of `apps/api/.env`      |
 
 A failed migration stays recorded in the database, and Prisma refuses to apply anything until it
 is settled. Fix the SQL, mark the migration as rolled back in the database where it failed, then
@@ -46,6 +47,30 @@ apply again:
 | -------------------------- | --------------------------------------------------------------------------------------- |
 | The one of `apps/api/.env` | `bunx prisma migrate resolve --rolled-back <migration>`, from `apps/api`                |
 | The Compose one            | `docker compose run --rm migrate bunx prisma migrate resolve --rolled-back <migration>` |
+
+## Development seed
+
+`bun run db:seed` gives every developer the same data to work on. It needs the migrations applied
+and writes three rows:
+
+| Row      | Content                                                                     |
+| -------- | --------------------------------------------------------------------------- |
+| User     | `dev@area.local`, email already verified, so no confirmation link is needed |
+| Account  | The password sign-in of that user: `area-dev-password`                      |
+| Workflow | "Seed workflow", owned by that user, with no trigger and no reaction yet    |
+
+The seed creates what is missing and puts the shared values back, so running it again leaves one
+user, one sign-in and one workflow, with the name, the password and the workflow above: a developer
+who changed them gets the shared data again. The workflow stays empty until the first
+service exists; its trigger and reactions are added to the seed then.
+
+The seed never runs by itself. Prisma 7 runs it only on `prisma db seed`, which is what
+`bun run db:seed` calls: `migrate dev`, `migrate deploy` and the `migrate` service of Compose apply
+migrations and nothing else. The seed is not part of the server image, and it refuses to start
+in two cases, before it opens the database: when `NODE_ENV` is `production`, which that image sets,
+and when the host of `DATABASE_URL` is not `localhost`, `127.0.0.1` or `postgres`, the name of the
+Compose database. The password above is public, so the account must never reach a database that
+is shared or deployed.
 
 ## Tables
 
@@ -81,3 +106,13 @@ The tokens of a service plugged into AREA stay in `account`, where Better Auth r
 service (`serviceId`, the key `/about.json` exposes) and keeps its state (`CONNECTED` or
 `NEEDS_RECONNECT`). Removing a service deletes its `service_connection` row and leaves the
 sign-in methods alone.
+
+Life of the tokens of a service (the flow is described in [Authentication API](../api/auth.md#plug-in-a-service)):
+
+| Moment                                       | What happens                                                                                                                                                                                                              |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The user plugs it in                         | Better Auth trades the code for the tokens and writes them on the `account` row of the provider (created, or updated when the provider is already linked). AREA upserts the `service_connection` row in the same request. |
+| A service of the same provider is plugged in | The same `account` row is reused: its scopes are merged, and the new `service_connection` row points to it.                                                                                                               |
+| The access token expires                     | Better Auth's `getAccessToken` refreshes it with the refresh token and writes the new tokens on the row.                                                                                                                  |
+| At rest                                      | In clear text for now. Encryption comes with `account.encryptOAuthTokens`.                                                                                                                                                |
+| The user removes it                          | Not built yet: revoking the tokens at the provider is AREA's to write, Better Auth's `unlink-account` does not.                                                                                                           |

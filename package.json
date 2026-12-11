@@ -13,11 +13,13 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "check": "turbo run lint typecheck test test:e2e build",
+    "check": "turbo run lint typecheck test test:integration test:e2e build",
+    "test:integration": "turbo run test:integration",
     "test:e2e": "turbo run test:e2e",
     "db:migrate": "bun run --cwd apps/api db:migrate",
     "db:deploy": "bun run --cwd apps/api db:deploy",
     "db:status": "bun run --cwd apps/api db:status",
+    "db:seed": "bun run --cwd apps/api db:seed",
     "api-client:generate": "bun run --cwd apps/api openapi:export && bun run --cwd packages/api-client generate"
   },
   "devDependencies": {
