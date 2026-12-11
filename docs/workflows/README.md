@@ -8,9 +8,12 @@ n'atteint jamais la base.
 Ce document est la référence du format et des règles. Il est versionné avec le code : un
 changement de la forme, d'une règle ou d'un opérateur le met à jour dans la même pull request.
 
-Aucune route n'enregistre encore de workflow. Le contrôle existe dans le module
-[`apps/api/src/workflows/definitions/`](../../apps/api/src/workflows/definitions/) ; la route
-d'enregistrement l'appellera et répondra 400 avec la liste des problèmes.
+Le contrôle existe dans le module
+[`apps/api/src/workflows/definitions/`](../../apps/api/src/workflows/definitions/). Les routes
+`POST /workflows` et `PATCH /workflows/:id` l'appellent avant d'écrire et répondent 400 avec la
+liste des problèmes ; dans cette réponse, le chemin de chaque problème commence par `definition.`
+(`definition.nodes.2.parameters.text`). Les routes sont décrites dans
+[l'API des workflows](../api/workflows.md).
 
 ## La forme
 
