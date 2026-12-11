@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { useTranslations } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 import { AuthShell } from '@/features/auth/components/auth-shell';
@@ -12,10 +11,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function VerifyEmailPage() {
-  const t = useTranslations('VerifyEmail');
-
   return (
-    <AuthShell tone="lime" headline={t('headline')}>
+    <AuthShell>
       <Suspense>
         <VerifyEmailPanel />
       </Suspense>

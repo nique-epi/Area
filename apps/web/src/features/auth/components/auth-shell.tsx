@@ -2,44 +2,23 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { BrandMark } from '@/components/brand-mark';
 import { LocaleSwitcher } from '@/components/locale-switcher';
-import { PlaneArt, type PlaneTone } from '@/features/auth/components/plane-art';
 
-const PLANE_STYLES = {
-  blue: 'bg-primary text-primary-foreground',
-  lime: 'bg-success-subtle text-success',
-  graphite: 'bg-graphite text-coconut',
-} as const satisfies Record<PlaneTone, string>;
-
-export function AuthShell({
-  tone,
-  headline,
-  children,
-}: {
-  tone: PlaneTone;
-  headline: string;
-  children: ReactNode;
-}) {
+export function AuthShell({ children }: { children: ReactNode }) {
   const t = useTranslations('Metadata');
 
   return (
-    <div className="grid min-h-dvh md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <aside
-        className={`flex flex-col justify-between gap-6 p-6 md:p-10 ${PLANE_STYLES[tone]}`}
-      >
+    <div className="flex min-h-dvh flex-col bg-coconut">
+      <header className="flex items-center justify-between gap-4 px-6 py-5 md:px-10">
         <span className="flex items-center gap-2 font-semibold">
-          <BrandMark />
+          <BrandMark className="bg-primary" />
           {t('title')}
         </span>
-        <PlaneArt tone={tone} />
-        <p className="text-balance font-bold font-display font-stretch-semi-expanded text-3xl leading-none tracking-tight md:text-5xl">
-          {headline}
-        </p>
-      </aside>
-      <main className="flex flex-col gap-8 px-6 py-8 md:px-12">
-        <div className="flex justify-end">
-          <LocaleSwitcher />
+        <LocaleSwitcher />
+      </header>
+      <main className="flex flex-1 items-start justify-center px-4 pt-6 pb-12 md:items-center md:pt-0">
+        <div className="w-full max-w-sm rounded-lg border border-border bg-background p-6 md:p-8">
+          {children}
         </div>
-        <div className="mx-auto my-auto w-full max-w-sm">{children}</div>
       </main>
     </div>
   );

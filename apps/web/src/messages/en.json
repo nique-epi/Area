@@ -37,7 +37,6 @@
   },
   "SignUp": {
     "metaTitle": "Create an account · AREA",
-    "headline": "When this happens, do that.",
     "title": "Create an account",
     "subtitle": "A name, an email and a password is all it takes.",
     "submit": "Create my account",
@@ -50,7 +49,6 @@
   },
   "VerifyEmail": {
     "metaTitle": "Confirmation · AREA",
-    "headline": "Just one click left.",
     "confirmedTitle": "Account confirmed",
     "confirmedBody": "Your email address is confirmed. You can sign in now.",
     "failedTitle": "Invalid link",
@@ -62,7 +60,6 @@
   },
   "SignIn": {
     "metaTitle": "Sign in · AREA",
-    "headline": "Your services are waiting.",
     "title": "Sign in",
     "subtitle": "Good to see you again.",
     "submit": "Sign in",
