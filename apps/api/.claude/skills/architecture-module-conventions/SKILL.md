@@ -296,7 +296,7 @@ export type WorkflowDefinition = {
 5. **Audit** with the checklist, then run the gates and read their output:
 
 ```bash
-bunx turbo run lint typecheck test test:e2e build --filter=@area/api
+bunx turbo run lint typecheck test test:integration test:e2e build --filter=@area/api
 ```
 
 A failure caused by this change is fixed now; a failure on untouched files is reported with the

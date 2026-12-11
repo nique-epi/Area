@@ -7,12 +7,17 @@ type HookInput = {
   cwd?: string;
   stop_hook_active?: boolean;
   last_assistant_message?: string;
+  agent_transcript_path?: string;
   tool_input?: { command?: string };
 };
 
 type GitAction = { kind: 'commit' | 'push' | 'pr'; dir: string; args: string[] };
 
 type PublishedRef = { branch: string; head: string };
+
+type ContentBlock = { type?: string; text?: string; input?: unknown };
+
+type TranscriptEntry = { message?: { role?: string; content?: string | ContentBlock[] } };
 
 const BASE_REF = 'origin/main';
 const DEFAULT_BRANCHES = new Set(['main', 'master', 'HEAD']);
@@ -29,6 +34,7 @@ const ENV_ASSIGNMENT_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*=/;
 const HEREDOC_PATTERN = /(<<-?\s*(['"]?)(\w+)\2)([^\n]*)\n[\s\S]*?\n[ \t]*\3[ \t]*(?=\n|$)/g;
 const HEAD_LINE_PATTERN = /Reviewed-Head:\s*`?([0-9a-f]{40})`?/;
 const VERDICT_PATTERN = /##\s*Verdict\s*\n+\s*[*_`]*(NO-GO|GO-with-changes|GO)\b/;
+const REPORT_MARKER_PATTERN = /##\s*Verdict|Reviewed-Head:/;
 
 function git(dir: string, ...args: string[]): string | null {
   const result = Bun.spawnSync(['git', '-C', dir, ...args], { stderr: 'ignore' });
@@ -204,8 +210,47 @@ function sendBackReport(input: HookInput, reason: string): void {
   if (!input.stop_hook_active) console.log(JSON.stringify({ decision: 'block', reason }));
 }
 
-function recordReview(input: HookInput): void {
+function stringsIn(value: unknown): string[] {
+  if (typeof value === 'string') return [value];
+  if (Array.isArray(value)) return value.flatMap(stringsIn);
+  if (value && typeof value === 'object') return Object.values(value).flatMap(stringsIn);
+  return [];
+}
+
+function assistantTexts(entry: TranscriptEntry): string[] {
+  const { role, content } = entry.message ?? {};
+  if (role !== 'assistant') return [];
+  if (typeof content === 'string') return [content];
+  return (content ?? []).flatMap((block) => {
+    if (block.type === 'text') return block.text ? [block.text] : [];
+    if (block.type === 'tool_use') return stringsIn(block.input);
+    return [];
+  });
+}
+
+function reportFromTranscript(path: string | undefined): string | null {
+  const file = path ? expandHome(path) : null;
+  if (!file || !existsSync(file)) return null;
+  const texts = readFileSync(file, 'utf8')
+    .split('\n')
+    .flatMap((line) => {
+      try {
+        return assistantTexts(JSON.parse(line) as TranscriptEntry);
+      } catch {
+        return [];
+      }
+    });
+  return texts.findLast((text) => REPORT_MARKER_PATTERN.test(text)) ?? null;
+}
+
+function reviewReport(input: HookInput): string {
   const message = input.last_assistant_message ?? '';
+  if (REPORT_MARKER_PATTERN.test(message)) return message;
+  return reportFromTranscript(input.agent_transcript_path) ?? message;
+}
+
+function recordReview(input: HookInput): void {
+  const message = reviewReport(input);
   const head = message.match(HEAD_LINE_PATTERN)?.[1];
   const verdict = message.match(VERDICT_PATTERN)?.[1];
   if (!head || !verdict) {

@@ -26,47 +26,9 @@ permissions:
 
 jobs:
   checks:
-    name: Lint, typecheck, test and build
+    name: Lint, typecheck and build
     runs-on: ubuntu-latest
     timeout-minutes: 10
-
-    # A throwaway database and Redis: every run applies the migrations to an
-    # empty PostgreSQL 17, then the e2e tests write to both.
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: area
-          POSTGRES_PASSWORD: area
-          POSTGRES_DB: area
-        options: >-
-          --health-cmd "pg_isready -U area"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-        ports:
-          - 5432:5432
-      redis:
-        image: redis:8-alpine
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-        ports:
-          - 6379:6379
-
-    env:
-      DATABASE_URL: postgresql://area:area@localhost:5432/area
-      REDIS_URL: redis://localhost:6379
-      # Test-only values: the CI database and secret are thrown away after the run.
-      BETTER_AUTH_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
-      BETTER_AUTH_URL: http://localhost:8080
-      # Nothing listens there: the e2e tests replace the SMTP client, and the
-      # app only needs the settings to boot.
-      SMTP_HOST: localhost
-      SMTP_PORT: "1025"
-      MAIL_FROM: AREA <no-reply@area.test>
 
     steps:
       - uses: actions/checkout@v7
@@ -85,11 +47,8 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Apply migrations to an empty PostgreSQL 17
-        run: bun run --cwd apps/api db:deploy
-
-      - name: Lint, typecheck, test and build
-        run: bunx turbo run lint typecheck test test:e2e build --filter=@area/api --filter=@area/api-client
+      - name: Lint, typecheck and build
+        run: bunx turbo run lint typecheck build --filter=@area/api --filter=@area/api-client
 
       # The client is committed: a route or DTO change must come with the
       # regenerated client, or the web and mobile call an API that no longer exists.
@@ -99,11 +58,68 @@ jobs:
           git status --porcelain -- packages/api-client
           test -z "$(git status --porcelain -- packages/api-client)"
 
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Vitest and ESLint run on Node; the API itself runs on Bun.
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Unit tests
+        run: bunx turbo run test --filter=@area/api --filter=@area/api-client
+
+  # Testcontainers starts a throwaway PostgreSQL, Redis and Mailpit on the
+  # runner's Docker daemon and applies the migrations to the empty database:
+  # the tests write to the real services, nothing is replaced by a mock.
+  integration:
+    name: Integration and e2e tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Vitest and ESLint run on Node; the API itself runs on Bun.
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Integration tests
+        run: bunx turbo run test:integration --filter=@area/api
+
+      - name: End-to-end tests
+        if: ${{ !cancelled() }}
+        run: bunx turbo run test:e2e --filter=@area/api
+
   # Built on every run and never pushed: a break in the Dockerfile shows before
   # the merge.
   image:
     name: Docker image
-    needs: [checks]
+    needs: [checks, unit, integration]
     runs-on: ubuntu-latest
     timeout-minutes: 15
 

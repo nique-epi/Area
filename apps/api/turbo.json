@@ -21,17 +21,15 @@
     "test": {
       "dependsOn": ["$TURBO_EXTENDS$", "db:generate"]
     },
+    "test:integration": {
+      "dependsOn": ["$TURBO_EXTENDS$", "db:generate"],
+      "cache": false,
+      "passThroughEnv": ["DOCKER_HOST", "TESTCONTAINERS_*"]
+    },
     "test:e2e": {
       "dependsOn": ["$TURBO_EXTENDS$", "db:generate"],
-      "env": [
-        "DATABASE_URL",
-        "BETTER_AUTH_SECRET",
-        "BETTER_AUTH_URL",
-        "SMTP_HOST",
-        "SMTP_PORT",
-        "MAIL_FROM",
-        "REDIS_URL"
-      ]
+      "cache": false,
+      "passThroughEnv": ["DOCKER_HOST", "TESTCONTAINERS_*"]
     }
   }
 }

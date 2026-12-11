@@ -1,6 +1,7 @@
 export { AuthModule } from '@/auth/auth.module.ts';
 export {
   CLIENT_IP_HEADER,
+  SESSION_COOKIE_NAME,
   SIGN_IN_RATE_LIMIT,
 } from '@/auth/constants/auth.constants.ts';
 export type { Auth } from '@/auth/services/helpers/auth.helper.ts';

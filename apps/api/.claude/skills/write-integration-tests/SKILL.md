@@ -27,38 +27,38 @@ the `write-unit-tests` skill.
 
 Read `apps/api/AGENTS.md` first (ESM, `.ts` imports through the `@/` alias, Vitest with `vi.fn()`).
 
-## 0. Prerequisites not in the repo yet
+## 0. The harness
 
-`apps/api` has no database, no persistence layer and no integration suite today (only `health/`, a
-unit spec and the `test/` e2e suite). The PR that adds the **first** integration spec also sets up,
-after reading the official docs of the tools chosen (`.claude/rules/process/official-docs-first.md`):
+`bun run test:integration` (from `apps/api`, or `bunx turbo run test:integration --filter=@area/api`)
+runs every `src/**/*.integration.spec.ts` with `vitest.config.integration.ts`. Docker must be
+running: nothing else is needed, no `.env` and no Compose service.
 
-- the test database harness: a disposable database for the test run, the real migrations applied
-  once, and **one transaction per test rolled back in `afterEach`** (or the closest isolation the
-  chosen ORM supports, written down in this skill once chosen);
-- a shared `TestDatabaseModule` (`@Global()`) that provides the transaction-scoped connection under
-  the same injection token as the production database module, so the real repositories receive it;
-- a separate Vitest config and script: integration specs are named `*.integration.spec.ts`, so
-  `vitest.config.ts` (which includes `src/**/*.spec.ts`) must exclude them, and a
-  `vitest.config.integration.ts` + `test:integration` script + Turbo task + `api-ci.yml` step (with
-  the database service) run them;
-- a `uid()` helper for unique values across tests;
-- a check that constructor injection resolves under Vitest: today no spec injects anything
-  (`HealthController` has no constructor parameter), and Nest's DI needs the decorator metadata
-  that `emitDecoratorMetadata` asks for. If Vitest's transform does not emit it, injected
-  dependencies are `undefined`; the fix (a transform that emits it) goes in the Vitest configs.
-
-Until then, **ask the user** before choosing the ORM, the database image or the isolation strategy:
-those are project decisions, not test details. Update this section with what was decided.
+- **Disposable containers** (`test/containers/global-setup.ts`): Testcontainers starts PostgreSQL,
+  Redis and Mailpit once for the run, applies the real migrations (`bun run db:deploy`) to the empty
+  database, and stops them at the end. `test/containers/env.setup.ts` puts their addresses in
+  `process.env` (`DATABASE_URL`, `REDIS_URL`, the `SMTP_*` settings) before each spec file, so
+  the production modules connect to them unchanged. The e2e suite (`test/**/*.e2e-spec.ts`,
+  `bun run test:e2e`) uses the same containers setup.
+- **Isolation: truncate, one file at a time.** Writes are really committed, so a spec can test
+  constraints, concurrency and what the worker reads from another connection. The spec calls
+  `truncateDatabase(prisma)` (`@test/support/database.ts`) in `beforeEach`, then creates its data.
+  The integration config sets `fileParallelism: false`: two files never share the database at the
+  same time.
+- **The queue** is not emptied by `truncateDatabase`: a spec that uses a queue empties it in
+  `beforeEach` (`queue.obliterate({ force: true })`).
+- **Emails** are really sent over SMTP to Mailpit. A spec reads them with `lastEmailTo(address)`
+  and `verificationPath(address)` (`@test/support/mailbox.ts`); the SMTP client is never replaced.
+- The unit config (`vitest.config.ts`) excludes `*.integration.spec.ts`: `bun run test` needs no
+  Docker.
 
 ## 1. What an integration test is here
 
 An integration test:
 
-1. Opens an isolated database scope in `beforeEach` and discards it in `afterEach`.
+1. Empties the database in `beforeEach` (`truncateDatabase`), so it starts from a known state.
 2. Creates **all** its data through **fixtures** (`*.fixture.ts`): never a manual `INSERT` in the
    spec, never a stubbed `findById` that shortcuts the database.
-3. Wires the chain through `Test.createTestingModule({ imports: [TestDatabaseModule.forRoot(tx), SomeModule] })`:
+3. Wires the chain through `Test.createTestingModule({ imports: [DatabaseModule, SomeModule] })`:
    the **real production module**, the real Nest DI. Never `new XxxService(...)` by hand.
 4. Covers the longest happy path first, then the edge cases.
 5. Checks the final **state in the database**, read independently of the input, not only the value
@@ -77,9 +77,9 @@ A dependency is **managed** when only our application reaches it: our database, 
 cache if one is added. Never mock it, never replace it with SQLite or an in-memory fake, never
 hide it behind an `IDatabase` abstraction made for tests.
 
-If a queue is added later: never start its worker during a test. Use the real queue to enqueue and
-assert the job is there, call the processor's handler directly to run the job, and empty the queue
-in `beforeEach` (it does not take part in the database rollback).
+The queue: use the real queue to enqueue and assert the job is there, call the processor's handler
+directly to run the job, and empty the queue in `beforeEach` (`truncateDatabase` does not touch
+Redis). Start the worker only in a spec whose subject is the worker itself.
 
 ### Unmanaged: mock at the edge, or sandbox
 
@@ -90,6 +90,7 @@ and the providers that authenticate users.
 | ------------------------------------------------------ | ------------------------------------------------------------------- |
 | Third-party service APIs (GitHub, Google, Discord, …)  | Mock our client of that service                                     |
 | OAuth providers (token exchange, refresh, user info)   | Mock our client of that provider                                    |
+| The SMTP relay                                         | No mock: the Mailpit container receives the email, the spec reads it |
 | A service with an official sandbox or test mode        | **Ask the user**: sandbox or mock for this spec                     |
 | Incoming webhooks (a service calling one of our hooks) | No mock: send the payload to our handler, signed as the sender does |
 
@@ -117,22 +118,25 @@ a rate-limit error, and returns values that vary between calls when the real one
 import { Test, type TestingModule } from '@nestjs/testing';
 import { AreasModule } from '@/areas/areas.module.ts';
 import { AreasService } from '@/areas/services/areas.service.ts';
+import { DatabaseModule, PrismaService } from '@/database/index.ts';
+import { truncateDatabase } from '@test/support/database.ts';
 
-let tx: TestTransaction;
 let moduleRef: TestingModule;
 let areas: AreasService;
 
-beforeEach(async () => {
-  tx = await createTestTransaction();
+beforeAll(async () => {
   moduleRef = await Test.createTestingModule({
-    imports: [TestDatabaseModule.forRoot(tx), AreasModule],
+    imports: [DatabaseModule, AreasModule],
   }).compile();
   areas = moduleRef.get(AreasService);
 });
 
-afterEach(async () => {
+beforeEach(async () => {
+  await truncateDatabase(moduleRef.get(PrismaService));
+});
+
+afterAll(async () => {
   await moduleRef?.close();
-  await tx?.rollback();
 });
 ```
 
@@ -158,7 +162,7 @@ vi.mock('octokit', () => ({ … }));
 
 ```ts
 moduleRef = await Test.createTestingModule({
-  imports: [TestDatabaseModule.forRoot(tx), AreasModule],
+  imports: [DatabaseModule, AreasModule],
 })
   .overrideProvider(GithubClient)
   .useValue(github)
@@ -184,7 +188,7 @@ export class AreaFixture {
 
 - `create(db, overrides?)` returns the created entity; unique fields use `uid()`.
 - It creates its missing foreign-key parents itself.
-- No teardown: the rollback cleans up. A fixture that creates something outside the database (a
+- No teardown: the next `truncateDatabase` cleans up. A fixture that creates something outside the database (a
   sandbox resource) has an explicit `cleanup` called in `afterEach`.
 - A fixture may call another fixture, **never a business service**. When a test needs the side
   effect of a service (a user with a connected service), that is a helper local to the spec that
@@ -255,11 +259,10 @@ describe the behavior in plain English, with no ticket id, and no comment inside
 5. **Write** the happy path, then the edge cases, then the races if relevant.
 6. **Assert in layers**: returned value, state of the main entities, state of the related
    entities, calls to the mocked adapters (presence and absence).
-7. **Run** the spec and the API gates, and read their real output (the integration command exists
-   once section 0 is done):
+7. **Run** the spec and the API gates, and read their real output:
 
 ```bash
-bunx turbo run lint typecheck test test:e2e --filter=@area/api
+bunx turbo run lint typecheck test test:integration test:e2e --filter=@area/api
 ```
 
 A failure caused by our code is fixed now. A failure on files we did not touch is reported to the
@@ -272,8 +275,8 @@ user with the proof it existed before, not fixed silently in this change.
       internal service, repository or monitor
 - [ ] `.overrideProvider` only for unmanaged adapters; sandbox vs mock validated by the user when a
       sandbox exists
-- [ ] Isolated database scope opened in `beforeEach`, module closed then scope discarded in
-      `afterEach`
+- [ ] Database emptied in `beforeEach` with `truncateDatabase`, queues emptied too, module closed
+      in `afterAll`
 - [ ] One happy path crossing every out-of-process dependency, edge cases on what can break
 - [ ] Assertions read the database independently of the input
 - [ ] Presence and absence checked on every mocked adapter

@@ -6,6 +6,7 @@ import {
   SwaggerModule,
 } from '@nestjs/swagger';
 import packageJson from '@package.json' with { type: 'json' };
+import { SESSION_COOKIE_NAME } from '@/auth/index.ts';
 
 export const API_DOCS_PATH = 'docs';
 export const API_DOCS_JSON_PATH = `${API_DOCS_PATH}/json`;
@@ -23,6 +24,7 @@ export function createApiDocument(app: INestApplication): OpenAPIObject {
     .setTitle('AREA API')
     .setDescription('Application server of the AREA automation platform')
     .setVersion(packageJson.version)
+    .addCookieAuth(SESSION_COOKIE_NAME)
     .build();
   return SwaggerModule.createDocument(app, config, {
     operationIdFactory: operationId,
