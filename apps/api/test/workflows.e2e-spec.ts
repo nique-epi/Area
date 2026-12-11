@@ -200,6 +200,23 @@ describe('workflows (e2e)', () => {
     expect(await scheduled(workflow.id)).toBe(true);
   });
 
+  it('removes a polling left behind when a disabled workflow is disabled again', async () => {
+    const workflow = await created({
+      name: 'Stale',
+      definition: repeat,
+      enabled: false,
+    });
+    await polls.upsertJobScheduler(workflow.id, { every: 60_000 });
+
+    await http()
+      .patch(`/workflows/${workflow.id}`)
+      .set('Cookie', owner.cookie)
+      .send({ enabled: false })
+      .expect(200);
+
+    expect(await scheduled(workflow.id)).toBe(false);
+  });
+
   it('removes the polling of a deleted workflow', async () => {
     const workflow = await created({ name: 'Gone', definition: repeat });
 

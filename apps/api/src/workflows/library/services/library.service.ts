@@ -58,14 +58,12 @@ export class LibraryService {
     userId: string,
     input: UpdateWorkflowInput,
   ): Promise<Workflow> {
-    const before = await this.get(id, userId);
+    await this.get(id, userId);
     const definition =
       input.definition === undefined
         ? undefined
         : this.checked(input.definition);
-    const enabling = input.enabled === true && !before.enabled;
-    const disabling = input.enabled === false && before.enabled;
-    if (enabling) {
+    if (input.enabled === true) {
       await this.polling.schedule(id);
     }
     const after = await this.workflows.updateOwned(id, userId, {
@@ -76,7 +74,7 @@ export class LibraryService {
     if (!after) {
       throw unknownWorkflow(id);
     }
-    if (disabling) {
+    if (input.enabled === false) {
       await this.polling.unschedule(id);
     }
     return after;

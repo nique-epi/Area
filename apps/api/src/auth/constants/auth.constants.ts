@@ -21,6 +21,4 @@ export const USED_VERIFICATION_LINK_ERROR = {
   message: 'This verification link was already used',
 };
 
-// Better Auth's session cookie. When BETTER_AUTH_URL is https, Better Auth
-// prefixes it with __Secure-.
 export const SESSION_COOKIE_NAME = 'better-auth.session_token';
