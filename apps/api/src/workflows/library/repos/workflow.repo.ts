@@ -27,7 +27,7 @@ export class WorkflowRepo {
   async updateOwned(
     id: string,
     userId: string,
-    fields: Partial<WorkflowFields>,
+    fields: Partial<WorkflowFields & Pick<Workflow, 'updatedAt'>>,
   ): Promise<Workflow | null> {
     const [workflow] = await this.prisma.workflow.updateManyAndReturn({
       where: { id, userId },
