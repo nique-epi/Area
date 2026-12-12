@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { type AuthError, authErrorOf } from '@/features/auth/lib/auth-errors';
 import { WITH_SESSION_COOKIE } from '@/features/auth/lib/session';
 
-export const OK_STATUS = 200;
+const OK_STATUS = 200;
 
 type ApiResponse = { status: number; data: unknown };
 

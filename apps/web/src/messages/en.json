@@ -65,13 +65,15 @@
     "signUp": "Create an account",
     "resendLink": "Send me a new link"
   },
-  "Dashboard": {
-    "metaTitle": "Home · AREA",
+  "Session": {
     "loading": "Loading your session…",
     "retry": "Try again",
-    "greeting": "Hello {name}",
-    "subtitle": "Activate or deactivate your workflows.",
     "signOut": "Sign out"
+  },
+  "Dashboard": {
+    "metaTitle": "Home · AREA",
+    "greeting": "Hello {name}",
+    "subtitle": "Activate or deactivate your workflows."
   },
   "Workflows": {
     "title": "Your workflows",
