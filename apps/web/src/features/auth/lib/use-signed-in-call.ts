@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { type AuthError, authErrorOf } from '@/features/auth/lib/auth-errors';
 import { WITH_SESSION_COOKIE } from '@/features/auth/lib/session';
 import { OK_STATUS } from '@/features/auth/lib/use-auth-request';
@@ -16,6 +16,14 @@ type Outcome<Response extends ApiResponse> =
 
 export function useSignedInCall() {
   const router = useRouter();
+  const isOnPage = useRef(false);
+
+  useEffect(() => {
+    isOnPage.current = true;
+    return () => {
+      isOnPage.current = false;
+    };
+  }, []);
 
   return useCallback(
     async <Response extends ApiResponse>(
@@ -25,7 +33,7 @@ export function useSignedInCall() {
       if (!response) return { error: 'UNREACHABLE' };
       if (response.status === OK_STATUS) return { data: response.data };
       if (response.status === UNAUTHORIZED_STATUS) {
-        router.replace(SIGN_IN_PATH);
+        if (isOnPage.current) router.replace(SIGN_IN_PATH);
         return { signedOut: true };
       }
       return { error: authErrorOf(response) };
