@@ -78,7 +78,7 @@ bun install
 
 A single install at the root: the repository is a Bun workspace with a single `bun.lock`. It also sets up the git hooks (husky).
 
-The server needs PostgreSQL, Redis and an SMTP server. Copy the two environment files, fill `BETTER_AUTH_SECRET` in `apps/api/.env` (`openssl rand -base64 32`; the root `.env` already holds a value for a local stack), start the three containers and apply the migrations:
+The server needs PostgreSQL, Redis and an SMTP server. Copy the two environment files, fill `BETTER_AUTH_SECRET` in `apps/api/.env` and in the root `.env` (`openssl rand -base64 32`; the server does not start without it), start the three containers and apply the migrations:
 
 ```bash
 cp .env.example .env
@@ -156,7 +156,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-The values of `.env.example` start a local stack as they are. Its `BETTER_AUTH_SECRET` is public: anywhere else than your machine, replace it with your own (`openssl rand -base64 32`). Compose refuses to start when it is empty.
+The values of `.env.example` start a local stack as they are, except `BETTER_AUTH_SECRET`: make your own (`openssl rand -base64 32`), since it signs the sessions and encrypts the tokens of the services users plug in. Compose refuses to start when it is empty. Changing it signs everyone out and leaves the stored tokens unreadable: users plug their services in again (see [SEC-CRYPTO](docs/features/SEC-CRYPTO.md#key)).
 
 | Service         | Role                                                          | Port                    | Healthy when                    |
 | --------------- | ------------------------------------------------------------- | ----------------------- | ------------------------------- |

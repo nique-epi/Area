@@ -13,18 +13,18 @@ encryption of T08.2.
 The tokens of a service live on the provider's `account` row of Better Auth, not in
 `service_connection` (see [Service tokens](../database/README.md#service-tokens)).
 
-| Column                                   | Holds                                                                       | Stored as on 2026-12-10                             | Covered by SEC-CRYPTO                    |
-| ---------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------- |
-| `account.accessToken`                    | Token that calls a service as the user (GitHub `repo` scope)                | Clear text                                          | Yes, T08.2                               |
-| `account.refreshToken`                   | Token that mints new access tokens, valid for months                        | Clear text                                          | Yes, T08.2                               |
-| `account.idToken`                        | OpenID identity of the user at the provider                                 | Clear text, empty for GitHub and Discord            | Yes, T08.2                               |
-| `account.password`                       | Password of the email sign-in                                               | scrypt hash                                         | No: a hash cannot be read back           |
-| `account.accountId`                      | User id at the provider                                                     | Clear text                                          | No: an identifier, not a secret          |
-| `session.token`                          | Value of the session cookie: whoever has it is signed in as the user        | Clear text                                          | No, open point below                     |
-| `verification.value`                     | Email confirmation, and the OAuth state of a link under way (PKCE verifier) | Clear text; an OAuth state expires after 10 minutes | No: short-lived                          |
-| `user.email`, `user.name`, `user.image`  | Personal data                                                               | Clear text                                          | No, personal data (SEC-GDPR)             |
-| `session.ipAddress`, `session.userAgent` | Personal data                                                               | Clear text                                          | No, personal data (SEC-GDPR)             |
-| `workflow.definition`                    | Workflow steps, which may later hold secrets typed by the user              | `jsonb`, clear text                                 | To review with the webhook service (T28) |
+| Column                                   | Holds                                                                       | Stored as on 2026-12-10                             | Covered by SEC-CRYPTO                                |
+| ---------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------- |
+| `account.accessToken`                    | Token that calls a service as the user (GitHub `repo` scope)                | Clear text                                          | Yes, T08.2                                           |
+| `account.refreshToken`                   | Token that mints new access tokens, valid for months                        | Clear text                                          | Yes, T08.2                                           |
+| `account.idToken`                        | OpenID identity of the user at the provider                                 | Clear text, empty for GitHub and Discord            | No: Better Auth does not encrypt it, see [Key](#key) |
+| `account.password`                       | Password of the email sign-in                                               | scrypt hash                                         | No: a hash cannot be read back                       |
+| `account.accountId`                      | User id at the provider                                                     | Clear text                                          | No: an identifier, not a secret                      |
+| `session.token`                          | Value of the session cookie: whoever has it is signed in as the user        | Clear text                                          | No, open point below                                 |
+| `verification.value`                     | Email confirmation, and the OAuth state of a link under way (PKCE verifier) | Clear text; an OAuth state expires after 10 minutes | No: short-lived                                      |
+| `user.email`, `user.name`, `user.image`  | Personal data                                                               | Clear text                                          | No, personal data (SEC-GDPR)                         |
+| `session.ipAddress`, `session.userAgent` | Personal data                                                               | Clear text                                          | No, personal data (SEC-GDPR)                         |
+| `workflow.definition`                    | Workflow steps, which may later hold secrets typed by the user              | `jsonb`, clear text                                 | To review with the webhook service (T28)             |
 
 `service_connection` holds no secret: it points to the `account` row. The Better Auth secret and the
 OAuth client secrets live in the environment, never in the database.
@@ -32,6 +32,38 @@ OAuth client secrets live in the environment, never in the database.
 Open point: `session.token` is a bearer secret in clear text too. Whoever reads it can sign in as the
 user until the session expires (7 days). SEC-CRYPTO covers the delegated tokens; whether to hash the
 session token is a separate decision.
+
+## Key
+
+Better Auth encrypts `account.accessToken` and `account.refreshToken` itself: its
+`account.encryptOAuthTokens` option is on in `apps/api/src/auth/services/helpers/auth.helper.ts`.
+
+| Point         | What happens (better-auth 1.7.29)                                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Algorithm     | XChaCha20-Poly1305, authenticated encryption with a random 24-byte nonce for every value (`dist/crypto/index.mjs`, `rawEncrypt`)     |
+| Key           | SHA-256 of `BETTER_AUTH_SECRET`, the secret that also signs the session cookies                                                      |
+| Stored as     | Hex: nonce, ciphertext and tag                                                                                                       |
+| Read back     | Better Auth decrypts when it reads a token back (`getAccessToken`, refresh); a workflow asks it for the token, never the database    |
+| Altered value | The tag does not match: decryption fails                                                                                             |
+| `idToken`     | Not encrypted: Better Auth never encrypts it. GitHub and Discord send none; Google's is an OpenID identity token, which calls no API |
+
+Providing the key:
+
+1. Make it: `openssl rand -base64 32`. The server refuses fewer than 32 characters.
+2. Put it in the environment of the server, never in the repository nor in the database: the root
+   `.env` for `docker compose`, `apps/api/.env` for `bun run dev` (both are ignored by git, and
+   neither `.env.example` holds a value), the secret store of the host anywhere else.
+3. Without it the server does not start: `BETTER_AUTH_SECRET must hold at least 32 characters…`.
+   Better Auth alone would fall back, outside production, to a default secret written in its own
+   code; AREA refuses that at boot.
+4. A database that holds tokens written before encryption was on: run `bun run db:encrypt-tokens`
+   once from `apps/api` (or `docker compose run --rm -e BETTER_AUTH_SECRET migrate bun run
+   db:encrypt-tokens`). It encrypts the tokens still in clear text and can run again safely.
+
+Changing or losing the key signs every user out and leaves the stored tokens unreadable: users
+plug their services in again. The key is not dedicated to the tokens, so a leaked
+`BETTER_AUTH_SECRET` exposes the sessions and the tokens together. Rotation without loss
+(`BETTER_AUTH_SECRETS`, versioned secrets) comes with T22.
 
 ## Before encryption
 
@@ -108,5 +140,25 @@ authorization, its refresh token included.
 
 ## After encryption
 
-To be written with T08.2: the same dump shows ciphertext in `accessToken` and `refreshToken`, and
-step 3 fails with the values read from it.
+### Claim
+
+With T08.2, a dump of the database holds no usable token: `accessToken` and `refreshToken` are
+ciphertext, and a value read from the dump is refused by the provider.
+
+### Reproduction
+
+1. Run the API with the OAuth apps set and a `BETTER_AUTH_SECRET` of your own, then plug GitHub and
+   Discord into an account.
+2. Read the tokens with SQL, then dump the database:
+
+   ```bash
+   docker compose exec -T postgres psql -U area -d area -c 'SELECT "providerId", left("accessToken", 30), left("refreshToken", 30) FROM account'
+   docker compose exec -T postgres pg_dump -U area -d area --data-only --column-inserts > dump.sql
+   grep -c 'gho_' dump.sql
+   ```
+
+3. Call each provider with the `accessToken` value read from `dump.sql`, as in step 3 above.
+
+### Observed evidence
+
+Not captured yet.

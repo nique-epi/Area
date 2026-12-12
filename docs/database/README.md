@@ -94,10 +94,13 @@ Better Auth configuration and generate again.
 - **`password` is hashed, not encrypted.** Better Auth hashes it with scrypt before writing it, and
   a hash cannot be turned back into the password. Only the local sign-in row
   (`providerId = 'credential'`) has one. No AREA code reads or writes this column.
-- **`accessToken`, `refreshToken` and `idToken` must be read back** to call the services, so they
-  cannot be hashed. Better Auth stores them in clear text unless its `account.encryptOAuthTokens`
-  option is on, which encrypts them with XChaCha20-Poly1305 and the Better Auth secret. The project
-  plan makes this option mandatory for the authentication setup.
+- **`accessToken` and `refreshToken` must be read back** to call the services, so they cannot be
+  hashed: they are encrypted. Better Auth's `account.encryptOAuthTokens` option is on: it encrypts
+  them with XChaCha20-Poly1305 and a key derived from `BETTER_AUTH_SECRET` before writing them, and
+  decrypts them when it reads them back. The key and the evidence are in
+  [SEC-CRYPTO](../features/SEC-CRYPTO.md).
+- **`idToken` stays in clear text**: Better Auth does not encrypt it. GitHub and Discord send none;
+  Google's is an OpenID identity token, which calls no API as the user.
 
 ## Service tokens
 
@@ -114,5 +117,5 @@ Life of the tokens of a service (the flow is described in [Authentication API](.
 | The user plugs it in                         | Better Auth trades the code for the tokens and writes them on the `account` row of the provider (created, or updated when the provider is already linked). AREA upserts the `service_connection` row in the same request. |
 | A service of the same provider is plugged in | The same `account` row is reused: its scopes are merged, and the new `service_connection` row points to it.                                                                                                               |
 | The access token expires                     | Better Auth's `getAccessToken` refreshes it with the refresh token and writes the new tokens on the row.                                                                                                                  |
-| At rest                                      | In clear text for now ([evidence](../features/SEC-CRYPTO.md#before-encryption)). Encryption comes with `account.encryptOAuthTokens`.                                                                                      |
+| At rest                                      | Encrypted by Better Auth (XChaCha20-Poly1305, hex). Before it was on, in clear text ([evidence](../features/SEC-CRYPTO.md#before-encryption)).                                                                            |
 | The user removes it                          | Not built yet: revoking the tokens at the provider is AREA's to write, Better Auth's `unlink-account` does not.                                                                                                           |
