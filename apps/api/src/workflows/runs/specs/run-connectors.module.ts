@@ -6,6 +6,7 @@ import {
   type ServiceConnector,
   type ServiceDefinition,
 } from '@/connectors/registry/index.ts';
+import { RunError } from '@/workflows/runs/index.ts';
 
 /** Test connector of an issue tracker that keeps the comments it is asked to post. */
 @Connector()
@@ -65,6 +66,8 @@ export class TrackerConnector implements ServiceConnector {
 export class ChatConnector implements ServiceConnector {
   static readonly CLOSED_CHANNEL = 'closed';
 
+  static readonly BROKEN_CHANNEL = 'broken';
+
   readonly calls: ReactionCall[] = [];
 
   readonly definition: ServiceDefinition = {
@@ -96,7 +99,10 @@ export class ChatConnector implements ServiceConnector {
   react(call: ReactionCall): Promise<PublishedValues> {
     this.calls.push(call);
     if (call.parameters.channel === ChatConnector.CLOSED_CHANNEL) {
-      return Promise.reject(new Error('the channel is closed'));
+      return Promise.reject(new RunError('the channel is closed'));
+    }
+    if (call.parameters.channel === ChatConnector.BROKEN_CHANNEL) {
+      return Promise.reject(new Error('ECONNRESET at /app/src/chat.ts:12'));
     }
     return Promise.resolve({ message: `m-${this.calls.length}` });
   }

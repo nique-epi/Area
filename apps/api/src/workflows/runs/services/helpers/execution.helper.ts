@@ -1,8 +1,13 @@
-import type {
-  ParameterSchema,
-  PublishedValues,
+import {
+  type ParameterSchema,
+  type PublishedValues,
+  ReactionNotSupportedError,
+  UnknownServiceError,
 } from '@/connectors/registry/index.ts';
 import {
+  ConditionTypeError,
+  InvalidDefinitionException,
+  MissingValueError,
   type PublishedByNode,
   publishedValue,
   type ReactionNode,
@@ -12,6 +17,10 @@ import {
   type WorkflowNode,
 } from '@/workflows/definitions/index.ts';
 import type { RunFailure } from '@/workflows/runs/models/workflow-run.model.ts';
+import {
+  failureMessage,
+  RunError,
+} from '@/workflows/runs/services/helpers/failure.helper.ts';
 
 /** Error thrown when a run stops on a node, carrying the id of that node. */
 export class NodeFailedError extends Error {
@@ -26,7 +35,7 @@ export class NodeFailedError extends Error {
 }
 
 /** Error thrown when a substituted value is not of the type its parameter declares. */
-export class ParameterTypeError extends Error {
+export class ParameterTypeError extends RunError {
   override readonly name = 'ParameterTypeError';
 
   constructor(
@@ -109,10 +118,25 @@ export async function runNodes(
   }
 }
 
-/** Says what to record for a run that stopped on an error. */
+const READABLE = [
+  ConditionTypeError,
+  InvalidDefinitionException,
+  MissingValueError,
+  ReactionNotSupportedError,
+  UnknownServiceError,
+];
+
+function readable(error: unknown): unknown {
+  return READABLE.some((kind) => error instanceof kind)
+    ? new RunError((error as Error).message)
+    : error;
+}
+
+/** Says what to record for a run that stopped on an error: the node to blame and the text its owner may read. */
 export function failureOf(error: unknown): RunFailure {
+  const failed = error instanceof NodeFailedError;
   return {
-    failedNodeId: error instanceof NodeFailedError ? error.nodeId : null,
-    error: error instanceof Error ? error.message : String(error),
+    failedNodeId: failed ? error.nodeId : null,
+    error: failureMessage(readable(failed ? error.cause : error)),
   };
 }

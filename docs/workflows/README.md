@@ -188,7 +188,7 @@ Le sujet laisse ces points à l'équipe. Ils sont décidés ainsi :
 | Statut d'une définition refusée      | 400, comme toute entrée invalide de l'API                                                                                                                                                                                                                                        |
 | Valeur absente à l'exécution         | La substitution lève `MissingValueError` : le run échoue au lieu d'envoyer un texte troué au service                                                                                                                                                                             |
 | Type d'une valeur substituée         | Une référence seule garde le type publié ; mêlée à du texte, la valeur devient du texte                                                                                                                                                                                          |
-| Réaction qui échoue                  | Le run s'arrête sur ce nœud : il est enregistré `FAILED` avec l'`id` du nœud et le message, les réactions suivantes ne sont pas appelées, celles déjà faites ne sont pas annulées                                                                                                |
+| Réaction qui échoue                  | Le run s'arrête sur ce nœud : il est enregistré `FAILED` avec l'`id` du nœud et un message, les réactions suivantes ne sont pas appelées, celles déjà faites ne sont pas annulées                                                                                                |
 | Type d'un paramètre à l'exécution    | Contrôlé juste avant la réaction, contre le type que le catalogue déclare : un texte dans un paramètre numérique, ou un nombre publié mis seul dans un paramètre texte, fait échouer le run sur ce nœud. Les bornes et les listes de valeurs du catalogue ne sont pas contrôlées |
 | Nouvel essai d'un run échoué         | Aucun pour l'instant                                                                                                                                                                                                                                                             |
 
@@ -201,6 +201,16 @@ Ce qu'une réaction publie est rangé sous l'`id` de son nœud et devient lisibl
 
 Toute erreur levée sur un nœud est rendue dans une `NodeFailedError` qui porte l'`id` du nœud ;
 `failureOf` en tire ce que le run enregistre (`failedNodeId` et `error`).
+
+Le message enregistré suit la règle de l'historique des runs : seule une erreur destinée au
+propriétaire du workflow garde son texte. Ce sont `RunError`, qu'un connecteur lève quand le service
+refuse, et les erreurs du moteur (`MissingValueError`, `ConditionTypeError`, `ParameterTypeError`,
+une définition invalide, un service ou une réaction inconnus). Toute autre erreur est enregistrée
+comme « the run stopped on an internal error », et le worker en écrit le détail dans ses logs.
+
+Un run se termine une seule fois : un job relivré pour un run déjà terminé n'exécute rien. Un job
+relivré après la mort d'un worker en plein run repart du trigger, donc une réaction déjà faite est
+refaite.
 
 ## Où intervenir
 

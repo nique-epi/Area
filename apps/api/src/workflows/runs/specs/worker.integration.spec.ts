@@ -4,6 +4,7 @@ import { Queue } from 'bullmq';
 import { DatabaseModule, PrismaService } from '@/database/index.ts';
 import { QueueModule } from '@/queue/index.ts';
 import type { WorkflowDefinition } from '@/workflows/definitions/index.ts';
+import { RUN_INTERNAL_ERROR_MESSAGE } from '@/workflows/runs/constants/runs.constants.ts';
 import { RunsModule, RunsService } from '@/workflows/runs/index.ts';
 import { RUNS_QUEUE } from '@/workflows/runs/jobs/index.ts';
 import { urgentIssue } from '@/workflows/runs/specs/issue-definition.fixture.ts';
@@ -12,6 +13,10 @@ import {
   RunConnectorsModule,
   TrackerConnector,
 } from '@/workflows/runs/specs/run-connectors.module.ts';
+import {
+  UserFixture,
+  WorkflowFixture,
+} from '@/workflows/runs/specs/workflow-run.fixture.ts';
 import { WorkerModule } from '@/worker.module.ts';
 import { truncateDatabase } from '@test/support/database.ts';
 
@@ -51,12 +56,8 @@ describe('worker', () => {
   const runsOf = (ids: string[]) =>
     prisma.workflowRun.findMany({ where: { id: { in: ids } } });
 
-  const workflowWith = async (definition: object) => {
-    const workflow = await prisma.workflow.create({
-      data: { userId, name: 'Worker test', definition },
-    });
-    return workflow.id;
-  };
+  const workflowWith = async (definition: object) =>
+    (await WorkflowFixture.create(prisma, { userId, definition })).id;
 
   const ended = (runId: string) =>
     vi.waitFor(
@@ -85,14 +86,7 @@ describe('worker', () => {
   beforeEach(async () => {
     await queue.obliterate({ force: true });
     await truncateDatabase(prisma);
-    userId = randomUUID();
-    await prisma.user.create({
-      data: {
-        id: userId,
-        name: 'Worker test',
-        email: `${userId}@example.test`,
-      },
-    });
+    userId = (await UserFixture.create(prisma)).id;
     workflowId = await workflowWith(urgentIssue);
   });
 
@@ -207,6 +201,20 @@ describe('worker', () => {
       status: 'FAILED',
       failedNodeId: 'alert',
       error: 'the channel is closed',
+    });
+    expect(worker.get(TrackerConnector).calls).toEqual([]);
+  });
+
+  it('records the node and hides the message of a reaction that fails on an unexpected error', async () => {
+    worker = await startWorker();
+    const broken = await workflowWith(towards(ChatConnector.BROKEN_CHANNEL));
+
+    const run = await ended(await runs.enqueue(broken, urgent));
+
+    expect(run).toMatchObject({
+      status: 'FAILED',
+      failedNodeId: 'alert',
+      error: RUN_INTERNAL_ERROR_MESSAGE,
     });
     expect(worker.get(TrackerConnector).calls).toEqual([]);
   });

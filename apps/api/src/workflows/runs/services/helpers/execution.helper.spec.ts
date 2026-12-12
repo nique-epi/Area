@@ -1,11 +1,14 @@
-import type {
-  ParameterSchema,
-  PublishedValues,
+import {
+  type ParameterSchema,
+  type PublishedValues,
+  ReactionNotSupportedError,
 } from '@/connectors/registry/index.ts';
 import {
   ConditionTypeError,
+  InvalidDefinitionException,
   MissingValueError,
 } from '@/workflows/definitions/index.ts';
+import { RUN_INTERNAL_ERROR_MESSAGE } from '@/workflows/runs/constants/runs.constants.ts';
 import {
   checkedParameters,
   failureOf,
@@ -14,6 +17,7 @@ import {
   type Reaction,
   runNodes,
 } from '@/workflows/runs/services/helpers/execution.helper.ts';
+import { RunError } from '@/workflows/runs/services/helpers/failure.helper.ts';
 import { urgentIssue } from '@/workflows/runs/specs/issue-definition.fixture.ts';
 
 type Call = { node: string; parameters: PublishedValues };
@@ -185,16 +189,40 @@ describe('checkedParameters', () => {
 });
 
 describe('failureOf', () => {
-  it('names the node and the message of a node that failed', () => {
+  it('names the node and keeps the message of a run error it raised', () => {
     expect(
-      failureOf(new NodeFailedError('alert', new Error('refused'))),
+      failureOf(new NodeFailedError('alert', new RunError('refused'))),
     ).toEqual({ failedNodeId: 'alert', error: 'refused' });
   });
 
-  it('names no node for an error that no node raised', () => {
-    expect(failureOf(new Error('the workflow definition is invalid'))).toEqual({
+  it('names the node and hides the message of an unexpected error it raised', () => {
+    expect(
+      failureOf(new NodeFailedError('alert', new Error('/app/src/chat.ts:12'))),
+    ).toEqual({ failedNodeId: 'alert', error: RUN_INTERNAL_ERROR_MESSAGE });
+  });
+
+  it.each([
+    ['a missing value', new MissingValueError({ node: 'issue', key: 'title' })],
+    ['a wrong type', new ParameterTypeError('issue', 'integer', 'string')],
+    ['a missing reaction', new ReactionNotSupportedError('chat', 'send')],
+  ])('keeps the message of %s raised by a node', (_kind, cause) => {
+    expect(failureOf(new NodeFailedError('alert', cause))).toEqual({
+      failedNodeId: 'alert',
+      error: cause.message,
+    });
+  });
+
+  it('names no node and keeps the message of an invalid definition', () => {
+    expect(failureOf(new InvalidDefinitionException([]))).toEqual({
       failedNodeId: null,
       error: 'the workflow definition is invalid',
+    });
+  });
+
+  it('names no node and hides the message of an unexpected error', () => {
+    expect(failureOf(new Error('connection refused'))).toEqual({
+      failedNodeId: null,
+      error: RUN_INTERNAL_ERROR_MESSAGE,
     });
   });
 });

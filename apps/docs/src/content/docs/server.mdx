@@ -193,9 +193,9 @@ The caller queues a run with the values the trigger published, for example the t
 - At a condition, the run continues with one branch only. No REAction of the other branch is carried out.
 - At a node without a successor, the run ends and is recorded as succeeded.
 
-A run stops on the first node that fails: a REAction the service refuses, a value missing from the run, a value of the wrong type. It is recorded as failed with the identifier of that node and the message of the error, and no later REAction is carried out. A REAction carried out before the failure is not undone. A run whose stored definition is no longer valid fails before its first node, without a node identifier.
+A run stops on the first node that fails: a REAction the service refuses, a value missing from the run, a value of the wrong type. It is recorded as failed with the identifier of that node and a message, and no later REAction is carried out. The message is the one of the error when the error is meant for the owner of the workflow: a missing value, a wrong type, an invalid definition, or a refusal the connector reports as a run error. Any other error is recorded as "the run stopped on an internal error", since its text may hold a file path; the worker logs it in full. A REAction carried out before the failure is not undone. A run whose stored definition is no longer valid fails before its first node, without a node identifier.
 
-A failed run is not tried again: retries are **planned**. A job delivered a second time, after a worker died in the middle of a run, executes the run from its trigger, so a REAction already carried out is carried out again.
+A failed run is not tried again: retries are **planned**. A run ends once: a job delivered again for a run that already ended executes nothing. A job delivered again after a worker died in the middle of a run executes the run from its trigger, so a REAction already carried out is carried out again.
 
 Only the tests queue a run today, and only test connectors carry out a REAction: the job that polls a trigger and the connectors of real services are not yet written.
 

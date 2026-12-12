@@ -27,7 +27,9 @@ une fois par nœud réaction d'un run, avec un `ReactionCall` :
 | `userId`                | Le propriétaire du workflow, pour retrouver sa connexion au service |
 
 `react` rend les valeurs que la réaction publie, par clé (un objet vide si elle ne publie rien),
-et lève une erreur quand le service refuse : le run s'arrête alors sur ce nœud. Demander une
+et lève une `RunError` quand le service refuse : le run s'arrête alors sur ce nœud et son message
+est montré au propriétaire du workflow. Le message de toute autre erreur est remplacé par un texte
+générique dans l'historique. Demander une
 réaction à un connecteur sans méthode `react` lève `ReactionNotSupportedError`.
 
 | Champ de `ServiceDefinition` | Contenu                                                                                        |
