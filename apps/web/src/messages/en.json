@@ -70,7 +70,19 @@
     "loading": "Loading your session…",
     "retry": "Try again",
     "greeting": "Hello {name}",
-    "subtitle": "Your AREAs will show up here.",
+    "subtitle": "Activate or deactivate your workflows.",
     "signOut": "Sign out"
+  },
+  "Workflows": {
+    "title": "Your workflows",
+    "loading": "Loading your workflows…",
+    "empty": "You have no workflow yet.",
+    "enabled": "Active",
+    "disabled": "Inactive",
+    "enable": "Activate",
+    "disable": "Deactivate",
+    "actions": "Actions for {name}",
+    "updated": "Updated {when}",
+    "created": "Created {date}"
   }
 }

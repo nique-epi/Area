@@ -8,6 +8,7 @@ import { AuthErrorNotice } from '@/features/auth/components/auth-error-notice';
 import { AuthHeading } from '@/features/auth/components/auth-heading';
 import { useAuthRequest } from '@/features/auth/lib/use-auth-request';
 import { useSignedInUser } from '@/features/auth/lib/use-signed-in-user';
+import { WorkflowList } from '@/features/workflows/components/workflow-list';
 import { useRouter } from '@/i18n/navigation';
 import { signOut } from '@/lib/api-client';
 import { SIGN_IN_PATH } from '@/lib/routes';
@@ -63,6 +64,7 @@ export function DashboardView() {
             {t('retry')}
           </Button>
         ) : null}
+        {user ? <WorkflowList /> : null}
       </main>
     </div>
   );

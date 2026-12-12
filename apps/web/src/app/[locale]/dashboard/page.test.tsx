@@ -15,6 +15,7 @@ beforeEach(async () => {
   server = await startApiServer({
     'GET /api/auth/get-session': () => SESSION,
     'POST /api/auth/sign-out': () => signOut,
+    'GET /workflows': () => ({ status: 200, body: [] }),
   });
   setApiBaseUrl(server.url);
 });
