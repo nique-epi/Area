@@ -6,4 +6,5 @@ export {
   SESSION_COOKIE_NAME,
   SIGN_IN_RATE_LIMIT,
 } from '@/auth/constants/auth.constants.ts';
+export { webClientOrigins } from '@/auth/services/helpers/web-client-origins.helper.ts';
 export type { Auth } from '@/auth/services/helpers/auth.helper.ts';
