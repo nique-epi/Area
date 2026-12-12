@@ -4,12 +4,73 @@
     "description": "Automate actions and reactions between your services."
   },
   "HomePage": {
-    "title": "AREA"
+    "signIn": "Sign in"
   },
   "LocaleSwitcher": {
     "label": "Language"
   },
   "NotFound": {
     "title": "Page not found"
+  },
+  "Auth": {
+    "name": "Name",
+    "email": "Email",
+    "password": "Password",
+    "showPassword": "Show",
+    "showPasswordLabel": "Show password",
+    "errors": {
+      "INVALID_EMAIL_OR_PASSWORD": "Wrong email or password.",
+      "EMAIL_NOT_VERIFIED": "This account is not confirmed yet. Open the link we emailed you, then sign in again.",
+      "INVALID_EMAIL": "This email address is not valid.",
+      "PASSWORD_TOO_SHORT": "This password is too short.",
+      "PASSWORD_TOO_LONG": "This password is too long.",
+      "TOKEN_EXPIRED": "This confirmation link has expired.",
+      "INVALID_TOKEN": "This confirmation link is not valid.",
+      "EMAIL_ALREADY_VERIFIED": "This account is already confirmed. You can sign in.",
+      "USER_NOT_FOUND": "No account matches this link.",
+      "TOO_MANY_REQUESTS": "Too many attempts. Try again in a moment.",
+      "UNREACHABLE": "Server unreachable. Try again later.",
+      "UNKNOWN": "Something went wrong. Try again."
+    }
+  },
+  "SignUp": {
+    "metaTitle": "Create an account · AREA",
+    "title": "Create an account",
+    "subtitle": "A name, an email and a password is all it takes.",
+    "submit": "Create my account",
+    "haveAccount": "Already have an account?",
+    "signIn": "Sign in",
+    "sentTitle": "Check your email",
+    "sentBody": "We sent a link to {email}. Open it to activate your account.",
+    "sentHint": "Nothing yet? Check your spam folder.",
+    "resendLink": "Send me a new link"
+  },
+  "VerifyEmail": {
+    "metaTitle": "Confirmation · AREA",
+    "confirmedTitle": "Account confirmed",
+    "confirmedBody": "Your email address is confirmed. You can sign in now.",
+    "failedTitle": "Invalid link",
+    "requestTitle": "Get a confirmation link",
+    "resendBody": "Enter your email to get a new link.",
+    "resend": "Send a new link",
+    "resent": "If an unconfirmed account exists for this address, a new link is on its way.",
+    "signIn": "Sign in"
+  },
+  "SignIn": {
+    "metaTitle": "Sign in · AREA",
+    "title": "Sign in",
+    "subtitle": "Good to see you again.",
+    "submit": "Sign in",
+    "noAccount": "No account yet?",
+    "signUp": "Create an account",
+    "resendLink": "Send me a new link"
+  },
+  "Dashboard": {
+    "metaTitle": "Home · AREA",
+    "loading": "Loading your session…",
+    "retry": "Try again",
+    "greeting": "Hello {name}",
+    "subtitle": "Your AREAs will show up here.",
+    "signOut": "Sign out"
   }
 }
