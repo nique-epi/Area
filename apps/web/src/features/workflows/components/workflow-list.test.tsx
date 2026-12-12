@@ -144,6 +144,19 @@ test('shows a failure to load instead of an empty list', async () => {
   expect(screen.queryByRole('status')).toBeNull();
 });
 
+test('loads the list again on demand once the server answers', async () => {
+  answerList = () => SERVER_ERROR;
+  openPage();
+  const retry = await screen.findByRole('button', { name: 'Réessayer' });
+
+  answerList = () => ({ status: 200, body: saved });
+  fireEvent.click(retry);
+
+  expect(await findMenuButton(MAIL.name)).toBeDefined();
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
+});
+
 test('deactivates then activates a workflow from its menu', async () => {
   openPage();
   await choose(MAIL.name, 'Désactiver');
