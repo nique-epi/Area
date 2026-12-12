@@ -16,7 +16,8 @@ is in [Workflow definition](../workflows/README.md).
 
 A workflow answers `{ id, name, definition, enabled, createdAt, updatedAt }`. `name` is 1 to 100
 characters once trimmed. `enabled` defaults to `true` at creation. A `PATCH` changes only the fields
-it sends; a body key that is not listed is refused.
+it sends; a body key that is not listed is refused. `updatedAt` is the last change of the name or of
+the definition: turning a workflow on or off leaves it as it is.
 
 ## Errors
 
