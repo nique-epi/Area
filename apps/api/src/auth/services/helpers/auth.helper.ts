@@ -141,6 +141,10 @@ export function createAuth(
       openAPI({ disableDefaultReference: true }),
     ],
     account: {
+      // XChaCha20-Poly1305 with a key derived from the secret: the access and
+      // refresh tokens are ciphertext in the database, clear once Better Auth
+      // reads them back. The id token is not covered (see SEC-CRYPTO.md).
+      encryptOAuthTokens: true,
       accountLinking: {
         enabled: true,
         // The session proves who links, and nobody signs in through a

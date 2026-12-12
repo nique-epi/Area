@@ -1,6 +1,9 @@
 import { createHash, randomInt } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { AuthService } from '@thallesp/nestjs-better-auth';
+import { symmetricDecrypt } from 'better-auth/crypto';
 import request, { type Response } from 'supertest';
+import type { Auth } from '@/auth/index.ts';
 import { PrismaService } from '@/database/index.ts';
 import {
   createAuthTestApp,
@@ -15,6 +18,7 @@ const GITHUB_HOSTS = new Set(['github.com', 'api.github.com']);
 const API_URL = process.env.BETTER_AUTH_URL ?? 'http://localhost:8080';
 const DONE_URL = `${API_URL}/docs?plugged`;
 const FAILED_URL = `${API_URL}/docs?failed`;
+const SECRET = process.env.BETTER_AUTH_SECRET!;
 
 type CookieJar = Map<string, string>;
 
@@ -45,6 +49,7 @@ function challengeOf(verifier: string): string {
 function fakeGitHub(email: string) {
   const githubId = randomInt(1, 2 ** 31);
   const verifiers: string[] = [];
+  const issued: { accessToken: string; refreshToken: string }[] = [];
   const realFetch = globalThis.fetch;
   const spy = vi
     .spyOn(globalThis, 'fetch')
@@ -56,8 +61,14 @@ function fakeGitHub(email: string) {
       if (url.href === GITHUB_TOKEN_URL) {
         const body = new URLSearchParams(init?.body as string);
         verifiers.push(body.get('code_verifier') ?? '');
+        const tokens = {
+          accessToken: `gho_${randomInt(1, 2 ** 31)}`,
+          refreshToken: `ghr_${randomInt(1, 2 ** 31)}`,
+        };
+        issued.push(tokens);
         return Response.json({
-          access_token: `gho_${randomInt(1, 2 ** 31)}`,
+          access_token: tokens.accessToken,
+          refresh_token: tokens.refreshToken,
           token_type: 'bearer',
           scope: 'read:user,repo,user:email',
         });
@@ -67,7 +78,7 @@ function fakeGitHub(email: string) {
       }
       return Response.json({ id: githubId, login: 'octo', email });
     });
-  return { verifiers, restore: () => spy.mockRestore() };
+  return { verifiers, issued, restore: () => spy.mockRestore() };
 }
 
 describe('plugging a service in (e2e)', () => {
@@ -283,7 +294,6 @@ describe('plugging a service in (e2e)', () => {
       expect(challengeOf(github.verifiers[0])).toBe(aliceChallenge);
       const { accounts, connections } = await githubRows(alice);
       expect(accounts).toHaveLength(1);
-      expect(accounts[0].accessToken).toMatch(/^gho_/);
       expect(connections).toEqual([
         expect.objectContaining({
           serviceId: 'github',
@@ -291,6 +301,32 @@ describe('plugging a service in (e2e)', () => {
           status: 'CONNECTED',
         }),
       ]);
+    });
+
+    it('stores only ciphertext that the Better Auth secret opens', async () => {
+      const [{ accessToken, refreshToken }] = (await githubRows(alice))
+        .accounts;
+      const [tokens] = github.issued;
+
+      expect(accessToken).not.toContain(tokens.accessToken);
+      expect(refreshToken).not.toContain(tokens.refreshToken);
+      expect(await symmetricDecrypt({ key: SECRET, data: accessToken! })).toBe(
+        tokens.accessToken,
+      );
+      expect(await symmetricDecrypt({ key: SECRET, data: refreshToken! })).toBe(
+        tokens.refreshToken,
+      );
+    });
+
+    it('serves the token decrypted when a workflow asks for it', async () => {
+      const [account] = (await githubRows(alice)).accounts;
+      const { accessToken } = await app
+        .get<AuthService<Auth>>(AuthService)
+        .api.getAccessToken({
+          body: { accountId: account.id, userId: account.userId },
+        });
+
+      expect(accessToken).toBe(github.issued[0].accessToken);
     });
 
     it('refuses the same state a second time', async () => {
