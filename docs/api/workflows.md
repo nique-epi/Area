@@ -6,17 +6,48 @@ is in [Workflow definition](../workflows/README.md).
 
 ## Routes
 
-| Route                   | Body                               | Success                                         | Errors        |
-| ----------------------- | ---------------------------------- | ----------------------------------------------- | ------------- |
-| `POST /workflows`       | `{ name, definition, enabled? }`   | `201`, the workflow, `Location: /workflows/:id` | 400, 401      |
-| `GET /workflows`        | —                                  | `200`, the user's workflows, newest first       | 401           |
-| `GET /workflows/:id`    | —                                  | `200`, the workflow                             | 400, 401, 404 |
-| `PATCH /workflows/:id`  | `{ name?, definition?, enabled? }` | `200`, the workflow                             | 400, 401, 404 |
-| `DELETE /workflows/:id` | —                                  | `204`, the workflow and its runs are deleted    | 400, 401, 404 |
+| Route                     | Body                               | Success                                         | Errors        |
+| ------------------------- | ---------------------------------- | ----------------------------------------------- | ------------- |
+| `POST /workflows`         | `{ name, definition, enabled? }`   | `201`, the workflow, `Location: /workflows/:id` | 400, 401      |
+| `GET /workflows`          | —                                  | `200`, the user's workflows, newest first       | 401           |
+| `GET /workflows/:id`      | —                                  | `200`, the workflow                             | 400, 401, 404 |
+| `GET /workflows/:id/runs` | query `limit?`, `cursor?`          | `200`, `{ runs, nextCursor }`, newest first     | 400, 401, 404 |
+| `PATCH /workflows/:id`    | `{ name?, definition?, enabled? }` | `200`, the workflow                             | 400, 401, 404 |
+| `DELETE /workflows/:id`   | —                                  | `204`, the workflow and its runs are deleted    | 400, 401, 404 |
 
 A workflow answers `{ id, name, definition, enabled, createdAt, updatedAt }`. `name` is 1 to 100
 characters once trimmed. `enabled` defaults to `true` at creation. A `PATCH` changes only the fields
 it sends; a body key that is not listed is refused.
+
+## Run history
+
+`GET /workflows/:id/runs` lists the runs of one of the user's workflows, newest first. A run answers
+`{ id, status, startedAt, endedAt, error }`:
+
+- `status` is `RUNNING` while the worker executes it, then `SUCCEEDED` or `FAILED`. A run is written
+  when the worker starts it, so a run still waiting in the queue is not listed yet and `PENDING` is
+  never answered today.
+- `endedAt` is `null` while the run is `RUNNING`.
+- `error` is the reason of a `FAILED` run, and `null` otherwise. Only a failure the executor
+  reports as a `RunError` keeps its own text, cut to 1000 characters and without null characters.
+  Any other error is stored as `the run stopped on an internal error`, since its message may hold a
+  file path or a piece of code; the worker logs the full error.
+- A run ends once: its first outcome stays, and a job delivered again for a run that already ended
+  does not execute it a second time.
+
+The list comes in pages. `limit` is 1 to 100, 20 when absent. `nextCursor` is `null` on the last
+page; otherwise, send it back as `cursor` to read the next, older runs. Treat a cursor as opaque.
+The server checks its format only: a malformed cursor, or one dated before 1970, answers `400`
+with `problems: [{ "path": "cursor", … }]`. A query key other than `limit` and `cursor` answers
+`400` too, so a misspelled key never falls back to the first page. Runs started at the same
+millisecond come out by descending id, so a page never repeats or skips one.
+
+Known gaps:
+
+- If the worker process dies while a run executes, BullMQ gives the job back to a worker once,
+  then fails it without running our code, and the run stays `RUNNING`.
+- If the database refuses to record a failure, the run stays `RUNNING` too. The worker gets both
+  errors, the failure and the refused write.
 
 ## Errors
 

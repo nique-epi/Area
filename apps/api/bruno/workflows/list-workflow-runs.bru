@@ -1,0 +1,32 @@
+meta {
+  name: List the runs of a workflow
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/workflows/{{workflowId}}/runs?limit=20
+  auth: none
+}
+
+params:query {
+  limit: 20
+}
+
+headers {
+  Cookie: better-auth.session_token={{sessionToken}}
+}
+
+docs {
+  Lists the runs of one workflow of the signed-in user, newest first. Pass
+  nextCursor as cursor to read older runs. Another user's workflow, or an
+  unknown id, answers 404.
+}
+
+tests {
+  test("lists the runs of the workflow", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().runs).to.be.an("array");
+    expect(res.getBody()).to.have.property("nextCursor");
+  });
+}

@@ -8,10 +8,13 @@
 
 import { apiFetch } from '../../../api-fetch';
 import type {
+  InvalidIdDto,
   InvalidRequestDto,
   LibraryCreateBody,
+  LibraryListRunsParams,
   LibraryUpdateBody,
   WorkflowDto,
+  WorkflowRunListDto,
 } from '../../models';
 
 const getHeaders = (
@@ -299,5 +302,73 @@ export const libraryDelete = async (
   return apiFetch<libraryDeleteResponse>(getLibraryDeleteUrl(id), {
     ...options,
     method: 'DELETE',
+  });
+};
+
+export type libraryListRunsResponse200 = {
+  data: WorkflowRunListDto;
+  status: 200;
+};
+
+export type libraryListRunsResponse400 = {
+  data: InvalidRequestDto | InvalidIdDto;
+  status: 400;
+};
+
+export type libraryListRunsResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type libraryListRunsResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type libraryListRunsResponseSuccess = libraryListRunsResponse200 & {
+  headers: Headers;
+};
+export type libraryListRunsResponseError = (
+  | libraryListRunsResponse400
+  | libraryListRunsResponse401
+  | libraryListRunsResponse404
+) & {
+  headers: Headers;
+};
+
+export type libraryListRunsResponse =
+  | libraryListRunsResponseSuccess
+  | libraryListRunsResponseError;
+
+export const getLibraryListRunsUrl = (
+  id: string,
+  params?: LibraryListRunsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/workflows/${id}/runs?${stringifiedParams}`
+    : `/workflows/${id}/runs`;
+};
+
+/**
+ * @summary List the runs of a workflow, newest first
+ */
+export const libraryListRuns = async (
+  id: string,
+  params?: LibraryListRunsParams,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<libraryListRunsResponse> => {
+  return apiFetch<libraryListRunsResponse>(getLibraryListRunsUrl(id, params), {
+    ...options,
+    method: 'GET',
   });
 };

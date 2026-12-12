@@ -7,6 +7,7 @@ import { DatabaseModule, PrismaService } from '@/database/index.ts';
 import { QueueModule } from '@/queue/index.ts';
 import { RunsModule, RunsService } from '@/workflows/runs/index.ts';
 import { RUNS_QUEUE } from '@/workflows/runs/jobs/index.ts';
+import { WorkflowFixture } from '@/workflows/runs/specs/workflow-run.fixture.ts';
 import { WorkerModule } from '@/worker.module.ts';
 import { truncateDatabase } from '@test/support/database.ts';
 
@@ -40,18 +41,7 @@ describe('worker', () => {
   beforeEach(async () => {
     await queue.obliterate({ force: true });
     await truncateDatabase(prisma);
-    const userId = randomUUID();
-    await prisma.user.create({
-      data: {
-        id: userId,
-        name: 'Worker test',
-        email: `${userId}@example.test`,
-      },
-    });
-    const workflow = await prisma.workflow.create({
-      data: { userId, name: 'Worker test', definition: {} },
-    });
-    workflowId = workflow.id;
+    workflowId = (await WorkflowFixture.create(prisma)).id;
   });
 
   afterEach(async () => {
