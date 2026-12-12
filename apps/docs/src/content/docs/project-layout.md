@@ -57,14 +57,17 @@ Next.js as a static export, served by nginx on port 8081. Formatted and linted b
 apps/web/
 ├── src/
 │   ├── app/             # routes (App Router), under [locale]/
-│   ├── components/
+│   ├── components/      # controls every feature shares
+│   ├── features/        # one folder per feature: auth, editor, workflows…
 │   ├── i18n/            # locale routing
-│   └── messages/        # en.json, fr.json
+│   ├── lib/             # the API client, the paths of the pages
+│   ├── messages/        # en.json, fr.json
+│   └── test/            # what the tests share, an HTTP server included
 ├── scripts/             # check-client-only.ts, run by the lint task
 └── docker/              # Dockerfile and nginx.conf
 ```
 
-It never holds a route handler or a `"use server"` directive: the export is static and every rule lives in the server.
+It never holds a route handler or a `"use server"` directive: the export is static and every rule lives in the server. See [Web client](/Area/web/).
 
 ## `apps/mobile`: the Android client
 
