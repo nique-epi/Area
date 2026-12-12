@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { type AuthError, authErrorOf } from '@/features/auth/lib/auth-errors';
+import { WITH_SESSION_COOKIE } from '@/features/auth/lib/session';
 
 export const OK_STATUS = 200;
 
@@ -10,12 +11,12 @@ export function useAuthRequest(initialError: AuthError | null = null) {
   const [isPending, setIsPending] = useState(false);
 
   async function run<Response extends ApiResponse>(
-    request: () => Promise<Response>,
+    request: (options: RequestInit) => Promise<Response>,
   ): Promise<Extract<Response, { status: typeof OK_STATUS }> | null> {
     setError(null);
     setIsPending(true);
     try {
-      const response = await request();
+      const response = await request(WITH_SESSION_COOKIE);
       if (response.status === OK_STATUS) {
         return response as Extract<Response, { status: typeof OK_STATUS }>;
       }

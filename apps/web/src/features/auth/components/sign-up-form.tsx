@@ -12,10 +12,7 @@ import {
   useFieldError,
 } from '@/features/auth/components/auth-error-notice';
 import { AuthHeading } from '@/features/auth/components/auth-heading';
-import {
-  verifyEmailCallbackUrl,
-  WITH_SESSION_COOKIE,
-} from '@/features/auth/lib/session';
+import { verifyEmailCallbackUrl } from '@/features/auth/lib/session';
 import { useAuthRequest } from '@/features/auth/lib/use-auth-request';
 import { signUpWithEmailAndPassword } from '@/lib/api-client';
 import { slideIn, slideOut } from '@/lib/motion';
@@ -43,7 +40,7 @@ export function SignUpForm() {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const email = String(form.get('email'));
-    const response = await run(() =>
+    const response = await run((options) =>
       signUpWithEmailAndPassword(
         {
           name: String(form.get('name')),
@@ -51,7 +48,7 @@ export function SignUpForm() {
           password: String(form.get('password')),
           callbackURL: verifyEmailCallbackUrl(locale),
         },
-        WITH_SESSION_COOKIE,
+        options,
       ),
     );
     if (!response) return;

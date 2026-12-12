@@ -6,7 +6,6 @@ import { Button } from '@/components/button';
 import { LocaleSwitcher } from '@/components/locale-switcher';
 import { AuthErrorNotice } from '@/features/auth/components/auth-error-notice';
 import { AuthHeading } from '@/features/auth/components/auth-heading';
-import { WITH_SESSION_COOKIE } from '@/features/auth/lib/session';
 import { useAuthRequest } from '@/features/auth/lib/use-auth-request';
 import { useSignedInUser } from '@/features/auth/lib/use-signed-in-user';
 import { useRouter } from '@/i18n/navigation';
@@ -21,7 +20,7 @@ export function DashboardView() {
   const { error, isPending, run } = useAuthRequest();
 
   async function leave() {
-    if (await run(() => signOut({}, WITH_SESSION_COOKIE))) {
+    if (await run((options) => signOut({}, options))) {
       router.replace(SIGN_IN_PATH);
     }
   }

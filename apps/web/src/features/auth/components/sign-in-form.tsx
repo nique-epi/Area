@@ -11,7 +11,6 @@ import {
   useFieldError,
 } from '@/features/auth/components/auth-error-notice';
 import { AuthHeading } from '@/features/auth/components/auth-heading';
-import { WITH_SESSION_COOKIE } from '@/features/auth/lib/session';
 import { useAuthRequest } from '@/features/auth/lib/use-auth-request';
 import { useRouter } from '@/i18n/navigation';
 import { signInEmail } from '@/lib/api-client';
@@ -27,13 +26,13 @@ export function SignInForm() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const response = await run(() =>
+    const response = await run((options) =>
       signInEmail(
         {
           email: String(form.get('email')),
           password: String(form.get('password')),
         },
-        WITH_SESSION_COOKIE,
+        options,
       ),
     );
     if (response) router.replace(DASHBOARD_PATH);
