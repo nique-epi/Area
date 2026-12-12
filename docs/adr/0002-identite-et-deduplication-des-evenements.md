@@ -34,6 +34,21 @@ L'identifiant par événement est le modèle de Zapier : chaque élément renvoy
   message).
 - La déduplication vaut par workflow : deux workflows qui voient le même événement lancent chacun
   leur exécution. C'est la contrainte `UNIQUE (workflowId, externalEventId)` de `ProcessedEvent`.
+- L'identifiant enregistré est précédé de la portée du déclencheur : une empreinte de son service,
+  de son action et de ses paramètres. L'issue 42 du dépôt A et l'issue 42 du dépôt B sont donc deux
+  événements, même dans un workflow dont on a changé le dépôt surveillé. Le connecteur n'a pas à
+  mettre les paramètres dans son identifiant.
+
+**Le premier poll d'un déclencheur enregistre sans rien lancer.**
+
+- Un workflow qu'on vient d'activer ne doit pas se déclencher pour ce qui existait déjà. Le
+  premier poll inscrit dans `ProcessedEvent` tout ce que le service renvoie, ne met aucune
+  exécution en file, puis note sur le workflow la portée qu'il surveille (`watchedTrigger`).
+- Le poll repart de ce premier poll silencieux quand la portée notée n'est plus celle du
+  déclencheur : après un changement de déclencheur, et après chaque activation ou désactivation
+  par l'API, qui remet `watchedTrigger` à vide.
+- C'est le comportement de Zapier, qui mémorise les éléments existants à l'activation d'un Zap
+  sans le déclencher.
 
 **L'exécution d'un événement a un identifiant calculé, pas tiré au hasard.**
 
@@ -42,7 +57,7 @@ L'identifiant par événement est le modèle de Zapier : chaque élément renvoy
   identifiant d'exécution.
 - Cet identifiant est aussi celui du job BullMQ, comme pour toute exécution (ADR 0001).
 
-**Le poll écrit dans l'ordre fixé par l'ADR 0001**, pour chaque événement rendu :
+**Les polls suivants écrivent dans l'ordre fixé par l'ADR 0001**, pour chaque événement rendu :
 
 1. il écarte l'événement s'il est déjà dans `ProcessedEvent` ;
 2. il met l'exécution en file sous son identifiant calculé ;
@@ -57,6 +72,10 @@ L'identifiant par événement est le modèle de Zapier : chaque élément renvoy
   service le renvoie encore.
 - **Une exécution rejouée ne crée pas de seconde ligne** : le worker crée ou reprend le
   `WorkflowRun` sous l'identifiant du job.
+- **Ce qui arrive pendant qu'un workflow est désactivé ne le déclenche pas à la réactivation** :
+  ces événements sont enregistrés par le premier poll silencieux.
+- **Un événement arrivé entre l'activation et le premier poll est enregistré sans exécution**, soit
+  une minute au plus.
 - **Un connecteur doit rendre un identifiant stable.** S'il change entre deux polls, l'événement
   est rejoué ; s'il est partagé par deux éléments, le second est ignoré.
 - **`ProcessedEvent` grossit d'une ligne par événement.** Aucune purge n'est écrite. Les lignes

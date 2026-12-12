@@ -48,6 +48,10 @@ detect(
 - `actionId` est l'`id` de l'action, `parameters` les valeurs que l'utilisateur a remplies.
 - Chaque événement rendu est `{ externalId, published }` : `externalId` est l'identifiant stable
   de l'élément chez le service, `published` porte une valeur par clé de `publishes`.
+- Le premier poll d'un déclencheur enregistre ce que `detect` rend sans lancer d'exécution : un
+  connecteur n'a pas à cacher ce qui existait avant l'activation.
+- `externalId` n'a pas à contenir les paramètres : le serveur le range sous la portée du
+  déclencheur (service, action, paramètres).
 - `detect` peut rendre un élément déjà rendu au poll précédent : le serveur écarte ceux qu'il a
   déjà vus pour ce workflow, d'après `externalId`
   ([ADR 0002](../adr/0002-identite-et-deduplication-des-evenements.md)).

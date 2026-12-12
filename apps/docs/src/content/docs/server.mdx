@@ -149,13 +149,14 @@ What happens every minute for an enabled workflow? The worker takes the poll, re
 
 | The poll finds | What it does |
 |---|---|
-| An event it never saw for this workflow | Queues one run, then records the event |
+| A trigger it polls for the first time since the workflow was turned on, or since the trigger changed | Records every event the service shows and queues nothing |
+| An event it never saw for this workflow and this trigger | Queues one run, then records the event |
 | An event already recorded | Nothing |
 | A disabled workflow | Nothing; the poll stays, since the workflow may be turned on at that instant |
 | No workflow with that identifier | Removes its own poll |
 | A stored definition the check refuses | Fails; the last 100 failed polls stay in Redis |
 
-The run of an event has an identifier computed from the workflow and the event, so queuing it twice adds one job. A worker that stops between queuing the run and recording the event therefore starts no second run at the next poll. Two workflows that see the same event each get their run.
+The run of an event has an identifier computed from the workflow and the event, so queuing it twice adds one job. A worker that stops between queuing the run and recording the event therefore starts no second run at the next poll. Two workflows that see the same event each get their run. A recorded event is tied to what the trigger watches, so issue 42 of one repository and issue 42 of another are two events, even in one workflow whose trigger was changed.
 
 When the worker starts, it schedules the poll of every enabled workflow again, so polls lost with Redis come back; scheduling a poll that exists changes nothing. A poll that succeeded leaves no job behind.
 
