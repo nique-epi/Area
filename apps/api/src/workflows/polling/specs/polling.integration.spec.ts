@@ -320,6 +320,8 @@ describe('polling', () => {
       { timeout: RUN_DONE_TIMEOUT_MS, interval: 100 },
     );
 
+    await worker.close();
+    worker = undefined;
     await prisma.processedEvent.deleteMany();
     await polling.poll(workflowId);
 
