@@ -14,6 +14,10 @@ import {
 } from '@/workflows/polling/jobs/index.ts';
 import { PolledWorkflowRepo } from '@/workflows/polling/repos/polled-workflow.repo.ts';
 import { ProcessedEventRepo } from '@/workflows/polling/repos/processed-event.repo.ts';
+import {
+  scopedEvent,
+  triggerScope,
+} from '@/workflows/polling/services/helpers/polling.helper.ts';
 import { RunsService } from '@/workflows/runs/index.ts';
 
 /** Keeps one repeating poll of its trigger per enabled workflow, and runs it. */
@@ -54,19 +58,24 @@ export class PollingService {
       return;
     }
     const trigger = this.definitions.trigger(workflow.definition);
-    const events = await this.registry
+    const scope = triggerScope(trigger);
+    const detected = await this.registry
       .get(trigger.service)
       .detect(trigger.action, trigger.parameters);
+    const events = detected.map((event) => scopedEvent(scope, event));
+    const ids = events.map(({ externalId }) => externalId);
+    if (workflow.watchedTrigger !== scope) {
+      await this.events.record(workflowId, ids);
+      await this.workflows.watch(workflowId, workflow.updatedAt, scope);
+      return;
+    }
     const processed = new Set(
-      await this.events.processedAmong(
-        workflowId,
-        events.map(({ externalId }) => externalId),
-      ),
+      await this.events.processedAmong(workflowId, ids),
     );
     for (const event of events) {
       if (!processed.has(event.externalId)) {
         await this.runs.enqueueEvent(workflowId, event);
-        await this.events.record(workflowId, event.externalId);
+        await this.events.record(workflowId, [event.externalId]);
       }
     }
   }

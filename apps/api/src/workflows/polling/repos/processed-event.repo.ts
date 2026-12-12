@@ -16,9 +16,12 @@ export class ProcessedEventRepo {
     return events.map(({ externalEventId }) => externalEventId);
   }
 
-  async record(workflowId: string, externalEventId: string): Promise<void> {
+  async record(workflowId: string, externalEventIds: string[]): Promise<void> {
     await this.prisma.processedEvent.createMany({
-      data: [{ workflowId, externalEventId }],
+      data: externalEventIds.map((externalEventId) => ({
+        workflowId,
+        externalEventId,
+      })),
       skipDuplicates: true,
     });
   }

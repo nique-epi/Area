@@ -39,12 +39,6 @@ export class DefinitionsService {
   }
 
   trigger(input: unknown): TriggerNode {
-    const trigger = this.parse(input).nodes.find(
-      (node) => node.type === 'trigger',
-    );
-    if (!trigger) {
-      throw new InvalidDefinitionException([]);
-    }
-    return trigger;
+    return this.parse(input).nodes.filter((node) => node.type === 'trigger')[0];
   }
 }

@@ -14,7 +14,6 @@ import { InvalidDefinitionException } from '@/workflows/definitions/index.ts';
 import { repeat } from '@/workflows/definitions/specs/echo-definition.fixture.ts';
 import { PollingModule, PollingService } from '@/workflows/polling/index.ts';
 import { POLLS_QUEUE } from '@/workflows/polling/jobs/index.ts';
-import { RunsService } from '@/workflows/runs/index.ts';
 import { RUNS_QUEUE } from '@/workflows/runs/jobs/index.ts';
 import { WorkerModule } from '@/worker.module.ts';
 import { truncateDatabase } from '@test/support/database.ts';
@@ -32,6 +31,14 @@ const again: DetectedEvent = {
   externalId: 'message-2',
   published: { text: 'again' },
 };
+
+const scoped = (event: DetectedEvent) =>
+  expect.objectContaining({
+    externalId: expect.stringMatching(
+      new RegExp(`:${event.externalId}$`),
+    ) as string,
+    published: event.published,
+  }) as DetectedEvent;
 
 describe('polling', () => {
   let prisma: PrismaService;
@@ -52,6 +59,12 @@ describe('polling', () => {
         data: { userId, name: 'Polled', definition: repeat, ...data },
       })
     ).id;
+
+  const watched = async () => {
+    const workflowId = await workflow({});
+    await polling.poll(workflowId);
+    return workflowId;
+  };
 
   const queuedRuns = async () =>
     (await runs.getJobs(['waiting'])).map(
@@ -104,31 +117,110 @@ describe('polling', () => {
   });
 
   it('queues one run per event the trigger saw, with the event', async () => {
-    const workflowId = await workflow({});
+    const workflowId = await watched();
     echo.received.set('general', [hello, again]);
 
     await polling.poll(workflowId);
 
     expect(await queuedRuns()).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ workflowId, event: hello }),
-        expect.objectContaining({ workflowId, event: again }),
+        expect.objectContaining({ workflowId, event: scoped(hello) }),
+        expect.objectContaining({ workflowId, event: scoped(again) }),
       ]),
     );
     expect(await queuedRuns()).toHaveLength(2);
   });
 
   it('asks the action with the parameters of the trigger', async () => {
-    const workflowId = await workflow({});
-    echo.received.set('another-channel', [hello]);
+    const workflowId = await watched();
+    echo.received.set('another-channel', [again]);
+    echo.received.set('general', [hello]);
 
+    await polling.poll(workflowId);
+
+    expect((await queuedRuns()).map(({ event }) => event.published)).toEqual([
+      hello.published,
+    ]);
+  });
+
+  it('records what the trigger already shows at the first poll, and runs only what comes after', async () => {
+    const workflowId = await workflow({});
+    echo.received.set('general', [hello]);
+
+    await polling.poll(workflowId);
+    expect(await queuedRuns()).toEqual([]);
+    echo.received.set('general', [hello, again]);
+    await polling.poll(workflowId);
+
+    expect((await queuedRuns()).map(({ event }) => event.published)).toEqual([
+      again.published,
+    ]);
+  });
+
+  it('keeps the modification date of the workflow it starts to watch', async () => {
+    const workflowId = await workflow({});
+    const { updatedAt } = await prisma.workflow.findUniqueOrThrow({
+      where: { id: workflowId },
+    });
+
+    await polling.poll(workflowId);
+
+    expect(
+      await prisma.workflow.findUniqueOrThrow({ where: { id: workflowId } }),
+    ).toMatchObject({
+      updatedAt,
+      watchedTrigger: expect.any(String) as string,
+    });
+  });
+
+  it('starts over silently when the workflow is no longer marked as watched', async () => {
+    const workflowId = await watched();
+    await prisma.workflow.update({
+      where: { id: workflowId },
+      data: { watchedTrigger: null },
+    });
+    echo.received.set('general', [hello]);
+
+    await polling.poll(workflowId);
     await polling.poll(workflowId);
 
     expect(await queuedRuns()).toEqual([]);
   });
 
+  it('starts over silently when the trigger changes, then runs an event whose id the old trigger already gave', async () => {
+    const workflowId = await watched();
+    echo.received.set('general', [hello]);
+    await polling.poll(workflowId);
+    const [trigger, answer] = repeat.nodes;
+    await prisma.workflow.update({
+      where: { id: workflowId },
+      data: {
+        definition: {
+          nodes: [
+            { ...trigger, parameters: { channel: 'another-channel' } },
+            answer,
+          ],
+        },
+      },
+    });
+    await runs.obliterate({ force: true });
+
+    await polling.poll(workflowId);
+    expect(await queuedRuns()).toEqual([]);
+    echo.received.set('another-channel', [hello]);
+    await polling.poll(workflowId);
+
+    expect((await queuedRuns()).map(({ event }) => event.published)).toEqual([
+      hello.published,
+    ]);
+  });
+
   it('queues nothing for a disabled workflow and keeps its poll', async () => {
-    const workflowId = await workflow({ enabled: false });
+    const workflowId = await watched();
+    await prisma.workflow.update({
+      where: { id: workflowId },
+      data: { enabled: false },
+    });
     await polling.schedule(workflowId);
     echo.received.set('general', [hello]);
 
@@ -158,7 +250,7 @@ describe('polling', () => {
   });
 
   it('queues one run for an event two polls in a row saw, and only the new event after it', async () => {
-    const workflowId = await workflow({});
+    const workflowId = await watched();
     echo.received.set('general', [hello]);
     await polling.poll(workflowId);
 
@@ -166,8 +258,8 @@ describe('polling', () => {
     echo.received.set('general', [hello, again]);
     await polling.poll(workflowId);
 
-    expect((await queuedRuns()).map(({ event }) => event)).toEqual(
-      expect.arrayContaining([hello, again]),
+    expect((await queuedRuns()).map(({ event }) => event.published)).toEqual(
+      expect.arrayContaining([hello.published, again.published]),
     );
     expect(await queuedRuns()).toHaveLength(2);
     expect(await prisma.processedEvent.count({ where: { workflowId } })).toBe(
@@ -176,7 +268,7 @@ describe('polling', () => {
   });
 
   it('queues nothing for a recorded event whose run already left the queue', async () => {
-    const workflowId = await workflow({});
+    const workflowId = await watched();
     echo.received.set('general', [hello]);
     await polling.poll(workflowId);
     await runs.obliterate({ force: true });
@@ -187,7 +279,7 @@ describe('polling', () => {
   });
 
   it('queues a run for each workflow that saw the same event', async () => {
-    const workflowIds = [await workflow({}), await workflow({})];
+    const workflowIds = [await watched(), await watched()];
     echo.received.set('general', [hello]);
 
     for (const workflowId of workflowIds) {
@@ -201,9 +293,10 @@ describe('polling', () => {
   });
 
   it('queues no second run when the worker died after queuing the run and before recording the event', async () => {
-    const workflowId = await workflow({});
+    const workflowId = await watched();
     echo.received.set('general', [hello]);
-    await api.get(RunsService).enqueueEvent(workflowId, hello);
+    await polling.poll(workflowId);
+    await prisma.processedEvent.deleteMany();
 
     await polling.poll(workflowId);
 
@@ -215,7 +308,7 @@ describe('polling', () => {
 
   it('stores one run when the event is seen again after its run ended', async () => {
     worker = await startWorker();
-    const workflowId = await workflow({});
+    const workflowId = await watched();
     echo.received.set('general', [hello]);
     await polling.poll(workflowId);
     await vi.waitFor(
@@ -257,7 +350,7 @@ describe('polling', () => {
   it('stores a run for an event the worker detects, and keeps no finished poll', async () => {
     worker = await startWorker();
     worker.get(EchoConnector).received.set('general', [hello]);
-    const workflowId = await workflow({});
+    const workflowId = await watched();
 
     await polling.schedule(workflowId);
 

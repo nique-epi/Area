@@ -9,7 +9,24 @@ export class PolledWorkflowRepo {
   find(id: string): Promise<PolledWorkflow | null> {
     return this.prisma.workflow.findUnique({
       where: { id },
-      select: { enabled: true, definition: true },
+      select: {
+        enabled: true,
+        definition: true,
+        watchedTrigger: true,
+        updatedAt: true,
+      },
+    });
+  }
+
+  /** Notes the trigger a workflow watches and keeps its modification date; writes nothing when the workflow was modified since it was read. */
+  async watch(
+    id: string,
+    updatedAt: Date,
+    watchedTrigger: string,
+  ): Promise<void> {
+    await this.prisma.workflow.updateMany({
+      where: { id, updatedAt },
+      data: { watchedTrigger, updatedAt },
     });
   }
 

@@ -185,6 +185,33 @@ describe('workflows (e2e)', () => {
     expect(await scheduled(workflow.id)).toBe(true);
   });
 
+  it('starts the watch of the trigger over when a workflow is turned on or off, not when it is renamed', async () => {
+    const workflow = await created({ name: 'Watched', definition: repeat });
+    const watch = () =>
+      prisma.workflow.update({
+        where: { id: workflow.id },
+        data: { watchedTrigger: 'scope' },
+      });
+    const patch = (body: object) =>
+      http()
+        .patch(`/workflows/${workflow.id}`)
+        .set('Cookie', owner.cookie)
+        .send(body)
+        .expect(200);
+    const watched = async () =>
+      (await prisma.workflow.findUniqueOrThrow({ where: { id: workflow.id } }))
+        .watchedTrigger;
+
+    await watch();
+    await patch({ name: 'Renamed' });
+    expect(await watched()).toBe('scope');
+    await patch({ enabled: false });
+    expect(await watched()).toBeNull();
+    await watch();
+    await patch({ enabled: true });
+    expect(await watched()).toBeNull();
+  });
+
   it('removes the polling when disabled and adds it back when enabled', async () => {
     const workflow = await created({ name: 'Toggle', definition: repeat });
     const toggle = (enabled: boolean) =>
