@@ -20,6 +20,6 @@ docs {
 tests {
   test("lists the workflows of the signed-in user", function () {
     expect(res.getStatus()).to.equal(200);
-    expect(res.getBody()).to.be.an("array");
+    expect(res.getBody().workflows).to.be.an("array");
   });
 }

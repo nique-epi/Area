@@ -36,6 +36,7 @@ import {
   type UpdateWorkflowInput,
   updateWorkflowSchema,
   WorkflowDto,
+  WorkflowListDto,
 } from '@/workflows/library/validators/library.dto.ts';
 
 const present = ({
@@ -97,10 +98,10 @@ export class LibraryController {
 
   @Get()
   @ApiOperation({ summary: 'List the workflows of the signed-in user' })
-  @ApiOkResponse({ type: [WorkflowDto] })
-  async list(@Session() session: UserSession<Auth>): Promise<WorkflowDto[]> {
+  @ApiOkResponse({ type: WorkflowListDto })
+  async list(@Session() session: UserSession<Auth>): Promise<WorkflowListDto> {
     const workflows = await this.library.list(session.user.id);
-    return workflows.map(present);
+    return { workflows: workflows.map(present) };
   }
 
   @Get(':id')
