@@ -1,6 +1,6 @@
 ---
 title: Application server
-description: The two processes of the server, what each module does, the life of a workflow run and why the queue is BullMQ on Redis.
+description: The two processes of the server, what each module does, how a workflow definition is checked, the life of a workflow run and why the queue is BullMQ on Redis.
 ---
 
 import BarChart from '../../components/BarChart.astro';
@@ -18,6 +18,9 @@ This page tells you where to look when you need to change something. It describe
 | Email | Available |
 | Queue connection | Available |
 | Workflow runs | Available |
+| Check of a workflow definition | Available |
+| Routes that save a workflow | Available |
+| Polling of an enabled workflow | Scheduled; the job that polls is not yet written |
 | Service connectors | Available |
 | `GET /about.json` and the catalogue `GET /services` | Available |
 | Real services, their Actions, hooks and REActions | Not yet written |
@@ -29,9 +32,10 @@ Which process does what? The same code starts as two processes, so a long job ne
 ```mermaid
 flowchart LR
   accTitle: The two processes of the server
-  accDescr: A client sends HTTP requests to the API process. The API queuing jobs in Redis is planned and not wired yet. The worker process takes the jobs from Redis. Both processes read and write PostgreSQL, which the diagram leaves out.
+  accDescr: A client sends HTTP requests to the API process. The API schedules the polls of enabled workflows in Redis; the API queuing runs is planned and not wired yet. The worker process takes the jobs from Redis. Both processes read and write PostgreSQL, which the diagram leaves out.
   Clients["Clients"]:::client -- "HTTP" --> Api["API"]:::server
-  Api -. "queues jobs: planned" .-> Redis[("Redis")]:::store
+  Api -- "schedules polls" --> Redis[("Redis")]:::store
+  Api -. "queues runs: planned" .-> Redis
   Redis -- "jobs" --> Worker["Worker"]:::worker
   classDef client fill:#1d4ed8,stroke:#1d4ed8,color:#ffffff
   classDef server fill:#6d28d9,stroke:#6d28d9,color:#ffffff
@@ -39,20 +43,24 @@ flowchart LR
   classDef store fill:#0f766e,stroke:#0f766e,color:#ffffff
 ```
 
-| Process | Started by |
-|---|---|
-| API | `bun run --cwd apps/api dev` |
-| Worker | `bun run --cwd apps/api dev:worker` |
+| Process | Started by | Compose service |
+|---|---|---|
+| API | `bun run --cwd apps/api dev` | `server` |
+| Worker | `bun run --cwd apps/api dev:worker` | `worker` |
 
-Both processes read and write PostgreSQL. The API listens on port 8080 by default. The worker is a NestJS application without an HTTP server, and it is the only process that consumes the queue. The API does not import the runs module yet, so no route queues a run today: the dashed arrow is planned.
+Both processes read and write PostgreSQL. The API listens on port 8080 by default. The worker is a NestJS application without an HTTP server, and it is the only process that consumes the queue. The API schedules the polls of enabled workflows, but it does not import the runs module yet, so no route queues a run today: the dashed arrow is planned.
+
+In Docker Compose each process is its own service, built from the same image. Docker calls the API healthy once `GET /health/ready` answers 200. The worker has no route to call, so a probe asks Redis how many workers listen to the runs queue: it succeeds when one does, and fails when none does or Redis does not answer within 2 seconds. With several worker containers, one stopped worker would still read healthy while another listens.
 
 ## The API describes itself
 
-The running API serves the description of its routes, built from its controllers: a page to browse at `/docs`, and the OpenAPI document at `/docs/json` and `/docs/yaml`. That document is the contract the clients are written against, so a route missing from it is a defect. No client reads it by program yet.
+The running API serves the description of its routes, built from its controllers: a page to browse at `/docs`, and the OpenAPI document at `/docs/json` and `/docs/yaml`. That document is the contract the clients are written against, so a route missing from it is a defect.
+
+The web and mobile clients call the API through a client generated from that document: one function per route, named after its controller and method (`healthLive` for the liveness probe), and one type per DTO. `bun run api-client:generate` exports the document without starting the API, so without a database, then regenerates the client. A change to a route or a DTO is committed with the regenerated client; the API CI regenerates it and fails when the two differ.
 
 ## Authentication
 
-Better Auth serves sign-up, sign-in, sign-out and the session under `/api/auth/*`. Sign-in is by email and password, and an account must verify its email first.
+Better Auth serves sign-up, sign-in, sign-out and the session under `/api/auth/*`. Sign-in is by email and password, and an account must verify its email first. Better Auth describes these routes itself, and the API merges that description into its OpenAPI document: they appear on `/docs` under the `auth` tag and in the generated client.
 
 The authentication module registers a global guard: every route needs a session unless it is marked `@AllowAnonymous()`, as the liveness probe is. A new route is therefore private by default.
 
@@ -86,6 +94,55 @@ This connector is an illustration: no connector of a real service is written yet
 
 Both routes answer without a session and list the services sorted by identifier. The parameters are a subset of JSON Schema, so a client can hand them to a form generator as they are. The exact format and the startup errors are in the [Service connectors](https://github.com/nique-epi/area/blob/main/docs/connectors/README.md) reference, written in French.
 
+## A workflow definition
+
+What may a workflow hold? Its definition is a flat list of nodes, each naming the node that follows it: one trigger, at most one condition, and the reactions.
+
+```mermaid
+flowchart LR
+  accTitle: The nodes of a valid workflow
+  accDescr: A trigger leads to a condition. When the condition holds, the run continues with a first reaction, then a second one. When it does not hold, the branch is empty and the run ends.
+  Trigger["Trigger<br/>an Action"]:::external -- "next" --> Condition["Condition<br/>title contains urgent"]:::server
+  Condition -- "then" --> Notify["REAction<br/>send a message"]:::external
+  Notify -- "next" --> Comment["REAction<br/>comment the issue"]:::external
+  Condition -- "else: empty" --> End["End of the run"]:::server
+  classDef server fill:#6d28d9,stroke:#6d28d9,color:#ffffff
+  classDef external fill:#b45309,stroke:#b45309,color:#ffffff
+```
+
+| In the diagram | What the server checks before a definition is saved |
+|---|---|
+| Trigger | There is exactly one, and its service and Action are in the catalogue |
+| Condition | There is at most one; its operator fits the type of the key it compares, and its value has that type |
+| then, else | A branch may be empty, but not both; branches never merge and nothing loops |
+| REAction | There is at least one and no upper limit; each is reachable from the trigger |
+| next | The node it names exists |
+
+A text parameter can reuse a value an earlier node publishes, written `{{ trigger.title }}`: the name of the node, a dot, a key that node declares. The reference is refused when the node does not come before on the path from the trigger, or does not publish that key, so a REAction of one branch never reads the other branch. Braces that hold anything else are refused, so nothing a user writes is ever evaluated as code.
+
+When a run reaches a REAction, each reference of its parameters is replaced by the value the named node published during that run. The value is copied once and never read again, so a published text that itself looks like a reference or like code is sent as it is. A reference that fills a whole parameter keeps the type of the value, so a published number can feed a number parameter; inside a sentence it becomes text. A value missing from the run, or published as null, fails the substitution instead of sending a text with a hole in it. Only the tests call this substitution today.
+
+A refused definition is answered with status 400 and every problem at once, each with its place in the JSON and its reason. The workflow routes call this check before every write.
+
+A condition compares one published key with a literal, through a closed list of nine operators typed by the key: equality for any type, three text operators, four number operators. Text is compared ignoring letter case. The executor of a run is not written yet; it will ask the definitions module which node follows a condition. The exact shape, every rule with its message and the decisions the team took are in the [Workflow definition](https://github.com/nique-epi/area/blob/main/docs/workflows/README.md) reference, written in French.
+
+## The workflows of a user
+
+A signed-in user manages their workflows under `/workflows`: create, list, read, change and delete. Every route reads the user from the session, so a workflow of another user answers 404, the same answer as an unknown identifier, and its existence is never confirmed.
+
+| Route | Answer |
+|---|---|
+| `POST /workflows` | 201 and a `Location` header pointing at the new workflow |
+| `GET /workflows`, `GET /workflows/:id` | 200; the list is the user's own, newest first |
+| `PATCH /workflows/:id` | 200; only the fields sent change |
+| `DELETE /workflows/:id` | 204; its runs go with it |
+
+The definition is checked before any write, and every refused body, a definition or a name, answers 400 with the same list of problems: a definition's places start with `definition.`, so a client can point at the field.
+
+A workflow is created enabled unless the body says otherwise. Turning it off and on is a change of its `enabled` field, not a route of its own. An enabled workflow has one repeating poll of its trigger, every minute (**provisional**: the polling job will set the interval per service). The poll is scheduled before a workflow is turned on and removed after it is turned off or deleted, so a failure midway never leaves an enabled workflow unwatched; at worst a poll remains for a disabled or deleted workflow, which the polling job must skip. No worker takes these polls yet.
+
+The routes, the shape of a 400 and the order of the polling calls are in the [Workflows API](https://github.com/nique-epi/area/blob/main/docs/api/workflows.md) reference.
+
 ## A workflow run
 
 What happens between queuing a run and its end? The runs service queues a run and, in the worker, executes it.
@@ -117,7 +174,7 @@ sequenceDiagram
 | run RUNNING | The `workflow_run` row is created, or taken back if it exists |
 | run SUCCEEDED | The row gets its end date |
 
-Three guarantees follow, each covered by an end-to-end test of the worker:
+Three guarantees follow, each covered by an integration test of the worker:
 
 - Queuing a run answers before any worker executes it.
 - Runs queued while no worker is running are executed once one starts.
@@ -144,17 +201,43 @@ The queue was chosen from a proof of concept that compared three ways to store t
 
 The cost is a second service to run: Redis must be deployed, protected and persisted to disk. Alternative considered: pg-boss on PostgreSQL. It needs no second service and can queue a job in the same transaction as a database write, but its integration is written by hand and its delay is the highest. In notification mode it comes down to 47 to 59 ms, and a delayed retry then waits up to 30 s. The full record, with the other criteria, is [ADR 0001](https://github.com/nique-epi/area/blob/main/docs/adr/0001-file-de-jobs-bullmq-redis.md), written in French.
 
+## Tests
+
+Three suites, from the fastest to the most complete. None of them replaces a part of the server with a mock.
+
+| Suite | What it runs | Needs |
+|---|---|---|
+| Unit | Pure logic, one function or class at a time | Nothing |
+| Integration | A module with its real dependencies: the database, the queue, the worker | Docker |
+| End-to-end | The whole server through HTTP, emails included | Docker |
+
+The integration and end-to-end suites start their own PostgreSQL, Redis and Mailpit containers, apply the migrations to the empty database, and stop the containers at the end. No test connects with the values of your `.env` file or to the services of `docker compose`, so a run cannot change your development data.
+
+An email is really sent over SMTP; the test then reads it in Mailpit, for example to follow the verification link of a sign-up.
+
+Test files of both suites run one at a time. Integration tests empty the database before each test, so two files cannot share it. End-to-end tests leave the database as it is, so each one creates its own account with a unique email; their files wait for each other because the readiness tests need to know whether a worker listens to the queue.
+
 ## Where to intervene
 
 | You want to… | Look at |
 |---|---|
 | Add a route | a controller in `src/<module>/`; it is private unless marked `@AllowAnonymous()` |
+| Change what the API description says, or how its operations are named | `src/app.docs.ts`; then `bun run api-client:generate` |
 | Add a service | a module in `src/connectors/<service>/` with a class marked `@Connector()`, imported in `src/app.module.ts` |
 | Change what is checked when the server starts | `src/connectors/registry/services/helpers/connector.helper.ts` |
 | Add a kind of parameter | `src/connectors/registry/models/connector.model.ts`, then its class in `src/connectors/catalog/validators/catalog.dto.ts` |
 | Change the content of `/about.json` | `src/about/services/helpers/about.helper.ts` |
 | Change the sign-in rules or a rate limit | `src/auth/services/helpers/auth.helper.ts`, `src/auth/constants/auth.constants.ts` |
+| Change the shape of a workflow definition | `src/workflows/definitions/validators/workflow-definition.schema.ts` |
+| Add or change a rule a definition must follow | `src/workflows/definitions/services/helpers/definition.helper.ts` |
+| Add an operator of a condition | `src/workflows/definitions/constants/definitions.constants.ts`, then `src/workflows/definitions/services/helpers/condition.helper.ts` |
+| Change a workflow route or who may reach a workflow | `src/workflows/library/` |
+| Change how a refused body is answered | `src/app.validation.ts` |
+| Change how often a workflow is polled | `src/workflows/polling/constants/polling.constants.ts` |
 | Change what a run does | `execute()` in `src/workflows/runs/services/runs.service.ts` |
 | Add a queue consumer | a `*.processor.ts` file, declared in `src/worker.module.ts` |
+| Change how Docker checks the worker | `src/worker-probe.ts` |
 | Add a table or a column | `prisma/models/<module>/`, then a migration and [`docs/database/schema.dbml`](https://github.com/nique-epi/area/blob/main/docs/database/README.md) |
 | Change an email | `src/mail/` |
+| Change a test container or its image | `test/containers/global-setup.ts` |
+| Read an email or empty the database in a test | `test/support/` |

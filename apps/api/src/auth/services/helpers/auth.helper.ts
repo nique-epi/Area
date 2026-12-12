@@ -6,6 +6,7 @@ import {
   createAuthMiddleware,
   getOAuthState,
 } from 'better-auth/api';
+import { openAPI } from 'better-auth/plugins';
 import { genericOAuth } from 'better-auth/plugins/generic-oauth';
 import {
   type ConnectionsService,
@@ -132,7 +133,12 @@ export function createAuth(
         disableSignUp: true,
       },
     },
-    plugins: [genericOAuth({ config: [discordProvider()] })],
+    plugins: [
+      genericOAuth({ config: [discordProvider()] }),
+      // Describes the routes for /docs; its own Scalar page would be a second,
+      // partial reference.
+      openAPI({ disableDefaultReference: true }),
+    ],
     account: {
       accountLinking: {
         enabled: true,

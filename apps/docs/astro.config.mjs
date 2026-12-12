@@ -47,6 +47,10 @@ export default defineConfig({
               link: `${REPOSITORY}/blob/main/docs/connectors/README.md`,
             },
             {
+              label: 'Workflow definition',
+              link: `${REPOSITORY}/blob/main/docs/workflows/README.md`,
+            },
+            {
               label: 'Database schema',
               link: `${REPOSITORY}/blob/main/docs/database/README.md`,
             },

@@ -10,6 +10,7 @@
     "includes": [
       "**",
       "!apps/api",
+      "!packages/api-client/openapi.json",
       "!apps/web/AGENTS.md",
       "!apps/mobile/uniwind-types.d.ts",
       "!**/bun.lock",
@@ -53,6 +54,36 @@
           "correctness": {
             "noUnusedVariables": "off",
             "noUnusedImports": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/mobile/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noReactNativeRawText": {
+              "level": "error",
+              "options": {
+                "skip": [
+                  "AlertText",
+                  "AvatarFallbackText",
+                  "BadgeText",
+                  "ButtonText",
+                  "FormControlErrorText",
+                  "FormControlHelperText",
+                  "FormControlLabelText",
+                  "Heading",
+                  "RadioLabel",
+                  "SectionLabel",
+                  "SelectSectionHeaderText",
+                  "TabsTriggerText",
+                  "ToastDescription",
+                  "ToastTitle"
+                ]
+              }
+            }
           }
         }
       }

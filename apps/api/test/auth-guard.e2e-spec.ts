@@ -4,18 +4,12 @@ import { Test } from '@nestjs/testing';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
 import request from 'supertest';
 import { AppModule } from '@/app.module.ts';
-import type { Auth } from '@/auth/index.ts';
-import { PrismaService } from '@/database/index.ts';
-import { SmtpClient } from '@/mail/clients/smtp.client.ts';
-import { SmtpCapture } from '@test/support/smtp-capture.ts';
+import { type Auth, SESSION_COOKIE_NAME } from '@/auth/index.ts';
 import {
-  TEST_PASSWORD,
   deleteUser,
-  signUpUser,
+  signInVerifiedUser,
   uniqueEmail,
 } from '@test/test-helpers/auth-app.test-helper.ts';
-
-const SESSION_COOKIE_NAME = 'better-auth.session_token';
 
 // A route that exists only in this test: it carries no @AllowAnonymous(), so
 // the global guard must protect it.
@@ -42,30 +36,13 @@ describe('global auth guard (e2e)', () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
       controllers: [GuardProbeController],
-    })
-      .overrideProvider(SmtpClient)
-      .useValue(new SmtpCapture())
-      .compile();
+    }).compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({
       bodyParser: false,
     });
     await app.init();
 
-    await signUpUser(app, email);
-    const user = await app
-      .get(PrismaService)
-      .user.update({ where: { email }, data: { emailVerified: true } });
-    userId = user.id;
-    const signIn = await request(app.getHttpServer())
-      .post('/api/auth/sign-in/email')
-      .send({ email, password: TEST_PASSWORD })
-      .expect(200);
-    const setCookies = ([] as string[]).concat(
-      signIn.headers['set-cookie'] ?? [],
-    );
-    cookie = setCookies
-      .find((line) => line.startsWith(`${SESSION_COOKIE_NAME}=`))!
-      .split(';')[0];
+    ({ cookie, userId } = await signInVerifiedUser(app, email));
   });
 
   afterAll(async () => {
