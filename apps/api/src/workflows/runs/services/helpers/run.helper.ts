@@ -4,7 +4,7 @@ const NAME_BASED_VERSION = 0x50;
 const RFC_VARIANT = 0x80;
 const UUID_BYTES = 16;
 
-/** Gives the run of one event of a workflow the same id every time: a name-based UUID (version 5) of the event id, in the namespace of the workflow id. */
+/** Computes the run id of an event: a version 5 UUID of its id, in the namespace of the workflow id. */
 export function eventRunId(workflowId: string, externalId: string): string {
   const bytes = createHash('sha1')
     .update(Buffer.from(workflowId.replaceAll('-', ''), 'hex'))

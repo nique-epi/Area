@@ -185,7 +185,7 @@ describe('workflows (e2e)', () => {
     expect(await scheduled(workflow.id)).toBe(true);
   });
 
-  it('starts the watch of the trigger over when a workflow is turned on or off, not when it is renamed', async () => {
+  it('starts the watch of the trigger over when a workflow is turned on or off, not when it is renamed or sent the state it has', async () => {
     const workflow = await created({ name: 'Watched', definition: repeat });
     const watch = () =>
       prisma.workflow.update({
@@ -205,6 +205,12 @@ describe('workflows (e2e)', () => {
     await watch();
     await patch({ name: 'Renamed' });
     expect(await watched()).toBe('scope');
+    await patch({ name: 'Kept on', enabled: true });
+    expect(await watched()).toBe('scope');
+    await patch({ name: 'Turned off', enabled: false });
+    expect(await watched()).toBeNull();
+    await patch({ enabled: true });
+    await watch();
     await patch({ enabled: false });
     expect(await watched()).toBeNull();
     await watch();

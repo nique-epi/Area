@@ -46,7 +46,8 @@ L'identifiant par événement est le modèle de Zapier : chaque élément renvoy
   exécution en file, puis note sur le workflow la portée qu'il surveille (`watchedTrigger`).
 - Le poll repart de ce premier poll silencieux quand la portée notée n'est plus celle du
   déclencheur : après un changement de déclencheur, et après chaque activation ou désactivation
-  par l'API, qui remet `watchedTrigger` à vide.
+  par l'API, qui remet `watchedTrigger` à vide. Envoyer l'état que le workflow a déjà ne change
+  rien.
 - C'est le comportement de Zapier, qui mémorise les éléments existants à l'activation d'un Zap
   sans le déclencher.
 

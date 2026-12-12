@@ -14,6 +14,7 @@ import { InvalidDefinitionException } from '@/workflows/definitions/index.ts';
 import { repeat } from '@/workflows/definitions/specs/echo-definition.fixture.ts';
 import { PollingModule, PollingService } from '@/workflows/polling/index.ts';
 import { POLLS_QUEUE } from '@/workflows/polling/jobs/index.ts';
+import { PolledWorkflowRepo } from '@/workflows/polling/repos/polled-workflow.repo.ts';
 import { RUNS_QUEUE } from '@/workflows/runs/jobs/index.ts';
 import { WorkerModule } from '@/worker.module.ts';
 import { truncateDatabase } from '@test/support/database.ts';
@@ -171,6 +172,25 @@ describe('polling', () => {
       updatedAt,
       watchedTrigger: expect.any(String) as string,
     });
+  });
+
+  it('does not mark as watched a workflow modified since the poll read it', async () => {
+    const workflowId = await workflow({});
+    const read = await prisma.workflow.findUniqueOrThrow({
+      where: { id: workflowId },
+    });
+    await prisma.workflow.update({
+      where: { id: workflowId },
+      data: { name: 'Renamed' },
+    });
+
+    await api
+      .get(PolledWorkflowRepo, { strict: false })
+      .watch(workflowId, read.updatedAt, 'scope');
+
+    expect(
+      await prisma.workflow.findUniqueOrThrow({ where: { id: workflowId } }),
+    ).toMatchObject({ watchedTrigger: null });
   });
 
   it('starts over silently when the workflow is no longer marked as watched', async () => {

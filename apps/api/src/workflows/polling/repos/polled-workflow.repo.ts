@@ -18,7 +18,7 @@ export class PolledWorkflowRepo {
     });
   }
 
-  /** Notes the trigger a workflow watches and keeps its modification date; writes nothing when the workflow was modified since it was read. */
+  /** Notes the trigger a workflow watches, unless it was modified since it was read. */
   async watch(
     id: string,
     updatedAt: Date,

@@ -58,7 +58,7 @@ export class LibraryService {
     userId: string,
     input: UpdateWorkflowInput,
   ): Promise<Workflow> {
-    await this.get(id, userId);
+    const before = await this.get(id, userId);
     const definition =
       input.definition === undefined
         ? undefined
@@ -68,7 +68,10 @@ export class LibraryService {
     }
     const state = {
       enabled: input.enabled,
-      watchedTrigger: input.enabled === undefined ? undefined : null,
+      watchedTrigger:
+        input.enabled === undefined || input.enabled === before.enabled
+          ? undefined
+          : null,
     };
     const isModified = input.name !== undefined || definition !== undefined;
     const after = isModified

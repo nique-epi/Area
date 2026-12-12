@@ -4,7 +4,7 @@ import type { TriggerNode } from '@/workflows/definitions/index.ts';
 
 const SCOPE_LENGTH = 32;
 
-/** Names what a trigger watches: the same service, action and parameters give the same scope, whatever the order of the parameters. */
+/** Names what a trigger watches, from its service, action and parameters. */
 export function triggerScope({
   service,
   action,
@@ -19,7 +19,7 @@ export function triggerScope({
     .slice(0, SCOPE_LENGTH);
 }
 
-/** Puts the scope of the trigger in front of the id the service gave, so two triggers never share an event id. */
+/** Prefixes the id of an event with the scope of its trigger. */
 export function scopedEvent(
   scope: string,
   event: DetectedEvent,
