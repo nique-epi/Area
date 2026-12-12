@@ -229,6 +229,35 @@ describe('workflows (e2e)', () => {
     expect(modified(redefined)).toBeGreaterThan(modified(renamed));
   });
 
+  it('keeps the date of a rename that lands while the state changes', async () => {
+    const workflow = await created({ name: 'Raced', definition: repeat });
+
+    const { renamed, toggling } = await prisma.$transaction(async (tx) => {
+      const renamed = await tx.workflow.update({
+        where: { id: workflow.id },
+        data: { name: 'Renamed meanwhile' },
+      });
+      const toggling = http()
+        .patch(`/workflows/${workflow.id}`)
+        .set('Cookie', owner.cookie)
+        .send({ enabled: false })
+        .expect(200)
+        .then(({ body }) => body as WorkflowDto);
+      await vi.waitFor(async () => {
+        const [{ blocked }] = await prisma.$queryRaw<{ blocked: boolean }[]>`
+          SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted) AS blocked`;
+        expect(blocked).toBe(true);
+      });
+      return { renamed, toggling: { answer: toggling } };
+    });
+
+    expect(await toggling.answer).toMatchObject({
+      name: 'Renamed meanwhile',
+      enabled: false,
+      updatedAt: renamed.updatedAt.toISOString(),
+    });
+  });
+
   it('removes a polling left behind when a disabled workflow is disabled again', async () => {
     const workflow = await created({
       name: 'Stale',

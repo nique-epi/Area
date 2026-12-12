@@ -58,7 +58,7 @@ export class LibraryService {
     userId: string,
     input: UpdateWorkflowInput,
   ): Promise<Workflow> {
-    const before = await this.get(id, userId);
+    await this.get(id, userId);
     const definition =
       input.definition === undefined
         ? undefined
@@ -67,12 +67,13 @@ export class LibraryService {
       await this.polling.schedule(id);
     }
     const isModified = input.name !== undefined || definition !== undefined;
-    const after = await this.workflows.updateOwned(id, userId, {
-      name: input.name,
-      definition,
-      enabled: input.enabled,
-      updatedAt: isModified ? undefined : before.updatedAt,
-    });
+    const after = isModified
+      ? await this.workflows.updateOwned(id, userId, {
+          name: input.name,
+          definition,
+          enabled: input.enabled,
+        })
+      : await this.workflows.switchOwned(id, userId, input.enabled);
     if (!after) {
       throw unknownWorkflow(id);
     }
