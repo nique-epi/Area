@@ -35,9 +35,9 @@ Table account {
   accountId text [not null, note: 'User id at the provider']
   providerId text [not null, note: 'credential, github, google...']
   userId text [not null]
-  accessToken text [note: 'Encrypted when account.encryptOAuthTokens is on']
-  refreshToken text [note: 'Encrypted when account.encryptOAuthTokens is on']
-  idToken text [note: 'Encrypted when account.encryptOAuthTokens is on']
+  accessToken text [note: 'Encrypted by Better Auth (XChaCha20-Poly1305, key derived from BETTER_AUTH_SECRET)']
+  refreshToken text [note: 'Encrypted by Better Auth (XChaCha20-Poly1305, key derived from BETTER_AUTH_SECRET)']
+  idToken text [note: 'Clear: Better Auth does not encrypt it (see SEC-CRYPTO)']
   accessTokenExpiresAt timestamp
   refreshTokenExpiresAt timestamp
   scope text [note: 'Granted scopes, merged when a service asks for more']

@@ -36,3 +36,7 @@ export const DISABLED_AUTH_PATHS = ['/sign-in/social'];
 export const DISCORD_API_URL = 'https://discord.com/api';
 export const DISCORD_AUTHORIZATION_URL = 'https://discord.com/oauth2/authorize';
 export const DISCORD_TOKEN_URL = 'https://discord.com/api/oauth2/token';
+
+export const AUTH_SECRET_MIN_LENGTH = 32;
+
+export const MISSING_AUTH_SECRET_MESSAGE = `BETTER_AUTH_SECRET must hold at least ${AUTH_SECRET_MIN_LENGTH} characters: it signs the sessions and encrypts the service tokens (openssl rand -base64 32)`;

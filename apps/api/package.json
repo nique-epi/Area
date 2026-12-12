@@ -21,6 +21,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:status": "prisma migrate status",
     "db:seed": "prisma db seed",
+    "db:encrypt-tokens": "bun scripts/encrypt-tokens.ts",
     "openapi:export": "bun run db:generate && bun scripts/export-openapi.ts"
   },
   "dependencies": {

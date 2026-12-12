@@ -27,6 +27,7 @@ import {
   VERIFICATION_LINK_TTL_SECONDS,
   VERIFY_EMAIL_PATH,
 } from '@/auth/constants/auth.constants.ts';
+import { readAuthSecret } from '@/auth/services/helpers/auth-secret.helper.ts';
 import { discordProvider } from '@/auth/services/helpers/discord-provider.helper.ts';
 import {
   appendErrorParam,
@@ -105,7 +106,7 @@ export function createAuth(
 
   return betterAuth({
     database: prismaAdapter(prisma, { provider: 'postgresql' }),
-    secret: process.env.BETTER_AUTH_SECRET,
+    secret: readAuthSecret(process.env.BETTER_AUTH_SECRET),
     baseURL: process.env.BETTER_AUTH_URL,
     basePath: AUTH_BASE_PATH,
     disabledPaths: DISABLED_AUTH_PATHS,
@@ -140,6 +141,7 @@ export function createAuth(
       openAPI({ disableDefaultReference: true }),
     ],
     account: {
+      encryptOAuthTokens: true,
       accountLinking: {
         enabled: true,
         // The session proves who links, and nobody signs in through a
