@@ -1,5 +1,7 @@
 export { Connector } from '@/connectors/registry/decorators/connector.decorator.ts';
 export type {
+  ConnectorValue,
+  DetectedEvent,
   NodeDefinition,
   ParameterProperty,
   ParameterSchema,

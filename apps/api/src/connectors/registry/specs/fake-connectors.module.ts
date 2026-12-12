@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { Connector } from '@/connectors/registry/decorators/connector.decorator.ts';
 import type {
+  ConnectorValue,
+  DetectedEvent,
   ServiceConnector,
   ServiceDefinition,
 } from '@/connectors/registry/models/connector.model.ts';
@@ -8,6 +10,15 @@ import type {
 /** Test connector that receives and sends messages on a channel. */
 @Connector()
 export class EchoConnector implements ServiceConnector {
+  readonly received = new Map<ConnectorValue, DetectedEvent[]>();
+
+  detect(
+    _actionId: string,
+    parameters: Record<string, ConnectorValue>,
+  ): Promise<DetectedEvent[]> {
+    return Promise.resolve(this.received.get(parameters.channel) ?? []);
+  }
+
   readonly definition: ServiceDefinition = {
     id: 'echo',
     name: 'Echo',
@@ -53,6 +64,10 @@ export class EchoConnector implements ServiceConnector {
 /** Test connector with one action and no reaction. */
 @Connector()
 export class ClockConnector implements ServiceConnector {
+  detect(): Promise<DetectedEvent[]> {
+    return Promise.resolve([]);
+  }
+
   readonly definition: ServiceDefinition = {
     id: 'clock',
     name: 'Clock',

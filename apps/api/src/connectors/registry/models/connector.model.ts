@@ -42,7 +42,22 @@ export type ServiceDefinition = {
   reactions: NodeDefinition[];
 };
 
+/** A literal a node receives as a parameter or publishes. */
+export type ConnectorValue = string | number | boolean;
+
+/** Something an action saw on its service, which starts one run. */
+export type DetectedEvent = {
+  externalId: string;
+  published: Record<string, ConnectorValue>;
+};
+
 /** The server side of a third-party service. */
 export interface ServiceConnector {
   readonly definition: ServiceDefinition;
+
+  /** Asks the service what one of its actions saw, for the parameters of a workflow. */
+  detect(
+    actionId: string,
+    parameters: Record<string, ConnectorValue>,
+  ): Promise<DetectedEvent[]>;
 }
