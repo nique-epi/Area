@@ -6,10 +6,16 @@ const VARIANT_STYLES = {
     'border border-foreground bg-background text-foreground hover:bg-coconut',
 } as const;
 
+type ButtonVariant = keyof typeof VARIANT_STYLES;
+
 type ButtonProps = ComponentProps<'button'> & {
-  variant?: keyof typeof VARIANT_STYLES;
+  variant?: ButtonVariant;
   isPending?: boolean;
 };
+
+export function buttonStyles(variant: ButtonVariant): string {
+  return `inline-flex h-11 items-center justify-center rounded-control px-4 font-semibold text-base transition-colors duration-150 ease-brand focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 disabled:opacity-60 ${VARIANT_STYLES[variant]}`;
+}
 
 export function Button({
   variant = 'primary',
@@ -22,7 +28,7 @@ export function Button({
     <button
       disabled={disabled || isPending}
       aria-busy={isPending || undefined}
-      className={`inline-flex h-11 items-center justify-center rounded-control px-4 font-semibold text-base transition-colors duration-150 ease-brand focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 disabled:opacity-60 ${VARIANT_STYLES[variant]} ${className}`}
+      className={`${buttonStyles(variant)} ${className}`}
       {...button}
     />
   );

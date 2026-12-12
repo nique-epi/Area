@@ -2,6 +2,7 @@
 
 import { DropdownMenu } from 'radix-ui';
 import type { ReactNode } from 'react';
+import { ICON_BUTTON_STYLES } from '@/components/icon-button';
 
 type ActionsMenuProps = {
   label: string;
@@ -19,7 +20,7 @@ export function ActionsMenu({
       <DropdownMenu.Trigger
         aria-label={label}
         aria-busy={isPending || undefined}
-        className="inline-flex size-9 shrink-0 items-center justify-center rounded-control text-foreground transition-colors duration-150 ease-brand hover:bg-coconut focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 data-[state=open]:bg-coconut"
+        className={`${ICON_BUTTON_STYLES} data-[state=open]:bg-coconut`}
       >
         <svg
           aria-hidden="true"

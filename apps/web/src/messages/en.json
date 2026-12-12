@@ -65,13 +65,15 @@
     "signUp": "Create an account",
     "resendLink": "Send me a new link"
   },
-  "Dashboard": {
-    "metaTitle": "Home · AREA",
+  "Session": {
     "loading": "Loading your session…",
     "retry": "Try again",
-    "greeting": "Hello {name}",
-    "subtitle": "Activate or deactivate your workflows.",
     "signOut": "Sign out"
+  },
+  "Dashboard": {
+    "metaTitle": "Home · AREA",
+    "greeting": "Hello {name}",
+    "subtitle": "Activate or deactivate your workflows."
   },
   "Workflows": {
     "title": "Your workflows",
@@ -83,6 +85,74 @@
     "disable": "Deactivate",
     "actions": "Actions for {name}",
     "updated": "Updated {when}",
-    "created": "Created {date}"
+    "created": "Created {date}",
+    "new": "New workflow"
+  },
+  "Editor": {
+    "newMetaTitle": "New workflow · AREA",
+    "editMetaTitle": "Edit a workflow · AREA",
+    "newTitle": "New workflow",
+    "editTitle": "Edit the workflow",
+    "loading": "Loading the editor…",
+    "missing": "This workflow cannot be found.",
+    "unreadable": "This workflow is saved in a format the editor cannot read.",
+    "back": "Back to your workflows",
+    "noService": "No service is available for now.",
+    "name": "Workflow name",
+    "trigger": "When",
+    "choose": "Choose…",
+    "optional": "{name} (optional)",
+    "actions": {
+      "label": "Action that starts the workflow",
+      "placeholder": "Choose an action…"
+    },
+    "reactions": {
+      "label": "Reaction to run",
+      "placeholder": "Choose a reaction…"
+    },
+    "branches": {
+      "only": "Then",
+      "before": "Before the condition",
+      "yes": "If so",
+      "no": "Otherwise"
+    },
+    "emptyBranch": "No reaction here.",
+    "addReaction": "Add a reaction",
+    "reaction": "Reaction {number}",
+    "move": {
+      "up": "Move reaction {number} up",
+      "down": "Move reaction {number} down"
+    },
+    "remove": "Remove reaction {number}",
+    "moved": "Reaction moved to position {number}, in “{branch}”.",
+    "condition": {
+      "add": "Add a condition",
+      "title": "Condition",
+      "remove": "Remove the condition",
+      "compared": "Data to compare",
+      "nothingToCompare": "First choose an action that publishes data.",
+      "operator": "Comparison",
+      "value": "Value",
+      "source": "{step}: {data}"
+    },
+    "operators": {
+      "equals": "Is equal to",
+      "not_equals": "Is different from",
+      "contains": "Contains",
+      "starts_with": "Starts with",
+      "ends_with": "Ends with",
+      "greater_than": "Is greater than",
+      "greater_than_or_equal": "Is greater than or equal to",
+      "less_than": "Is less than",
+      "less_than_or_equal": "Is less than or equal to"
+    },
+    "booleans": {
+      "true": "True",
+      "false": "False"
+    },
+    "refused": "The workflow is not saved: the server refused one or more steps.",
+    "refusedByServer": "Refused by the server:",
+    "save": "Save",
+    "cancel": "Cancel"
   }
 }
