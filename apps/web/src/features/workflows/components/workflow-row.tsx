@@ -14,6 +14,7 @@ import type { WorkflowDto } from '@/lib/api-client';
 export function WorkflowRow({ workflow: initial }: { workflow: WorkflowDto }) {
   const t = useTranslations('Workflows');
   const { workflow, error, isPending, toggle } = useWorkflowActivation(initial);
+  const state = workflow.enabled ? t('enabled') : t('disabled');
 
   return (
     <li className="grid gap-3 rounded-lg border border-border bg-background px-4 py-4 md:px-6">
@@ -28,13 +29,14 @@ export function WorkflowRow({ workflow: initial }: { workflow: WorkflowDto }) {
         </div>
         <span
           aria-live="polite"
-          className="col-start-1 row-start-2 flex items-center gap-2 text-sm sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:rounded-control sm:border sm:border-border sm:px-2.5 sm:py-1 sm:font-medium"
+          title={state}
+          className="relative col-start-1 row-start-2 flex items-center gap-2 text-sm sm:col-start-2 sm:row-span-2 sm:row-start-1"
         >
           <span
             aria-hidden="true"
-            className={`size-2 rounded-full ${workflow.enabled ? 'bg-success' : 'bg-input'}`}
+            className={`size-2.5 rounded-full ${workflow.enabled ? 'bg-active' : 'bg-input'}`}
           />
-          {workflow.enabled ? t('enabled') : t('disabled')}
+          <span className="sm:sr-only">{state}</span>
         </span>
         <div className="col-start-2 row-span-2 row-start-1 sm:col-start-3">
           <ActionsMenu
