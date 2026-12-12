@@ -8,12 +8,19 @@ import {
 import type { Locale } from 'next-intl';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import DashboardPage from '@/app/[locale]/dashboard/page';
-import { setApiBaseUrl } from '@/lib/api-client';
+import { setApiBaseUrl, type WorkflowDto } from '@/lib/api-client';
 import { type ApiServer, type Reply, startApiServer } from '@/test/api-server';
 import { renderAtPath } from '@/test/routed';
-import { WORKFLOW } from '@/test/support';
+import { SESSION } from '@/test/session';
 
-const MAIL = WORKFLOW;
+const MAIL: WorkflowDto = {
+  id: '0b9c1f6e-3c1d-4a53-9d0e-5f6a7b8c9d01',
+  name: 'Mail vers Discord',
+  definition: { nodes: [] },
+  enabled: true,
+  createdAt: '2026-12-10T10:00:00.000Z',
+  updatedAt: '2026-12-10T10:00:00.000Z',
+};
 const ISSUE = {
   ...MAIL,
   id: '7d2e4a10-8f35-4c6b-a1d9-2e3f4a5b6c02',
@@ -59,13 +66,7 @@ beforeEach(async () => {
   answerList = () => ({ status: 200, body: saved });
   answerChange = (save) => save();
   server = await startApiServer({
-    'GET /api/auth/get-session': () => ({
-      status: 200,
-      body: {
-        session: { id: 's1', userId: 'u1' },
-        user: { id: 'u1', name: 'Léa Martin', email: 'lea@example.test' },
-      },
-    }),
+    'GET /api/auth/get-session': () => SESSION,
     'GET /workflows': () => answerList(),
     ...routesOf(MAIL.id),
     ...routesOf(ISSUE.id),

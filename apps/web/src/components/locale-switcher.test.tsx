@@ -1,23 +1,21 @@
 import { screen, within } from '@testing-library/react';
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { LocaleSwitcher } from '@/components/locale-switcher';
-import { renderInLocale } from '@/test/support';
+import { renderAtPath } from '@/test/routed';
 
-vi.mock('next/navigation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('next/navigation')>()),
-  usePathname: () => '/fr/sign-in',
-  useSearchParams: () => new URLSearchParams(),
-}));
+function openSwitcher() {
+  return renderAtPath(<LocaleSwitcher />, '/fr/sign-in');
+}
 
 describe('language switcher', () => {
   test('names the navigation in the page language', () => {
-    renderInLocale(<LocaleSwitcher />);
+    openSwitcher();
 
     expect(screen.getByRole('navigation', { name: 'Langue' })).toBeDefined();
   });
 
   test('links each language to the same page under its own prefix', () => {
-    renderInLocale(<LocaleSwitcher />);
+    openSwitcher();
     const nav = screen.getByRole('navigation', { name: 'Langue' });
 
     expect(
@@ -29,7 +27,7 @@ describe('language switcher', () => {
   });
 
   test('marks the current language and tags each link with its language', () => {
-    renderInLocale(<LocaleSwitcher />);
+    openSwitcher();
     const french = screen.getByRole('link', { name: 'Français' });
     const english = screen.getByRole('link', { name: 'English' });
 

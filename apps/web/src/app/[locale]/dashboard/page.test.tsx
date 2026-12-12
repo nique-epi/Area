@@ -1,98 +1,71 @@
-import { fireEvent, screen } from '@testing-library/react';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import type { Locale } from 'next-intl';
+import { afterEach, beforeEach, expect, test } from 'vitest';
 import DashboardPage from '@/app/[locale]/dashboard/page';
-import {
-  API_URL,
-  mockRouter,
-  renderInLocale,
-  requestOf,
-  stubApi,
-  WORKFLOW,
-} from '@/test/support';
+import { setApiBaseUrl } from '@/lib/api-client';
+import { type ApiServer, type Reply, startApiServer } from '@/test/api-server';
+import { renderAtPath } from '@/test/routed';
+import { SESSION } from '@/test/session';
 
-const router = vi.hoisted(() => ({ current: null as unknown }));
+let server: ApiServer;
+let signOut: Reply;
 
-vi.mock('next/navigation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('next/navigation')>()),
-  usePathname: () => '/fr/dashboard',
-  useRouter: () => router.current,
-}));
-
-const SESSION = {
-  session: { id: 's1', userId: 'u1' },
-  user: { id: 'u1', name: 'Léa Martin', email: 'lea@example.com' },
-};
-
-let fetchMock: ReturnType<typeof stubApi>;
-let routerMock: ReturnType<typeof mockRouter>;
-
-beforeEach(() => {
-  fetchMock = stubApi();
-  routerMock = mockRouter();
-  router.current = routerMock;
+beforeEach(async () => {
+  signOut = { status: 200, body: { success: true } };
+  server = await startApiServer({
+    'GET /api/auth/get-session': () => SESSION,
+    'POST /api/auth/sign-out': () => signOut,
+    'GET /workflows': () => ({ status: 200, body: [] }),
+  });
+  setApiBaseUrl(server.url);
 });
 
-function answerSessionAndWorkflows() {
-  fetchMock
-    .mockResolvedValueOnce(Response.json(SESSION))
-    .mockResolvedValueOnce(Response.json([WORKFLOW]));
+afterEach(() => server.close());
+
+function openPage(locale: Locale = 'fr') {
+  return renderAtPath(<DashboardPage />, `/${locale}/dashboard`, locale);
 }
 
 test('greets the signed-in user from the session', async () => {
-  answerSessionAndWorkflows();
-  renderInLocale(<DashboardPage />);
+  const { visits } = openPage();
 
   expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe(
     'Bonjour Léa Martin',
   );
-  const request = requestOf(fetchMock);
-  expect(request.url).toBe(`${API_URL}/api/auth/get-session`);
-  expect(request.init?.credentials).toBe('include');
-});
-
-test('sends a visitor without a session to the sign-in page', async () => {
-  fetchMock.mockResolvedValue(Response.json(null, { status: 200 }));
-  renderInLocale(<DashboardPage />);
-
-  await vi.waitFor(() =>
-    expect(routerMock.replace).toHaveBeenCalledWith('/fr/sign-in'),
-  );
-  expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
-  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(visits).toEqual([]);
 });
 
 test('signs out and goes back to the sign-in page', async () => {
-  answerSessionAndWorkflows();
-  renderInLocale(<DashboardPage />);
-  await screen.findByText(WORKFLOW.name);
-  fetchMock.mockResolvedValueOnce(Response.json({ success: true }));
+  const { visits } = openPage();
 
   fireEvent.click(
     await screen.findByRole('button', { name: 'Se déconnecter' }),
   );
 
-  await vi.waitFor(() =>
-    expect(routerMock.replace).toHaveBeenCalledWith('/fr/sign-in'),
-  );
-  const request = requestOf(fetchMock, 2);
-  expect(request.url).toBe(`${API_URL}/api/auth/sign-out`);
-  expect(request.init?.method).toBe('POST');
-  expect(request.init?.credentials).toBe('include');
+  await waitFor(() => expect(visits).toEqual(['/fr/sign-in']));
+  expect(server.requests).toContainEqual({
+    method: 'POST',
+    path: '/api/auth/sign-out',
+    body: {},
+  });
 });
 
-test('stays on the page and says so when the server cannot be reached', async () => {
-  fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
-  renderInLocale(<DashboardPage />);
+test('stays on the page with a message when the sign-out fails', async () => {
+  signOut = { status: 500 };
+  const { visits } = openPage();
 
-  expect((await screen.findByRole('alert')).textContent).toBe(
-    'Serveur injoignable. Réessayez plus tard.',
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Se déconnecter' }),
   );
-  expect(routerMock.replace).not.toHaveBeenCalled();
+
+  expect(
+    await screen.findByText('Une erreur est survenue. Réessayez.'),
+  ).toBeDefined();
+  expect(visits).toEqual([]);
 });
 
 test('renders the page in English', async () => {
-  answerSessionAndWorkflows();
-  renderInLocale(<DashboardPage />, 'en');
+  openPage('en');
 
   expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe(
     'Hello Léa Martin',

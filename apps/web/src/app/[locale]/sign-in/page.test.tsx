@@ -1,133 +1,132 @@
-import { fireEvent, screen } from '@testing-library/react';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import type { Locale } from 'next-intl';
+import { afterEach, beforeEach, expect, test } from 'vitest';
 import SignInPage from '@/app/[locale]/sign-in/page';
-import {
-  API_URL,
-  mockRouter,
-  renderInLocale,
-  requestOf,
-  stubApi,
-} from '@/test/support';
+import { setApiBaseUrl } from '@/lib/api-client';
+import { type ApiServer, type Reply, startApiServer } from '@/test/api-server';
+import { renderAtPath } from '@/test/routed';
 
-const router = vi.hoisted(() => ({ current: null as unknown }));
+const CREDENTIALS = { email: 'lea@example.test', password: 'correct horse' };
+const SIGNED_IN: Reply = {
+  status: 200,
+  body: {
+    redirect: false,
+    token: 't',
+    user: { id: 'u1', name: 'Léa Martin', email: CREDENTIALS.email },
+  },
+};
+const NOT_VERIFIED: Reply = {
+  status: 403,
+  body: { code: 'EMAIL_NOT_VERIFIED', message: 'Email not verified' },
+};
+const WRONG_CREDENTIALS: Reply = {
+  status: 401,
+  body: {
+    code: 'INVALID_EMAIL_OR_PASSWORD',
+    message: 'Invalid email or password',
+  },
+};
+const RATE_LIMITED: Reply = {
+  status: 429,
+  body: { message: 'Too many requests. Please try again later.' },
+};
 
-vi.mock('next/navigation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('next/navigation')>()),
-  usePathname: () => '/fr/sign-in',
-  useRouter: () => router.current,
-}));
+let server: ApiServer;
+let answer: Reply;
 
-let fetchMock: ReturnType<typeof stubApi>;
-let routerMock: ReturnType<typeof mockRouter>;
-
-beforeEach(() => {
-  fetchMock = stubApi();
-  routerMock = mockRouter();
-  router.current = routerMock;
+beforeEach(async () => {
+  answer = SIGNED_IN;
+  server = await startApiServer({
+    'POST /api/auth/sign-in/email': () => answer,
+  });
+  setApiBaseUrl(server.url);
 });
+
+afterEach(() => server.close());
+
+function openPage(locale: Locale = 'fr') {
+  return renderAtPath(<SignInPage />, `/${locale}/sign-in`, locale);
+}
+
+function submit(name = 'Se connecter') {
+  fireEvent.click(screen.getByRole('button', { name }));
+}
 
 function fillAndSubmit() {
   fireEvent.change(screen.getByLabelText('Email'), {
-    target: { value: 'lea@example.com' },
+    target: { value: CREDENTIALS.email },
   });
   fireEvent.change(screen.getByLabelText('Mot de passe'), {
-    target: { value: 'correct horse' },
+    target: { value: CREDENTIALS.password },
   });
-  fireEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
+  submit();
 }
 
 test('signs in through the sign-in route and opens the signed-in page', async () => {
-  fetchMock.mockResolvedValue(
-    Response.json({ redirect: false, token: 't', user: {} }, { status: 200 }),
-  );
-  renderInLocale(<SignInPage />);
+  const { visits } = openPage();
 
   fillAndSubmit();
 
-  await vi.waitFor(() =>
-    expect(routerMock.replace).toHaveBeenCalledWith('/fr/dashboard'),
-  );
-  const request = requestOf(fetchMock);
-  expect(request.url).toBe(`${API_URL}/api/auth/sign-in/email`);
-  expect(request.init?.credentials).toBe('include');
-  expect(request.body).toEqual({
-    email: 'lea@example.com',
-    password: 'correct horse',
-  });
+  await waitFor(() => expect(visits).toEqual(['/fr/dashboard']));
+  expect(server.requests).toEqual([
+    {
+      method: 'POST',
+      path: '/api/auth/sign-in/email',
+      body: CREDENTIALS,
+    },
+  ]);
 });
 
-test('refuses an unconfirmed account with a message', async () => {
-  fetchMock.mockResolvedValue(
-    Response.json(
-      {
-        code: 'EMAIL_NOT_VERIFIED',
-        message: 'Email not verified',
-      },
-      { status: 403 },
-    ),
-  );
-  renderInLocale(<SignInPage />);
+test('refuses an unconfirmed account and offers a new link', async () => {
+  answer = NOT_VERIFIED;
+  const { visits } = openPage();
 
   fillAndSubmit();
 
   expect((await screen.findByRole('alert')).textContent).toBe(
     "Ce compte n'est pas encore confirmé. Ouvrez le lien reçu par email, puis reconnectez-vous.",
   );
-  expect(routerMock.replace).not.toHaveBeenCalled();
   expect(
     screen
       .getByRole('link', { name: 'Recevoir un nouveau lien' })
       .getAttribute('href'),
   ).toBe('/fr/verify-email');
+  expect(visits).toEqual([]);
 });
 
-test('does not submit while a required field is empty', () => {
-  renderInLocale(<SignInPage />);
+test('sends nothing while a required field is empty', async () => {
+  const { visits } = openPage();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
-
-  expect(fetchMock).not.toHaveBeenCalled();
-});
-
-test('says the email or the password is wrong', async () => {
-  fetchMock.mockResolvedValue(
-    Response.json(
-      {
-        code: 'INVALID_EMAIL_OR_PASSWORD',
-        message: 'Invalid email or password',
-      },
-      { status: 401 },
-    ),
-  );
-  renderInLocale(<SignInPage />);
-
+  submit();
   fillAndSubmit();
 
-  expect((await screen.findByRole('alert')).textContent).toBe(
+  await waitFor(() => expect(visits).toEqual(['/fr/dashboard']));
+  expect(server.requests.map((request) => request.body)).toEqual([CREDENTIALS]);
+});
+
+test.each([
+  [
+    'the email or the password is wrong',
+    WRONG_CREDENTIALS,
     'Email ou mot de passe incorrect.',
-  );
-});
-
-test('asks to wait once the sign-in rate limit is reached', async () => {
-  fetchMock.mockResolvedValue(
-    Response.json(
-      {
-        message: 'Too many requests. Please try again later.',
-      },
-      { status: 429 },
-    ),
-  );
-  renderInLocale(<SignInPage />);
+  ],
+  [
+    'the rate limit is reached',
+    RATE_LIMITED,
+    'Trop de tentatives. Réessayez dans un instant.',
+  ],
+])('says so when %s', async (_case, reply, message) => {
+  answer = reply;
+  const { visits } = openPage();
 
   fillAndSubmit();
 
-  expect((await screen.findByRole('alert')).textContent).toBe(
-    'Trop de tentatives. Réessayez dans un instant.',
-  );
+  expect((await screen.findByRole('alert')).textContent).toBe(message);
+  expect(visits).toEqual([]);
 });
 
 test('links to the sign-up page', () => {
-  renderInLocale(<SignInPage />);
+  openPage();
 
   expect(
     screen.getByRole('link', { name: 'Créer un compte' }).getAttribute('href'),
@@ -135,24 +134,16 @@ test('links to the sign-up page', () => {
 });
 
 test('renders the page and its errors in English', async () => {
-  fetchMock.mockResolvedValue(
-    Response.json(
-      {
-        code: 'EMAIL_NOT_VERIFIED',
-        message: 'Email not verified',
-      },
-      { status: 403 },
-    ),
-  );
-  renderInLocale(<SignInPage />, 'en');
+  answer = NOT_VERIFIED;
+  openPage('en');
 
   fireEvent.change(screen.getByLabelText('Email'), {
-    target: { value: 'lea@example.com' },
+    target: { value: CREDENTIALS.email },
   });
   fireEvent.change(screen.getByLabelText('Password'), {
-    target: { value: 'correct horse' },
+    target: { value: CREDENTIALS.password },
   });
-  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+  submit('Sign in');
 
   expect((await screen.findByRole('alert')).textContent).toBe(
     'This account is not confirmed yet. Open the link we emailed you, then sign in again.',

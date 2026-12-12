@@ -17,7 +17,6 @@ import {
   VERIFIED_PARAM,
   VERIFIED_VALUE,
   verifyEmailCallbackUrl,
-  WITH_SESSION_COOKIE,
 } from '@/features/auth/lib/session';
 import { useAuthRequest } from '@/features/auth/lib/use-auth-request';
 import { sendVerificationEmail } from '@/lib/api-client';
@@ -41,13 +40,13 @@ export function VerifyEmailPanel() {
   async function resend(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const response = await run(() =>
+    const response = await run((options) =>
       sendVerificationEmail(
         {
           email: String(form.get('email')),
           callbackURL: verifyEmailCallbackUrl(locale),
         },
-        WITH_SESSION_COOKIE,
+        options,
       ),
     );
     setIsResent(response !== null);

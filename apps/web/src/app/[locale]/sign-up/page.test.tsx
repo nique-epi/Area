@@ -1,63 +1,92 @@
 import { fireEvent, screen } from '@testing-library/react';
-import { beforeEach, expect, test, vi } from 'vitest';
+import type { Locale } from 'next-intl';
+import { afterEach, beforeEach, expect, test } from 'vitest';
 import SignUpPage from '@/app/[locale]/sign-up/page';
-import { API_URL, renderInLocale, requestOf, stubApi } from '@/test/support';
+import { setApiBaseUrl } from '@/lib/api-client';
+import { type ApiServer, type Reply, startApiServer } from '@/test/api-server';
+import { renderAtPath } from '@/test/routed';
 
-vi.mock('next/navigation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('next/navigation')>()),
-  usePathname: () => '/fr/sign-up',
-}));
+const ACCOUNT = {
+  name: 'Léa Martin',
+  email: 'lea@example.test',
+  password: 'correct horse',
+};
+const CREATED: Reply = {
+  status: 200,
+  body: {
+    token: null,
+    user: {
+      id: 'u1',
+      name: ACCOUNT.name,
+      email: ACCOUNT.email,
+      emailVerified: false,
+    },
+  },
+};
+const PASSWORD_TOO_SHORT: Reply = {
+  status: 400,
+  body: { code: 'PASSWORD_TOO_SHORT', message: 'Password too short' },
+};
 
-let fetchMock: ReturnType<typeof stubApi>;
+let server: ApiServer;
+let answer: Reply;
 
-beforeEach(() => {
-  fetchMock = stubApi();
+beforeEach(async () => {
+  answer = CREATED;
+  server = await startApiServer({
+    'POST /api/auth/sign-up/email': () => answer,
+  });
+  setApiBaseUrl(server.url);
 });
+
+afterEach(() => server.close());
+
+function openPage(locale: Locale = 'fr') {
+  return renderAtPath(<SignUpPage />, `/${locale}/sign-up`, locale);
+}
 
 function fillAndSubmit() {
   fireEvent.change(screen.getByLabelText('Nom'), {
-    target: { value: 'Léa Martin' },
+    target: { value: ACCOUNT.name },
   });
   fireEvent.change(screen.getByLabelText('Email'), {
-    target: { value: 'lea@example.com' },
+    target: { value: ACCOUNT.email },
   });
   fireEvent.change(screen.getByLabelText('Mot de passe'), {
-    target: { value: 'correct horse' },
+    target: { value: ACCOUNT.password },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }));
 }
 
+function findConfirmation() {
+  return screen.findByRole('heading', { name: 'Vérifiez vos emails' });
+}
+
 test('sends the account to the sign-up route with the confirmation page as callback', async () => {
-  fetchMock.mockResolvedValue(
-    Response.json({ token: null, user: {} }, { status: 200 }),
-  );
-  renderInLocale(<SignUpPage />);
+  openPage();
 
   fillAndSubmit();
-  await screen.findByRole('heading', { name: 'Vérifiez vos emails' });
+  await findConfirmation();
 
-  const request = requestOf(fetchMock);
-  expect(request.url).toBe(`${API_URL}/api/auth/sign-up/email`);
-  expect(request.init?.method).toBe('POST');
-  expect(request.init?.credentials).toBe('include');
-  expect(request.body).toEqual({
-    name: 'Léa Martin',
-    email: 'lea@example.com',
-    password: 'correct horse',
-    callbackURL: `${window.location.origin}/fr/verify-email?verified=1`,
-  });
+  expect(server.requests).toEqual([
+    {
+      method: 'POST',
+      path: '/api/auth/sign-up/email',
+      body: {
+        ...ACCOUNT,
+        callbackURL: `${window.location.origin}/fr/verify-email?verified=1`,
+      },
+    },
+  ]);
 });
 
 test('tells the user where the confirmation link was sent', async () => {
-  fetchMock.mockResolvedValue(
-    Response.json({ token: null, user: {} }, { status: 200 }),
-  );
-  renderInLocale(<SignUpPage />);
+  openPage();
 
   fillAndSubmit();
 
   expect((await screen.findByRole('status')).textContent).toContain(
-    'lea@example.com',
+    ACCOUNT.email,
   );
   expect(
     screen.getByRole('link', { name: 'Se connecter' }).getAttribute('href'),
@@ -70,30 +99,17 @@ test('tells the user where the confirmation link was sent', async () => {
 });
 
 test('moves focus to the confirmation so keyboard and screen reader users land on it', async () => {
-  fetchMock.mockResolvedValue(
-    Response.json({ token: null, user: {} }, { status: 200 }),
-  );
-  renderInLocale(<SignUpPage />);
+  openPage();
 
   fillAndSubmit();
 
-  const heading = await screen.findByRole('heading', {
-    name: 'Vérifiez vos emails',
-  });
+  const heading = await findConfirmation();
   expect(document.activeElement).toBe(heading);
 });
 
 test('shows a password error from the API under the password field', async () => {
-  fetchMock.mockResolvedValue(
-    Response.json(
-      {
-        code: 'PASSWORD_TOO_SHORT',
-        message: 'Password too short',
-      },
-      { status: 400 },
-    ),
-  );
-  renderInLocale(<SignUpPage />);
+  answer = PASSWORD_TOO_SHORT;
+  openPage();
 
   fillAndSubmit();
 
@@ -105,8 +121,8 @@ test('shows a password error from the API under the password field', async () =>
 });
 
 test('shows an alert when the server cannot be reached', async () => {
-  fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
-  renderInLocale(<SignUpPage />);
+  await server.close();
+  openPage();
 
   fillAndSubmit();
 
@@ -116,7 +132,7 @@ test('shows an alert when the server cannot be reached', async () => {
 });
 
 test('renders the page in English', () => {
-  renderInLocale(<SignUpPage />, 'en');
+  openPage('en');
 
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
     'Create an account',
