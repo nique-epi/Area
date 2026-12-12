@@ -1,0 +1,151 @@
+---
+title: Authentication and delegated access
+description: How a user signs up and signs in, how AREA gets the right to act on a service for them, how long that right lives, and which routes the API offers.
+---
+
+AREA answers two questions about a user. Who is this person? That is authentication: an email, a password and a session. What may AREA do for them on GitHub or Discord while they are away? That is delegated access: an OAuth2 token the service hands to AREA. The server (`apps/api`) owns both through Better Auth; the clients only send the user to the right URL and keep the session cookie. The picture of the whole project is in the [Overview](/Area/overview/).
+
+This page explains the flows. The exact routes, bodies, errors and limits are in the [Authentication API](https://github.com/nique-epi/area/blob/main/docs/api/auth.md) reference.
+
+| Part | State |
+|---|---|
+| Sign-up, email confirmation, sign-in by email and password | Available |
+| Plugging GitHub or Discord into an account (OAuth2) | Available |
+| Service tokens encrypted at rest | Available |
+| Refresh of an expired access token | Available, through Better Auth; nothing calls it yet |
+| The worker calling a service with a token | Not yet written |
+| Marking a service to reconnect, revoking its tokens on removal | Not yet written |
+| Signing in with Google (OpenID Connect) | Not yet written |
+
+## Identity and delegated access are two things
+
+OpenID Connect and OAuth2 look alike because OpenID Connect is built on OAuth2: the same redirect to the provider, the same code traded for tokens. They answer different questions.
+
+| | OpenID Connect | OAuth2 |
+|---|---|---|
+| Answers | who the user is | what an application may do for the user |
+| The provider returns | an ID token, signed, that names the user | an access token, and often a refresh token |
+| The token is used to | open a session in AREA | call the service's API as the user |
+| In AREA | planned, for signing in with Google | plugging GitHub and Discord into an account |
+
+An ID token never calls an API, and an access token never proves who is signing in. So AREA keeps the two apart: today nobody signs in through a provider, the sign-in route of Better Auth for providers answers 404, and a provider account exists only to give AREA a token.
+
+## Creating an account and signing in
+
+What happens between filling the sign-up form and the first signed-in request? The account exists from the first request, but it cannot sign in before its email is confirmed.
+
+```mermaid
+sequenceDiagram
+  accTitle: Sign-up, email confirmation and sign-in
+  accDescr: The client sends the email and password to the API, which creates the account and answers at once, then sends the confirmation email. The user opens the link; the API marks the email verified and redirects to the client. The client then signs in with the email and password and receives the session cookie.
+  participant C as Client
+  participant A as API
+  participant M as Mail server
+  participant U as User's mailbox
+  C->>A: sign-up (email, password)
+  A-->>C: account created, email not verified
+  A->>M: confirmation link, after the answer
+  M->>U: email
+  U->>A: opens the link
+  A-->>C: redirect to the client
+  C->>A: sign-in (email, password)
+  A-->>C: session cookie
+```
+
+| Step | What happens |
+|---|---|
+| Sign-up | The password is hashed before it is written, so it can never be read back. The answer does not wait for the mail server. |
+| Confirmation link | Valid for 1 hour, and once: a link already used redirects to the client with the error `EMAIL_ALREADY_VERIFIED`. |
+| Sign-in | Refused with `EMAIL_NOT_VERIFIED` until the email is confirmed; limited to 5 requests per minute per client IP. |
+| Session | A cookie the browser sends with each request. Every route of the API needs it unless it is marked public. |
+
+## Plugging a service in
+
+How does AREA get the right to act on GitHub for a user? The user agrees on GitHub's own page, and AREA keeps the token it receives, encrypted.
+
+```mermaid
+sequenceDiagram
+  accTitle: Delegated access to a service with OAuth2
+  accDescr: A signed-in client asks the API to plug a service in. The API picks the scopes, stores a single-use state and answers the provider's consent URL. The user agrees on the provider's page, which sends the browser back to the API with a code. The API checks the state, trades the code for the tokens, encrypts and stores them, records the connection, and redirects to the client. Later, the worker is planned to ask for a valid access token and call the service with it.
+  participant C as Client
+  participant A as API
+  participant P as Provider
+  participant D as Database
+  participant W as Worker
+  C->>A: link-social (service), with the session
+  A->>D: single-use state, 10 minutes
+  A-->>C: consent URL (state, PKCE)
+  C->>P: user agrees to the scopes
+  P->>A: callback with a code
+  A->>P: trade the code (PKCE verifier)
+  P-->>A: access and refresh tokens
+  A->>D: tokens encrypted, connection recorded
+  A-->>C: redirect to the client
+  Note over W: planned: the worker is not wired to the tokens yet
+  W->>D: valid access token for this service
+  W->>P: call the service as the user
+```
+
+| Step | What happens |
+|---|---|
+| The client asks | It names the service, not the scopes: the server replaces any scope the client sends with the scopes of that service. |
+| Consent | The provider shows the user what AREA asks for. The URL carries a `state` and a PKCE challenge, so a code stolen on the way is useless without the verifier the API kept. |
+| Return | Refused, and nothing written, when the `state` is missing, already used, older than 10 minutes, or started by another browser or user. |
+| Storage | The tokens are encrypted with XChaCha20-Poly1305 before they are written, with a key derived from `BETTER_AUTH_SECRET`, so a copy of the database calls no service. The evidence is in [SEC-CRYPTO](https://github.com/nique-epi/area/blob/main/docs/features/SEC-CRYPTO.md). |
+| Use by the worker | **Planned.** The worker must ask Better Auth for the token, never read the database column: Better Auth decrypts it and refreshes it when it has expired. |
+
+## Linking an external identity to an account
+
+An external identity, a GitHub or Discord account, is linked to an AREA account only from a signed-in session: the session proves who links, so the provider's email may differ from the account's or be unverified. A provider account already linked to another AREA user is refused. Two services of the same provider share one provider account, whose scopes are merged.
+
+Signing in with Google, OpenID Connect, is **planned**. The rule that links a Google identity to an existing account is not decided; it must be written before that sign-in is enabled, and this section updated with it.
+
+## The life of a delegated token
+
+How long does AREA keep the right to act on a service? Until the provider stops honoring the token or the user removes the service.
+
+```mermaid
+stateDiagram-v2
+  accTitle: The life of a service token
+  accDescr: A token is stored when the user plugs the service in. When the access token expires, Better Auth refreshes it with the refresh token. When the refresh fails, marking the service to reconnect is planned. When the user removes the service, revoking the token at the provider is planned.
+  [*] --> Stored: user plugs the service in
+  Stored --> Stored: access token expired, refreshed
+  Stored --> NeedsReconnect: refresh refused (planned)
+  NeedsReconnect --> Stored: user plugs it in again
+  Stored --> [*]: user removes it (revocation planned)
+```
+
+| Moment | What happens |
+|---|---|
+| Plugged in | Better Auth writes the tokens, encrypted, on the provider account of the user; AREA records the service as connected. |
+| Access token expired | Better Auth refreshes it with the refresh token when it is asked for a token, and writes the new pair. |
+| Refresh refused | **Planned**: the connection must move to "needs reconnect" so the user is asked to plug the service in again. Nothing sets that state today. |
+| Service removed | **Planned**: AREA must revoke the token at the provider. Better Auth's unlink does not. |
+| Key lost or changed | Every stored token becomes unreadable and every user is signed out; users plug their services in again. |
+
+The table of the columns is in [Service tokens](https://github.com/nique-epi/area/blob/main/docs/database/README.md#service-tokens).
+
+## The API and its domains
+
+Every route is described on `/docs`, a page served by the running API, with the OpenAPI document at `/docs/json` and `/docs/yaml`. That document is the contract: the clients call the API through a client generated from it.
+
+| Domain | Routes | Session | Reference |
+|---|---|---|---|
+| Authentication | `/api/auth/*` | depends on the route | [Authentication API](https://github.com/nique-epi/area/blob/main/docs/api/auth.md) |
+| Health | `/health/live`, `/health/ready` | no | [Application server](/Area/server/) |
+| Description of the platform | `/about.json` | no | [Service connectors](https://github.com/nique-epi/area/blob/main/docs/connectors/README.md) |
+| Service catalogue | `/services` | no | [Service connectors](https://github.com/nique-epi/area/blob/main/docs/connectors/README.md) |
+| Workflows and their runs | `/workflows` | yes | [Workflows API](https://github.com/nique-epi/area/blob/main/docs/api/workflows.md) |
+
+A new route needs a session unless it is marked `@AllowAnonymous()`.
+
+## Where to intervene
+
+| You want to… | Look at |
+|---|---|
+| Change a sign-in rule, the confirmation link or a rate limit | `src/auth/services/helpers/auth.helper.ts`, `src/auth/constants/auth.constants.ts` |
+| Add a service plugged in through OAuth2, or change its scopes | `src/connections/constants/connections.constants.ts` |
+| Add a provider | `src/auth/services/helpers/auth.helper.ts`; Discord shows a provider of its own in `src/auth/services/helpers/discord-provider.helper.ts` |
+| Change what is recorded when a service is plugged in | `src/connections/` |
+| Change the confirmation email | `src/mail/` |
+| Change how the API describes itself | `src/app.docs.ts`, then `bun run api-client:generate` |

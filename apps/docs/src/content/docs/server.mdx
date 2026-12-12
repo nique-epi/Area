@@ -64,7 +64,7 @@ Better Auth serves sign-up, sign-in, sign-out and the session under `/api/auth/*
 
 The authentication module registers a global guard: every route needs a session unless it is marked `@AllowAnonymous()`, as the liveness probe is. A new route is therefore private by default.
 
-The rate limits and the way the client IP is read are in the [Authentication API](https://github.com/nique-epi/area/blob/main/docs/api/auth.md) reference.
+How an account is created, how a service is plugged in and how long its token lives are on [Authentication and delegated access](/Area/authentication/). The rate limits and the way the client IP is read are in the [Authentication API](https://github.com/nique-epi/area/blob/main/docs/api/auth.md) reference.
 
 ## Services and their connectors
 
