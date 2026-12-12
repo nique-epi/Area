@@ -68,6 +68,7 @@
   "Dashboard": {
     "metaTitle": "Home · AREA",
     "loading": "Loading your session…",
+    "retry": "Try again",
     "greeting": "Hello {name}",
     "subtitle": "Your AREAs will show up here.",
     "signOut": "Sign out"

@@ -17,7 +17,7 @@ export function DashboardView() {
   const t = useTranslations('Dashboard');
   const tMetadata = useTranslations('Metadata');
   const router = useRouter();
-  const { user, error: sessionError } = useSignedInUser();
+  const { user, error: sessionError, retry } = useSignedInUser();
   const { error, isPending, run } = useAuthRequest();
 
   async function leave() {
@@ -55,6 +55,15 @@ export function DashboardView() {
           </p>
         ) : null}
         <AuthErrorNotice error={sessionError ?? error} />
+        {sessionError ? (
+          <Button
+            variant="outline"
+            className="justify-self-start"
+            onClick={retry}
+          >
+            {t('retry')}
+          </Button>
+        ) : null}
       </main>
     </div>
   );

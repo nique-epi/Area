@@ -68,6 +68,7 @@
   "Dashboard": {
     "metaTitle": "Accueil · AREA",
     "loading": "Chargement de votre session…",
+    "retry": "Réessayer",
     "greeting": "Bonjour {name}",
     "subtitle": "Vos AREAs apparaîtront ici.",
     "signOut": "Se déconnecter"
