@@ -79,12 +79,26 @@ function openPage(locale: Locale = 'fr') {
   return renderAtPath(<DashboardPage />, `/${locale}/dashboard`, locale);
 }
 
-async function findSwitch(name: string) {
-  return screen.findByRole('switch', { name });
+async function findMenuButton(name: string) {
+  return screen.findByRole('button', { name: `Actions pour ${name}` });
 }
 
-function isOn(name: string) {
-  return screen.getByRole('switch', { name }).getAttribute('aria-checked');
+async function openMenu(name: string) {
+  const button = await findMenuButton(name);
+  button.focus();
+  fireEvent.keyDown(button, { key: 'Enter' });
+  return screen.findByRole('menuitem');
+}
+
+async function choose(name: string, action: string) {
+  const item = await openMenu(name);
+  expect(item.textContent).toBe(action);
+  fireEvent.click(item);
+}
+
+async function waitUntilAnswered(name: string) {
+  const button = await findMenuButton(name);
+  await waitFor(() => expect(button.getAttribute('aria-busy')).toBeNull());
 }
 
 function rowOf(name: string) {
@@ -93,18 +107,21 @@ function rowOf(name: string) {
   return within(row);
 }
 
+function stateOf(name: string) {
+  return rowOf(name).getByText(/^(Actif|Inactif)$/).textContent;
+}
+
 function changes() {
   return server.requests.filter(({ method }) => method === 'PATCH');
 }
 
-test('lists the workflows of the API with their name and state', async () => {
+test('lists the workflows of the API with their name, state and dates', async () => {
   openPage();
-  await findSwitch(MAIL.name);
+  await findMenuButton(MAIL.name);
 
-  expect(rowOf(MAIL.name).getByText('Actif')).toBeDefined();
-  expect(isOn(MAIL.name)).toBe('true');
-  expect(rowOf(ISSUE.name).getByText('Inactif')).toBeDefined();
-  expect(isOn(ISSUE.name)).toBe('false');
+  expect(stateOf(MAIL.name)).toBe('Actif');
+  expect(stateOf(ISSUE.name)).toBe('Inactif');
+  expect(rowOf(MAIL.name).getByText('Créé le 10 décembre 2026')).toBeDefined();
 });
 
 test('says so when the user has no workflow', async () => {
@@ -112,7 +129,7 @@ test('says so when the user has no workflow', async () => {
   openPage();
 
   expect(await screen.findByText(EMPTY_TEXT)).toBeDefined();
-  expect(screen.queryAllByRole('switch')).toEqual([]);
+  expect(screen.queryByRole('button', { name: /^Actions/ })).toBeNull();
 });
 
 test('shows a failure to load instead of an empty list', async () => {
@@ -126,46 +143,59 @@ test('shows a failure to load instead of an empty list', async () => {
   expect(screen.queryByRole('status')).toBeNull();
 });
 
-test.each([
-  [MAIL, false, 'Inactif'],
-  [ISSUE, true, 'Actif'],
-])(
-  'switches $name, and the new state survives a reload',
-  async (workflow, enabled, label) => {
-    openPage();
-    fireEvent.click(await findSwitch(workflow.name));
+test('deactivates then activates a workflow from its menu', async () => {
+  openPage();
+  await choose(MAIL.name, 'Désactiver');
+  await waitFor(() => expect(stateOf(MAIL.name)).toBe('Inactif'));
+  await waitUntilAnswered(MAIL.name);
 
-    await waitFor(() => expect(isOn(workflow.name)).toBe(String(enabled)));
-    expect(rowOf(workflow.name).getByText(label)).toBeDefined();
-    expect(changes()).toEqual([
-      {
-        method: 'PATCH',
-        path: `/workflows/${workflow.id}`,
-        body: { enabled },
-      },
-    ]);
+  await choose(MAIL.name, 'Activer');
+  await waitFor(() => expect(stateOf(MAIL.name)).toBe('Actif'));
 
-    cleanup();
-    openPage();
-    await findSwitch(workflow.name);
-    expect(isOn(workflow.name)).toBe(String(enabled));
-  },
-);
+  expect(stateOf(ISSUE.name)).toBe('Inactif');
+  expect(changes()).toEqual(
+    [false, true].map((enabled) => ({
+      method: 'PATCH',
+      path: `/workflows/${MAIL.id}`,
+      body: { enabled },
+    })),
+  );
+});
+
+test('keeps the new state after a reload', async () => {
+  openPage();
+  await choose(MAIL.name, 'Désactiver');
+  await waitFor(() => expect(stateOf(MAIL.name)).toBe('Inactif'));
+
+  cleanup();
+  openPage();
+  await findMenuButton(MAIL.name);
+  expect(stateOf(MAIL.name)).toBe('Inactif');
+});
+
+test('shows the change as just made, even when the clock of the server is ahead', async () => {
+  const oneHourAhead = new Date(Date.now() + 3_600_000).toISOString();
+  answerChange = () => ({
+    status: 200,
+    body: { ...MAIL, enabled: false, updatedAt: oneHourAhead },
+  });
+  openPage();
+  await choose(MAIL.name, 'Désactiver');
+
+  expect(await rowOf(MAIL.name).findByText('Modifié maintenant')).toBeDefined();
+});
 
 test('shows the state the server answers, not the one that was asked for', async () => {
   answerChange = () => ({ status: 200, body: MAIL });
   openPage();
-  const mailSwitch = await findSwitch(MAIL.name);
-  fireEvent.click(mailSwitch);
+  await choose(MAIL.name, 'Désactiver');
 
-  expect(mailSwitch.getAttribute('aria-disabled')).toBe('true');
-  await waitFor(() =>
-    expect(mailSwitch.getAttribute('aria-disabled')).toBeNull(),
-  );
-  expect(isOn(MAIL.name)).toBe('true');
+  await waitFor(() => expect(changes()).toHaveLength(1));
+  await waitUntilAnswered(MAIL.name);
+  expect(stateOf(MAIL.name)).toBe('Actif');
 });
 
-test('keeps the server state and the focus until the API answers, and sends one request', async () => {
+test('keeps the server state until the API answers, and sends one request', async () => {
   let release = () => {};
   const released = new Promise<void>((resolve) => {
     release = resolve;
@@ -175,29 +205,31 @@ test('keeps the server state and the focus until the API answers, and sends one 
     return save();
   };
   openPage();
-  const mailSwitch = await findSwitch(MAIL.name);
-  mailSwitch.focus();
+  await choose(MAIL.name, 'Désactiver');
+  await waitFor(() => expect(changes()).toHaveLength(1));
+  expect(stateOf(MAIL.name)).toBe('Actif');
 
-  fireEvent.click(mailSwitch);
-  fireEvent.click(mailSwitch);
-  await waitFor(() => expect(changes()).not.toEqual([]));
-
-  expect(isOn(MAIL.name)).toBe('true');
-  expect(mailSwitch.getAttribute('aria-disabled')).toBe('true');
-  expect(mailSwitch.hasAttribute('disabled')).toBe(false);
-  expect(document.activeElement).toBe(mailSwitch);
+  const item = await openMenu(MAIL.name);
+  expect(item.getAttribute('aria-disabled')).toBe('true');
+  fireEvent.click(item);
 
   release();
-  await waitFor(() => expect(isOn(MAIL.name)).toBe('false'));
-  await waitFor(() =>
-    expect(mailSwitch.getAttribute('aria-disabled')).toBeNull(),
-  );
+  await waitFor(() => expect(stateOf(MAIL.name)).toBe('Inactif'));
   expect(changes()).toHaveLength(1);
 });
 
+test('gives the focus back to the menu button once an action is chosen', async () => {
+  openPage();
+  await choose(MAIL.name, 'Désactiver');
+
+  const button = await findMenuButton(MAIL.name);
+  await waitFor(() => expect(document.activeElement).toBe(button));
+  expect(screen.queryByRole('menu')).toBeNull();
+});
+
 test.each([
-  ['was not saved', false, 'true'],
-  ['was saved before the failure', true, 'false'],
+  ['was not saved', false, 'Actif'],
+  ['was saved before the failure', true, 'Inactif'],
 ])(
   'shows the failure and the state of the server when the change %s',
   async (_case, isSaved, state) => {
@@ -206,43 +238,37 @@ test.each([
       return SERVER_ERROR;
     };
     openPage();
-    fireEvent.click(await findSwitch(MAIL.name));
+    await choose(MAIL.name, 'Désactiver');
 
     await screen.findByRole('alert');
     expect(rowOf(MAIL.name).getByRole('alert').textContent).toBe(
       'Une erreur est survenue. Réessayez.',
     );
     expect(rowOf(ISSUE.name).queryByRole('alert')).toBeNull();
-    await waitFor(() =>
-      expect(
-        screen
-          .getByRole('switch', { name: MAIL.name })
-          .getAttribute('aria-disabled'),
-      ).toBeNull(),
-    );
-    expect(isOn(MAIL.name)).toBe(state);
+    await waitUntilAnswered(MAIL.name);
+    expect(stateOf(MAIL.name)).toBe(state);
   },
 );
 
 test('keeps the last known state when the server cannot be reached', async () => {
   openPage();
-  const mailSwitch = await findSwitch(MAIL.name);
+  await findMenuButton(MAIL.name);
   await server.close();
-  fireEvent.click(mailSwitch);
+  await choose(MAIL.name, 'Désactiver');
 
   expect((await screen.findByRole('alert')).textContent).toBe(
     'Serveur injoignable. Réessayez plus tard.',
   );
-  expect(isOn(MAIL.name)).toBe('true');
+  expect(stateOf(MAIL.name)).toBe('Actif');
 });
 
 test('goes to the sign-in page when the session ends before a change', async () => {
   answerChange = () => NO_SESSION;
   const { visits } = openPage();
-  fireEvent.click(await findSwitch(MAIL.name));
+  await choose(MAIL.name, 'Désactiver');
 
   await waitFor(() => expect(visits).toEqual(['/fr/sign-in']));
-  expect(isOn(MAIL.name)).toBe('true');
+  expect(stateOf(MAIL.name)).toBe('Actif');
 });
 
 test('goes to the sign-in page when the list is refused without a session', async () => {
@@ -252,11 +278,16 @@ test('goes to the sign-in page when the list is refused without a session', asyn
   await waitFor(() => expect(visits).toEqual(['/fr/sign-in']));
 });
 
-test('renders the list in English', async () => {
+test('renders the list and its menu in English', async () => {
   openPage('en');
-  await findSwitch(MAIL.name);
+  const button = await screen.findByRole('button', {
+    name: `Actions for ${MAIL.name}`,
+  });
 
   expect(screen.getByRole('heading', { name: 'Your workflows' })).toBeDefined();
-  expect(rowOf(MAIL.name).getByText('On')).toBeDefined();
-  expect(rowOf(ISSUE.name).getByText('Off')).toBeDefined();
+  expect(rowOf(MAIL.name).getByText('Active')).toBeDefined();
+  expect(rowOf(ISSUE.name).getByText('Inactive')).toBeDefined();
+  expect(rowOf(MAIL.name).getByText('Created December 10, 2026')).toBeDefined();
+  fireEvent.keyDown(button, { key: 'Enter' });
+  expect((await screen.findByRole('menuitem')).textContent).toBe('Deactivate');
 });

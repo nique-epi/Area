@@ -77,6 +77,11 @@
     "loading": "Chargement de vos workflows…",
     "empty": "Vous n'avez pas encore de workflow.",
     "enabled": "Actif",
-    "disabled": "Inactif"
+    "disabled": "Inactif",
+    "enable": "Activer",
+    "disable": "Désactiver",
+    "actions": "Actions pour {name}",
+    "updated": "Modifié {when}",
+    "created": "Créé le {date}"
   }
 }

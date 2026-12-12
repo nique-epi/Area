@@ -26,7 +26,7 @@ export function WorkflowList() {
         <p className="text-muted-foreground">{t('empty')}</p>
       ) : null}
       {workflows?.length ? (
-        <ul className="divide-y divide-border rounded-lg border border-border bg-background">
+        <ul className="grid gap-3">
           {workflows.map((workflow) => (
             <WorkflowRow key={workflow.id} workflow={workflow} />
           ))}

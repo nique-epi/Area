@@ -69,14 +69,19 @@
     "metaTitle": "Home · AREA",
     "loading": "Loading your session…",
     "greeting": "Hello {name}",
-    "subtitle": "Turn your workflows on or off.",
+    "subtitle": "Activate or deactivate your workflows.",
     "signOut": "Sign out"
   },
   "Workflows": {
     "title": "Your workflows",
     "loading": "Loading your workflows…",
     "empty": "You have no workflow yet.",
-    "enabled": "On",
-    "disabled": "Off"
+    "enabled": "Active",
+    "disabled": "Inactive",
+    "enable": "Activate",
+    "disable": "Deactivate",
+    "actions": "Actions for {name}",
+    "updated": "Updated {when}",
+    "created": "Created {date}"
   }
 }
