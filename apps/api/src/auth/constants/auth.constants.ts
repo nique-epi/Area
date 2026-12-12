@@ -37,8 +37,6 @@ export const DISCORD_API_URL = 'https://discord.com/api';
 export const DISCORD_AUTHORIZATION_URL = 'https://discord.com/oauth2/authorize';
 export const DISCORD_TOKEN_URL = 'https://discord.com/api/oauth2/token';
 
-// The secret signs the sessions and is the key of the stored service tokens.
-// Better Auth asks for 32 characters at least, as openssl rand -base64 32 writes.
 export const AUTH_SECRET_MIN_LENGTH = 32;
 
 export const MISSING_AUTH_SECRET_MESSAGE = `BETTER_AUTH_SECRET must hold at least ${AUTH_SECRET_MIN_LENGTH} characters: it signs the sessions and encrypts the service tokens (openssl rand -base64 32)`;
