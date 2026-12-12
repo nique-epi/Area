@@ -53,7 +53,7 @@ per service). The worker consumes this queue: each job polls the trigger of its 
 
 Each `enabled` sent also starts the watch of the trigger over: the first poll that follows records
 what the service already shows and starts no run, so a workflow never fires for what happened
-before it was turned on or while it was off.
+before it was turned on or while it was off. That first poll does not move `updatedAt`.
 
 Each `enabled` sent schedules or removes the scheduler, even when the workflow is already in that
 state, so sending the same request again repairs a scheduler a failure left behind. The calls are ordered so that a failure never
