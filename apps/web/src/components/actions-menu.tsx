@@ -35,6 +35,7 @@ export function ActionsMenu({
         <DropdownMenu.Content
           align="end"
           sideOffset={4}
+          collisionPadding={8}
           className="z-10 min-w-40 rounded-lg border border-border bg-background p-1 shadow-lg"
         >
           {children}
@@ -59,9 +60,20 @@ export function ActionsMenuItem({
     <DropdownMenu.Item
       onSelect={onSelect}
       disabled={isDisabled}
-      className="flex h-9 cursor-pointer select-none items-center rounded-control px-3 font-medium text-sm outline-none data-[disabled]:cursor-default data-[highlighted]:bg-coconut data-[disabled]:opacity-60"
+      className="flex h-9 cursor-pointer select-none items-center rounded-control px-2 font-medium text-sm outline-none data-[disabled]:cursor-default data-[highlighted]:bg-coconut data-[disabled]:opacity-60"
     >
       {children}
     </DropdownMenu.Item>
+  );
+}
+
+export function ActionsMenuDetails({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <DropdownMenu.Separator className="my-1 h-px bg-border" />
+      <DropdownMenu.Label className="px-2 py-2 text-xs max-[359px]:text-[10px]">
+        {children}
+      </DropdownMenu.Label>
+    </>
   );
 }

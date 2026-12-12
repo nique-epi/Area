@@ -1,7 +1,11 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { ActionsMenu, ActionsMenuItem } from '@/components/actions-menu';
+import {
+  ActionsMenu,
+  ActionsMenuDetails,
+  ActionsMenuItem,
+} from '@/components/actions-menu';
 import { AuthErrorNotice } from '@/features/auth/components/auth-error-notice';
 import { WorkflowDates } from '@/features/workflows/components/workflow-dates';
 import { useWorkflowActivation } from '@/features/workflows/lib/use-workflow-activation';
@@ -13,25 +17,26 @@ export function WorkflowRow({ workflow: initial }: { workflow: WorkflowDto }) {
 
   return (
     <li className="grid gap-3 rounded-lg border border-border bg-background px-4 py-4 md:px-6">
-      <div className="flex items-center justify-between gap-4">
-        <div className="grid min-w-0 gap-1">
-          <h3 className="break-words font-semibold">{workflow.name}</h3>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+        <h3 className="break-words font-semibold">{workflow.name}</h3>
+        <div className="col-start-1 row-start-2 hidden text-sm sm:block">
           <WorkflowDates
             createdAt={workflow.createdAt}
             updatedAt={workflow.updatedAt}
+            month="long"
           />
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <span
+          aria-live="polite"
+          className="col-start-1 row-start-2 flex items-center gap-2 text-sm sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:rounded-control sm:border sm:border-border sm:px-2.5 sm:py-1 sm:font-medium"
+        >
           <span
-            aria-live="polite"
-            className="flex items-center gap-2 rounded-control border border-border px-2.5 py-1 font-medium text-sm"
-          >
-            <span
-              aria-hidden="true"
-              className={`size-2 rounded-full ${workflow.enabled ? 'bg-success' : 'bg-input'}`}
-            />
-            {workflow.enabled ? t('enabled') : t('disabled')}
-          </span>
+            aria-hidden="true"
+            className={`size-2 rounded-full ${workflow.enabled ? 'bg-success' : 'bg-input'}`}
+          />
+          {workflow.enabled ? t('enabled') : t('disabled')}
+        </span>
+        <div className="col-start-2 row-span-2 row-start-1 sm:col-start-3">
           <ActionsMenu
             label={t('actions', { name: workflow.name })}
             isPending={isPending}
@@ -39,6 +44,15 @@ export function WorkflowRow({ workflow: initial }: { workflow: WorkflowDto }) {
             <ActionsMenuItem onSelect={toggle} isDisabled={isPending}>
               {workflow.enabled ? t('disable') : t('enable')}
             </ActionsMenuItem>
+            <div className="sm:hidden">
+              <ActionsMenuDetails>
+                <WorkflowDates
+                  createdAt={workflow.createdAt}
+                  updatedAt={workflow.updatedAt}
+                  month="short"
+                />
+              </ActionsMenuDetails>
+            </div>
           </ActionsMenu>
         </div>
       </div>

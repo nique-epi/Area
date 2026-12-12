@@ -173,16 +173,30 @@ test('keeps the new state after a reload', async () => {
   expect(stateOf(MAIL.name)).toBe('Inactif');
 });
 
-test('shows the change as just made, even when the clock of the server is ahead', async () => {
+test('reads a modification date ahead of the browser clock as now', async () => {
   const oneHourAhead = new Date(Date.now() + 3_600_000).toISOString();
-  answerChange = () => ({
-    status: 200,
-    body: { ...MAIL, enabled: false, updatedAt: oneHourAhead },
-  });
+  saved = [{ ...MAIL, updatedAt: oneHourAhead }];
   openPage();
-  await choose(MAIL.name, 'Désactiver');
+  await findMenuButton(MAIL.name);
 
-  expect(await rowOf(MAIL.name).findByText('Modifié maintenant')).toBeDefined();
+  expect(rowOf(MAIL.name).getByText('Modifié maintenant')).toBeDefined();
+});
+
+test('shows the dates in the menu, under a separator, as plain text', async () => {
+  saved = [{ ...MAIL, updatedAt: new Date().toISOString() }];
+  openPage();
+  await openMenu(MAIL.name);
+
+  const menu = within(screen.getByRole('menu'));
+  const dates = menu.getByText('Créé le 10 déc. 2026');
+  expect(menu.getByText('Modifié maintenant')).toBeDefined();
+  expect(
+    menu.getByRole('separator').compareDocumentPosition(dates) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(menu.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(
+    ['Désactiver'],
+  );
 });
 
 test('shows the state the server answers, not the one that was asked for', async () => {
