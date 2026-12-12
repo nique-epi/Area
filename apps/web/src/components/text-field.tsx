@@ -35,7 +35,11 @@ export function TextField({
         ) : null}
       </div>
       {error ? (
-        <p id={errorId} className="font-medium text-destructive text-sm">
+        <p
+          id={errorId}
+          role="alert"
+          className="font-medium text-destructive text-sm"
+        >
           {error}
         </p>
       ) : null}

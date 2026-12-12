@@ -97,7 +97,8 @@ test('shows a password error from the API under the password field', async () =>
 
   fillAndSubmit();
 
-  const error = await screen.findByText('Ce mot de passe est trop court.');
+  const error = await screen.findByRole('alert');
+  expect(error.textContent).toBe('Ce mot de passe est trop court.');
   const password = screen.getByLabelText('Mot de passe');
   expect(password.getAttribute('aria-invalid')).toBe('true');
   expect(password.getAttribute('aria-describedby')).toBe(error.id);

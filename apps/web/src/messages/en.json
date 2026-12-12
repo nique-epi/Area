@@ -68,6 +68,7 @@
   "Dashboard": {
     "metaTitle": "Home · AREA",
     "loading": "Loading your session…",
+    "retry": "Try again",
     "greeting": "Hello {name}",
     "subtitle": "Activate or deactivate your workflows.",
     "signOut": "Sign out"
