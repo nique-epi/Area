@@ -66,11 +66,14 @@ export class LibraryService {
     if (input.enabled === true) {
       await this.polling.schedule(id);
     }
-    const after = await this.workflows.updateOwned(id, userId, {
-      name: input.name,
-      definition,
-      enabled: input.enabled,
-    });
+    const isModified = input.name !== undefined || definition !== undefined;
+    const after = isModified
+      ? await this.workflows.updateOwned(id, userId, {
+          name: input.name,
+          definition,
+          enabled: input.enabled,
+        })
+      : await this.workflows.switchOwned(id, userId, input.enabled);
     if (!after) {
       throw unknownWorkflow(id);
     }
