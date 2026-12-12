@@ -3,6 +3,9 @@
 import { DropdownMenu } from 'radix-ui';
 import type { ReactNode } from 'react';
 
+const GAP_WITH_BUTTON_PX = 4;
+const GAP_WITH_SCREEN_EDGE_PX = 8;
+
 type ActionsMenuProps = {
   label: string;
   isPending?: boolean;
@@ -34,8 +37,8 @@ export function ActionsMenu({
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           align="end"
-          sideOffset={4}
-          collisionPadding={8}
+          sideOffset={GAP_WITH_BUTTON_PX}
+          collisionPadding={GAP_WITH_SCREEN_EDGE_PX}
           className="z-10 min-w-40 rounded-lg border border-border bg-background p-1 shadow-lg"
         >
           {children}
