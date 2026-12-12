@@ -35,9 +35,26 @@ Une action et une réaction se décrivent de la même façon (`NodeDefinition`) 
 | `parameters`  | Le JSON Schema des paramètres que l'utilisateur remplit         |
 | `publishes`   | Les clés que le nœud publie pour les nœuds suivants du workflow |
 
-Le contrat ne porte aujourd'hui que la description. Les méthodes qui interrogent un service ou
-exécutent une réaction s'ajouteront à côté de `definition` avec le polling et le moteur
-d'exécution.
+Le contrat porte aussi la méthode `detect`, que le worker appelle toutes les minutes pour chaque
+workflow actif dont le déclencheur est une action du service :
+
+```ts
+detect(
+  actionId: string,
+  parameters: Record<string, ConnectorValue>,
+): Promise<DetectedEvent[]>;
+```
+
+- `actionId` est l'`id` de l'action, `parameters` les valeurs que l'utilisateur a remplies.
+- Chaque événement rendu est `{ externalId, published }` : `externalId` est l'identifiant stable
+  de l'élément chez le service, `published` porte une valeur par clé de `publishes`.
+- `detect` peut rendre un élément déjà rendu au poll précédent : le serveur écarte ceux qu'il a
+  déjà vus pour ce workflow, d'après `externalId`
+  ([ADR 0002](../adr/0002-identite-et-deduplication-des-evenements.md)).
+- Un service sans action rend une liste vide.
+
+Un module de connecteur s'importe dans le module de l'API et dans celui du worker. La méthode qui
+exécute une réaction s'ajoutera avec le moteur d'exécution.
 
 ### Les paramètres
 
