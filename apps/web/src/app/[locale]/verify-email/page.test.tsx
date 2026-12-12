@@ -1,30 +1,44 @@
 import { fireEvent, screen } from '@testing-library/react';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { SearchParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
+import type { Locale } from 'next-intl';
+import { afterEach, beforeEach, expect, test } from 'vitest';
 import VerifyEmailPage from '@/app/[locale]/verify-email/page';
-import { API_URL, renderInLocale, requestOf, stubApi } from '@/test/support';
+import { setApiBaseUrl } from '@/lib/api-client';
+import { type ApiServer, startApiServer } from '@/test/api-server';
+import { renderAtPath } from '@/test/routed';
 
-const search = vi.hoisted(() => ({ params: new URLSearchParams() }));
+let server: ApiServer;
 
-vi.mock('next/navigation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('next/navigation')>()),
-  usePathname: () => '/fr/verify-email',
-  useSearchParams: () => search.params,
-}));
-
-let fetchMock: ReturnType<typeof stubApi>;
-
-beforeEach(() => {
-  fetchMock = stubApi();
-  search.params = new URLSearchParams();
+beforeEach(async () => {
+  server = await startApiServer({
+    'POST /api/auth/send-verification-email': () => ({
+      status: 200,
+      body: { status: true },
+    }),
+  });
+  setApiBaseUrl(server.url);
 });
 
-test('confirms the account when the API redirects to the callback without an error', () => {
-  search.params = new URLSearchParams({ verified: '1' });
-  renderInLocale(<VerifyEmailPage />);
+afterEach(() => server.close());
 
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
-    'Compte confirmé',
+function openPage(query: string, locale: Locale = 'fr') {
+  return renderAtPath(
+    <SearchParamsContext.Provider value={new URLSearchParams(query)}>
+      <VerifyEmailPage />
+    </SearchParamsContext.Provider>,
+    `/${locale}/verify-email`,
+    locale,
   );
+}
+
+function title() {
+  return screen.getByRole('heading', { level: 1 }).textContent;
+}
+
+test('confirms the account when the API redirects to the callback without an error', () => {
+  openPage('verified=1');
+
+  expect(title()).toBe('Compte confirmé');
   expect(screen.getByRole('status').textContent).toBe(
     'Votre adresse email est confirmée. Vous pouvez maintenant vous connecter.',
   );
@@ -34,8 +48,7 @@ test('confirms the account when the API redirects to the callback without an err
 });
 
 test('keeps the confirmation when the language is switched', () => {
-  search.params = new URLSearchParams({ verified: '1' });
-  renderInLocale(<VerifyEmailPage />);
+  openPage('verified=1');
 
   expect(
     screen.getByRole('link', { name: 'English' }).getAttribute('href'),
@@ -43,45 +56,30 @@ test('keeps the confirmation when the language is switched', () => {
 });
 
 test('treats a link used twice as a confirmed account', () => {
-  search.params = new URLSearchParams({
-    verified: '1',
-    error: 'EMAIL_ALREADY_VERIFIED',
-  });
-  renderInLocale(<VerifyEmailPage />);
+  openPage('verified=1&error=EMAIL_ALREADY_VERIFIED');
 
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
-    'Compte confirmé',
-  );
+  expect(title()).toBe('Compte confirmé');
 });
 
 test('does not claim a confirmation when the page is opened directly', () => {
-  renderInLocale(<VerifyEmailPage />);
+  openPage('');
 
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
-    'Recevoir un lien de confirmation',
-  );
+  expect(title()).toBe('Recevoir un lien de confirmation');
   expect(screen.queryByText('Compte confirmé')).toBeNull();
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
 test('explains an expired link', () => {
-  search.params = new URLSearchParams({
-    verified: '1',
-    error: 'TOKEN_EXPIRED',
-  });
-  renderInLocale(<VerifyEmailPage />);
+  openPage('verified=1&error=TOKEN_EXPIRED');
 
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
-    'Lien invalide',
-  );
+  expect(title()).toBe('Lien invalide');
   expect(screen.getByRole('alert').textContent).toBe(
     'Ce lien de confirmation a expiré.',
   );
 });
 
 test('falls back to a generic message for an unknown error code', () => {
-  search.params = new URLSearchParams({ error: 'SOMETHING_NEW' });
-  renderInLocale(<VerifyEmailPage />);
+  openPage('error=SOMETHING_NEW');
 
   expect(screen.getByRole('alert').textContent).toBe(
     'Une erreur est survenue. Réessayez.',
@@ -89,32 +87,30 @@ test('falls back to a generic message for an unknown error code', () => {
 });
 
 test('sends a new link back to the confirmation page', async () => {
-  search.params = new URLSearchParams({ error: 'INVALID_TOKEN' });
-  fetchMock.mockResolvedValue(Response.json({ status: true }, { status: 200 }));
-  renderInLocale(<VerifyEmailPage />);
+  openPage('error=INVALID_TOKEN');
 
   fireEvent.change(screen.getByLabelText('Email'), {
-    target: { value: 'lea@example.com' },
+    target: { value: 'lea@example.test' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Renvoyer le lien' }));
 
   expect((await screen.findByRole('status')).textContent).toBe(
     'Si un compte non confirmé existe pour cette adresse, un nouveau lien vient de partir.',
   );
-  const request = requestOf(fetchMock);
-  expect(request.url).toBe(`${API_URL}/api/auth/send-verification-email`);
-  expect(request.init?.credentials).toBe('include');
-  expect(request.body).toEqual({
-    email: 'lea@example.com',
-    callbackURL: `${window.location.origin}/fr/verify-email?verified=1`,
-  });
+  expect(server.requests).toEqual([
+    {
+      method: 'POST',
+      path: '/api/auth/send-verification-email',
+      body: {
+        email: 'lea@example.test',
+        callbackURL: `${window.location.origin}/fr/verify-email?verified=1`,
+      },
+    },
+  ]);
 });
 
 test('renders the page in English', () => {
-  search.params = new URLSearchParams({ verified: '1' });
-  renderInLocale(<VerifyEmailPage />, 'en');
+  openPage('verified=1', 'en');
 
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
-    'Account confirmed',
-  );
+  expect(title()).toBe('Account confirmed');
 });

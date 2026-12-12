@@ -4,14 +4,8 @@ import DashboardPage from '@/app/[locale]/dashboard/page';
 import { setApiBaseUrl } from '@/lib/api-client';
 import { type ApiServer, type Reply, startApiServer } from '@/test/api-server';
 import { renderAtPath } from '@/test/routed';
+import { SESSION } from '@/test/session';
 
-const SESSION: Reply = {
-  status: 200,
-  body: {
-    session: { id: 's1', userId: 'u1' },
-    user: { id: 'u1', name: 'Léa Martin', email: 'lea@example.test' },
-  },
-};
 const SERVER_ERROR: Reply = {
   status: 500,
   body: { code: 'FAILED_TO_GET_SESSION', message: 'Failed to get session' },
