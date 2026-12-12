@@ -3,6 +3,7 @@ import { ProblemsException, requestProblems } from '@/app.validation.ts';
 import { RegistryService } from '@/connectors/registry/index.ts';
 import type {
   DefinitionProblem,
+  TriggerNode,
   WorkflowDefinition,
 } from '@/workflows/definitions/models/workflow-definition.model.ts';
 import { definitionProblems } from '@/workflows/definitions/services/helpers/definition.helper.ts';
@@ -35,5 +36,15 @@ export class DefinitionsService {
       throw new InvalidDefinitionException(problems);
     }
     return parsed.data;
+  }
+
+  trigger(input: unknown): TriggerNode {
+    const trigger = this.parse(input).nodes.find(
+      (node) => node.type === 'trigger',
+    );
+    if (!trigger) {
+      throw new InvalidDefinitionException([]);
+    }
+    return trigger;
   }
 }

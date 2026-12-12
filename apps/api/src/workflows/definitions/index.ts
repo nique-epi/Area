@@ -8,6 +8,7 @@ export type {
   DefinitionProblem,
   PublishedValue,
   Reference,
+  TriggerNode,
   WorkflowDefinition,
   WorkflowNode,
 } from '@/workflows/definitions/models/workflow-definition.model.ts';
