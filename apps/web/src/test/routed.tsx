@@ -10,9 +10,8 @@ import type { Locale } from 'next-intl';
 import type { ReactNode } from 'react';
 import { renderInLocale } from '@/test/support';
 
-const NO_QUERY = new URLSearchParams();
-
 export function renderAtPath(ui: ReactNode, path: string, locale?: Locale) {
+  const [pathname, query] = path.split('?');
   const visits: string[] = [];
   const visit = (href: string) => {
     visits.push(href);
@@ -28,8 +27,8 @@ export function renderAtPath(ui: ReactNode, path: string, locale?: Locale) {
   };
   const view = renderInLocale(
     <AppRouterContext.Provider value={router}>
-      <PathnameContext.Provider value={path}>
-        <SearchParamsContext.Provider value={NO_QUERY}>
+      <PathnameContext.Provider value={pathname}>
+        <SearchParamsContext.Provider value={new URLSearchParams(query)}>
           {ui}
         </SearchParamsContext.Provider>
       </PathnameContext.Provider>

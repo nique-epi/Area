@@ -85,6 +85,74 @@
     "disable": "Désactiver",
     "actions": "Actions pour {name}",
     "updated": "Modifié {when}",
-    "created": "Créé le {date}"
+    "created": "Créé le {date}",
+    "new": "Nouveau workflow"
+  },
+  "Editor": {
+    "newMetaTitle": "Nouveau workflow · AREA",
+    "editMetaTitle": "Modifier un workflow · AREA",
+    "newTitle": "Nouveau workflow",
+    "editTitle": "Modifier le workflow",
+    "loading": "Chargement de l'éditeur…",
+    "missing": "Ce workflow est introuvable.",
+    "unreadable": "Ce workflow est enregistré dans un format que l'éditeur ne sait pas lire.",
+    "back": "Revenir à vos workflows",
+    "noService": "Aucun service n'est disponible pour le moment.",
+    "name": "Nom du workflow",
+    "trigger": "Quand",
+    "choose": "Choisir…",
+    "optional": "{name} (facultatif)",
+    "actions": {
+      "label": "Action qui déclenche le workflow",
+      "placeholder": "Choisir une action…"
+    },
+    "reactions": {
+      "label": "Réaction à exécuter",
+      "placeholder": "Choisir une réaction…"
+    },
+    "branches": {
+      "only": "Alors",
+      "before": "Avant la condition",
+      "yes": "Si oui",
+      "no": "Sinon"
+    },
+    "emptyBranch": "Aucune réaction ici.",
+    "addReaction": "Ajouter une réaction",
+    "reaction": "Réaction {number}",
+    "move": {
+      "up": "Monter la réaction {number}",
+      "down": "Descendre la réaction {number}"
+    },
+    "remove": "Supprimer la réaction {number}",
+    "moved": "Réaction déplacée en position {number}, dans « {branch} ».",
+    "condition": {
+      "add": "Ajouter une condition",
+      "title": "Condition",
+      "remove": "Supprimer la condition",
+      "compared": "Donnée à comparer",
+      "nothingToCompare": "Choisissez d'abord une action qui publie des données.",
+      "operator": "Comparaison",
+      "value": "Valeur",
+      "source": "{step} : {data}"
+    },
+    "operators": {
+      "equals": "Est égal à",
+      "not_equals": "Est différent de",
+      "contains": "Contient",
+      "starts_with": "Commence par",
+      "ends_with": "Finit par",
+      "greater_than": "Est supérieur à",
+      "greater_than_or_equal": "Est supérieur ou égal à",
+      "less_than": "Est inférieur à",
+      "less_than_or_equal": "Est inférieur ou égal à"
+    },
+    "booleans": {
+      "true": "Vrai",
+      "false": "Faux"
+    },
+    "refused": "Le workflow n'est pas enregistré : le serveur a refusé une ou plusieurs étapes.",
+    "refusedByServer": "Refusé par le serveur :",
+    "save": "Enregistrer",
+    "cancel": "Annuler"
   }
 }

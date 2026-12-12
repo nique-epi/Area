@@ -125,6 +125,18 @@ test('lists the workflows of the API with their name, state and dates', async ()
   expect(rowOf(MAIL.name).getByText('Créé le 10 décembre 2026')).toBeDefined();
 });
 
+test('links each workflow to the editor, and offers to create one', async () => {
+  openPage();
+  await findMenuButton(MAIL.name);
+
+  expect(
+    screen.getByRole('link', { name: MAIL.name }).getAttribute('href'),
+  ).toBe(`/fr/workflows/edit?id=${MAIL.id}`);
+  expect(
+    screen.getByRole('link', { name: 'Nouveau workflow' }).getAttribute('href'),
+  ).toBe('/fr/workflows/new');
+});
+
 test('says so when the user has no workflow', async () => {
   saved = [];
   openPage();
