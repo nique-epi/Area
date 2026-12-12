@@ -8,6 +8,7 @@
 
 import { apiFetch } from '../../../api-fetch';
 import type {
+  InvalidIdDto,
   InvalidRequestDto,
   LibraryCreateBody,
   LibraryListRunsParams,
@@ -310,7 +311,7 @@ export type libraryListRunsResponse200 = {
 };
 
 export type libraryListRunsResponse400 = {
-  data: InvalidRequestDto;
+  data: InvalidRequestDto | InvalidIdDto;
   status: 400;
 };
 

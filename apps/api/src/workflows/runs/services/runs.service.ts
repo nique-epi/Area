@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { InjectQueue } from '@nestjs/bullmq';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type { Queue } from 'bullmq';
 import {
   EXECUTE_RUN_JOB,
@@ -18,6 +18,8 @@ import { failureMessage } from '@/workflows/runs/services/helpers/failure.helper
 /** Queues the runs of a workflow, executes them in the worker and reads their history. */
 @Injectable()
 export class RunsService {
+  private readonly logger = new Logger(RunsService.name);
+
   constructor(
     private readonly runs: WorkflowRunRepo,
     private readonly executor: ExecutorService,
@@ -35,14 +37,32 @@ export class RunsService {
   }
 
   async execute({ runId, workflowId }: ExecuteRunJob): Promise<void> {
-    await this.runs.start(runId, workflowId);
+    if (!(await this.runs.start(runId, workflowId))) {
+      return;
+    }
     try {
       await this.executor.run();
     } catch (error) {
-      await this.runs.fail(runId, failureMessage(error));
+      await this.recordFailure(runId, error);
       throw error;
     }
     await this.runs.succeed(runId);
+  }
+
+  private async recordFailure(runId: string, error: unknown): Promise<void> {
+    this.logger.error(
+      `run ${runId} failed`,
+      error instanceof Error ? error.stack : String(error),
+    );
+    try {
+      await this.runs.fail(runId, failureMessage(error));
+    } catch (recordError) {
+      throw new AggregateError(
+        [error, recordError],
+        `run ${runId} failed and its failure could not be recorded`,
+        { cause: recordError },
+      );
+    }
   }
 
   async listOf(

@@ -16,6 +16,7 @@ import {
   ApiBadRequestResponse,
   ApiCookieAuth,
   ApiCreatedResponse,
+  ApiExtraModels,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -23,6 +24,7 @@ import {
   ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
+  getSchemaPath,
 } from '@nestjs/swagger';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
 import type { Response } from 'express';
@@ -34,6 +36,7 @@ import { LibraryService } from '@/workflows/library/services/library.service.ts'
 import {
   type CreateWorkflowInput,
   createWorkflowSchema,
+  InvalidIdDto,
   InvalidRequestDto,
   type RunPageInput,
   runPageSchema,
@@ -154,10 +157,16 @@ export class LibraryController {
     description: 'The nextCursor of the previous page',
   })
   @ApiOkResponse({ type: WorkflowRunListDto })
+  @ApiExtraModels(InvalidRequestDto, InvalidIdDto)
   @ApiBadRequestResponse({
-    type: InvalidRequestDto,
     description:
-      'limit or cursor is refused, and problems says which; an id that is not a UUID gets { message } only',
+      'limit, cursor or a query key is refused, and problems says which; an id that is not a UUID gets a body without problems',
+    schema: {
+      oneOf: [
+        { $ref: getSchemaPath(InvalidRequestDto) },
+        { $ref: getSchemaPath(InvalidIdDto) },
+      ],
+    },
   })
   @ApiNotFoundResponse(UNKNOWN)
   async listRuns(

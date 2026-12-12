@@ -28,15 +28,26 @@ it sends; a body key that is not listed is refused.
   when the worker starts it, so a run still waiting in the queue is not listed yet and `PENDING` is
   never answered today.
 - `endedAt` is `null` while the run is `RUNNING`.
-- `error` is the reason of a `FAILED` run, cut to 1000 characters, and `null` otherwise.
+- `error` is the reason of a `FAILED` run, and `null` otherwise. Only a failure the executor
+  reports as a `RunError` keeps its own text, cut to 1000 characters and without null characters.
+  Any other error is stored as `the run stopped on an internal error`, since its message may hold a
+  file path or a piece of code; the worker logs the full error.
+- A run ends once: its first outcome stays, and a job delivered again for a run that already ended
+  does not execute it a second time.
 
 The list comes in pages. `limit` is 1 to 100, 20 when absent. `nextCursor` is `null` on the last
-page; otherwise, send it back as `cursor` to read the next, older runs. A cursor is opaque: a
-value the server did not write answers `400` with `problems: [{ "path": "cursor", … }]`. Runs
-started at the same millisecond come out by descending id, so a page never repeats or skips one.
+page; otherwise, send it back as `cursor` to read the next, older runs. Treat a cursor as opaque.
+The server checks its format only: a malformed cursor, or one dated before 1970, answers `400`
+with `problems: [{ "path": "cursor", … }]`. A query key other than `limit` and `cursor` answers
+`400` too, so a misspelled key never falls back to the first page. Runs started at the same
+millisecond come out by descending id, so a page never repeats or skips one.
 
-Known gap: if the worker process dies while a run executes, BullMQ gives the job back to a worker
-once, then fails it without running our code, and the run stays `RUNNING`.
+Known gaps:
+
+- If the worker process dies while a run executes, BullMQ gives the job back to a worker once,
+  then fails it without running our code, and the run stays `RUNNING`.
+- If the database refuses to record a failure, the run stays `RUNNING` too. The worker gets both
+  errors, the failure and the refused write.
 
 ## Errors
 

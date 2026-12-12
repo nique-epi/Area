@@ -82,7 +82,7 @@ export class InvalidRequestDto {
 }
 
 /** Query of GET /workflows/:id/runs. */
-export const runPageSchema = z.object({
+export const runPageSchema = z.strictObject({
   limit: z.coerce
     .number()
     .int()
@@ -141,4 +141,16 @@ export class WorkflowRunListDto {
       'Pass it as cursor to read the next, older runs; null on the last page',
   })
   nextCursor!: string | null;
+}
+
+/** Body of the 400 answered to an id that is not a UUID. */
+export class InvalidIdDto {
+  @ApiProperty({ example: 400 })
+  statusCode!: number;
+
+  @ApiProperty({ example: 'Bad Request' })
+  error!: string;
+
+  @ApiProperty({ example: 'Validation failed (uuid is expected)' })
+  message!: string;
 }

@@ -881,11 +881,18 @@
             }
           },
           "400": {
-            "description": "limit or cursor is refused, and problems says which; an id that is not a UUID gets { message } only",
+            "description": "limit, cursor or a query key is refused, and problems says which; an id that is not a UUID gets a body without problems",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/InvalidRequestDto"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidRequestDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidIdDto"
+                    }
+                  ]
                 }
               }
             }
@@ -6357,6 +6364,28 @@
           "error",
           "message",
           "problems"
+        ]
+      },
+      "InvalidIdDto": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 400
+          },
+          "error": {
+            "type": "string",
+            "example": "Bad Request"
+          },
+          "message": {
+            "type": "string",
+            "example": "Validation failed (uuid is expected)"
+          }
+        },
+        "required": [
+          "statusCode",
+          "error",
+          "message"
         ]
       },
       "WorkflowRunStatus": {

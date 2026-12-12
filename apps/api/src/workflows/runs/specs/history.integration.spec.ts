@@ -2,8 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { DatabaseModule, PrismaService } from '@/database/index.ts';
 import { QueueModule } from '@/queue/index.ts';
+import { RUN_INTERNAL_ERROR_MESSAGE } from '@/workflows/runs/constants/runs.constants.ts';
 import {
   ExecutorService,
+  RunError,
   RunsModule,
   RunsService,
 } from '@/workflows/runs/index.ts';
@@ -24,6 +26,8 @@ describe('run history', () => {
 
   const runAt = (startedAt: Date) =>
     WorkflowRunFixture.create(prisma, { workflowId, startedAt });
+  const storedRun = (id: string) =>
+    prisma.workflowRun.findUniqueOrThrow({ where: { id } });
 
   beforeAll(async () => {
     executor = { run: vi.fn() };
@@ -62,20 +66,80 @@ describe('run history', () => {
     });
 
     it('records a run whose execution throws as failed, with its error and end date, and rethrows', async () => {
-      const failure = new Error('reaction refused');
+      const failure = new RunError('reaction refused');
       executor.run.mockRejectedValue(failure);
       const runId = randomUUID();
 
       await expect(runs.execute({ runId, workflowId })).rejects.toBe(failure);
 
-      const stored = await prisma.workflowRun.findUniqueOrThrow({
-        where: { id: runId },
-      });
+      const stored = await storedRun(runId);
       expect(stored).toMatchObject({
         status: 'FAILED',
         error: 'reaction refused',
       });
       expect(stored.endedAt).toBeInstanceOf(Date);
+    });
+
+    it('records an internal error with the internal error text, never its details', async () => {
+      executor.run.mockRejectedValue(
+        new Error('Invalid `prisma.x()` invocation in /app/src/runs.ts:12'),
+      );
+      const runId = randomUUID();
+
+      await expect(runs.execute({ runId, workflowId })).rejects.toThrow();
+
+      expect(await storedRun(runId)).toMatchObject({
+        status: 'FAILED',
+        error: RUN_INTERNAL_ERROR_MESSAGE,
+      });
+    });
+
+    it('records a failure whose message holds a null character', async () => {
+      executor.run.mockRejectedValue(new RunError('a\u0000b'));
+      const runId = randomUUID();
+
+      await expect(runs.execute({ runId, workflowId })).rejects.toThrow();
+
+      expect(await storedRun(runId)).toMatchObject({
+        status: 'FAILED',
+        error: 'ab',
+      });
+    });
+
+    it('keeps a run succeeded when a parallel execution of the same job fails afterwards', async () => {
+      let failFirst: (error: Error) => void = () => undefined;
+      executor.run
+        .mockReturnValueOnce(
+          new Promise<void>((_resolve, reject) => {
+            failFirst = reject;
+          }),
+        )
+        .mockResolvedValueOnce(undefined);
+      const job = { runId: randomUUID(), workflowId };
+      const first = runs.execute(job);
+      await vi.waitFor(() => expect(executor.run).toHaveBeenCalledTimes(1));
+
+      await runs.execute(job);
+      failFirst(new RunError('late failure'));
+
+      await expect(first).rejects.toThrow('late failure');
+      expect(await storedRun(job.runId)).toMatchObject({
+        status: 'SUCCEEDED',
+        error: null,
+      });
+    });
+
+    it('does not execute again a run that already finished', async () => {
+      const job = { runId: randomUUID(), workflowId };
+      await runs.execute(job);
+      executor.run.mockRejectedValue(new RunError('second execution'));
+
+      await runs.execute(job);
+
+      expect(executor.run).toHaveBeenCalledTimes(1);
+      expect(await storedRun(job.runId)).toMatchObject({
+        status: 'SUCCEEDED',
+      });
     });
   });
 

@@ -13,5 +13,6 @@ export {
   decodeRunCursor,
   encodeRunCursor,
 } from '@/workflows/runs/services/helpers/cursor.helper.ts';
+export { RunError } from '@/workflows/runs/services/helpers/failure.helper.ts';
 export { ExecutorService } from '@/workflows/runs/services/helpers/executor.service.ts';
 export { RunsService } from '@/workflows/runs/services/runs.service.ts';

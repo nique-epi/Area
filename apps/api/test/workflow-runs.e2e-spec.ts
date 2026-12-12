@@ -24,6 +24,13 @@ import {
 
 const RUN_DONE_TIMEOUT_MS = 10_000;
 
+const YEAR_ZERO_CURSOR = Buffer.from(
+  JSON.stringify([
+    '0000-01-01T00:00:00.000Z',
+    '0193b1f0-7c2a-7d3e-8f10-1a2b3c4d5e6f',
+  ]),
+).toString('base64url');
+
 type Refusal = { problems: RequestProblem[] };
 
 describe('workflow runs (e2e)', () => {
@@ -152,6 +159,7 @@ describe('workflow runs (e2e)', () => {
     ['?limit=0', 'limit'],
     ['?limit=101', 'limit'],
     ['?cursor=not-a-cursor', 'cursor'],
+    [`?cursor=${YEAR_ZERO_CURSOR}`, 'cursor'],
   ])('refuses %s with 400 and says where', async (query, path) => {
     const { id } = await workflow();
 
@@ -160,6 +168,14 @@ describe('workflow runs (e2e)', () => {
     expect((response.body as Refusal).problems.map((p) => p.path)).toEqual([
       path,
     ]);
+  });
+
+  it('refuses a misspelled query key with 400 instead of reading the first page', async () => {
+    const { id } = await workflow();
+
+    const response = await history(id, owner.cookie, '?cursr=abc').expect(400);
+
+    expect((response.body as Refusal).problems[0].message).toContain('cursr');
   });
 
   it('accepts the largest page', async () => {

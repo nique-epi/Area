@@ -114,6 +114,7 @@ export * from './healthReady503';
 export * from './healthReady503Status';
 export * from './healthStatusDto';
 export * from './healthStatusDtoStatus';
+export * from './invalidIdDto';
 export * from './invalidRequestDto';
 export * from './libraryCreateBody';
 export * from './libraryCreateBodyDefinition';
