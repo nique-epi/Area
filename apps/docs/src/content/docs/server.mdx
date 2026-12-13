@@ -201,7 +201,7 @@ Three guarantees follow, each covered by an integration test of the worker:
 
 A finished job stays in Redis for 7 days, whether it succeeded or failed.
 
-Today executing a run only records it as started, then succeeded: it calls no service. Only the tests queue a run.
+Today executing a run only records it as started, then succeeded: it calls no service. A poll queues a run for each new event; as no connector of a real service exists yet, only the tests make a trigger detect one.
 
 ## Why BullMQ on Redis
 
