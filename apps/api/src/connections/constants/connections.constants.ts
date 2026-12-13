@@ -30,3 +30,5 @@ export const UNKNOWN_OAUTH_SERVICE_ERROR = {
   code: 'UNKNOWN_OAUTH_SERVICE',
   message: 'This service cannot be connected through this provider',
 };
+
+export const CONNECTIONS_PATH = 'connections';

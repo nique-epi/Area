@@ -3,6 +3,7 @@ import { APP_PIPE } from '@nestjs/core';
 import { AboutModule } from '@/about/index.ts';
 import { createValidationPipe } from '@/app.validation.ts';
 import { AuthModule } from '@/auth/index.ts';
+import { ConnectionsModule } from '@/connections/index.ts';
 import { CatalogModule } from '@/connectors/catalog/index.ts';
 import { DatabaseModule } from '@/database/index.ts';
 import { HealthModule } from '@/health/index.ts';
@@ -17,6 +18,7 @@ import { LibraryModule } from '@/workflows/library/index.ts';
     HealthModule,
     AboutModule,
     CatalogModule,
+    ConnectionsModule,
     LibraryModule,
   ],
   providers: [{ provide: APP_PIPE, useFactory: createValidationPipe }],

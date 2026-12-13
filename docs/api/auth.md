@@ -93,3 +93,24 @@ The return is refused, and nothing is written, when:
 
 The `state` is single-use and expires after 10 minutes. It is bound to the browser by a signed
 cookie, so the flow works only from the web client, where the session cookie is sent.
+
+### See what is plugged in
+
+`GET /connections`, with the session cookie, lists the services the user plugged in, sorted by
+`serviceId`:
+
+```json
+[
+  { "serviceId": "discord", "status": "CONNECTED" },
+  { "serviceId": "github", "status": "NEEDS_RECONNECT" }
+]
+```
+
+| Status | Body                                      | When       |
+| ------ | ----------------------------------------- | ---------- |
+| `200`  | `[{ serviceId, status }]`, possibly empty | A session  |
+| `401`  | Nest's body                               | No session |
+
+`status` is `CONNECTED` or `NEEDS_RECONNECT` (the provider no longer accepts the tokens: plug the
+service in again). A service missing from the list is not plugged in. The answer carries no token
+and no account id: the tokens stay on the `account` row.

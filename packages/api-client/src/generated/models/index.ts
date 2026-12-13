@@ -242,6 +242,8 @@ export * from './sendVerificationEmail404';
 export * from './sendVerificationEmail429';
 export * from './sendVerificationEmail500';
 export * from './sendVerificationEmailBody';
+export * from './serviceConnectionDto';
+export * from './serviceConnectionStatus';
 export * from './session';
 export * from './signInEmail200';
 export * from './signInEmail400';

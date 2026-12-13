@@ -1,0 +1,27 @@
+meta {
+  name: List connections
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/connections
+  auth: none
+}
+
+headers {
+  Cookie: better-auth.session_token={{sessionToken}}
+}
+
+docs {
+  Lists the services the signed-in user plugged in, with their state
+  (CONNECTED or NEEDS_RECONNECT). A service missing from the list is not
+  plugged in. Needs the session of "Sign in after verification".
+}
+
+tests {
+  test("lists the connections of the signed-in user", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody()).to.be.an("array");
+  });
+}

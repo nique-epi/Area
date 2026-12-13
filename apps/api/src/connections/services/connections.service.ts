@@ -15,4 +15,9 @@ export class ConnectionsService {
   ): Promise<ServiceConnection> {
     return this.connections.upsertConnected(userId, serviceId, accountId);
   }
+
+  /** The services the user plugged in, by service id. */
+  list(userId: string): Promise<ServiceConnection[]> {
+    return this.connections.listOwned(userId);
+  }
 }
