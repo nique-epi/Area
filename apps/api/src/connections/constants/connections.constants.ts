@@ -1,5 +1,7 @@
+export const OAUTH_PROVIDER_IDS = ['github', 'discord', 'google'] as const;
+
 /** Better Auth provider id a service connects through. */
-export type OAuthProviderId = 'github' | 'discord' | 'google';
+export type OAuthProviderId = (typeof OAUTH_PROVIDER_IDS)[number];
 
 /** What a service asks its provider for when a user plugs it in. */
 export type OAuthServiceSettings = {

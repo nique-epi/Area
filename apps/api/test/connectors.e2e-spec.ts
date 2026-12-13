@@ -72,8 +72,8 @@ describe('service discovery (e2e)', () => {
 
     expect(response.body as CatalogResponseDto).toEqual({
       services: [
-        new ClockConnector().definition,
-        new EchoConnector().definition,
+        { ...new ClockConnector().definition, oauthProvider: null },
+        { ...new EchoConnector().definition, oauthProvider: null },
       ],
     });
   });

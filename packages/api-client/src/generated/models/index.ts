@@ -149,6 +149,7 @@ export * from './listUserSessions429';
 export * from './listUserSessions500';
 export * from './numberParameterDto';
 export * from './numberParameterDtoType';
+export * from './oAuthProviderId';
 export * from './parameterSchemaDto';
 export * from './parameterSchemaDtoProperties';
 export * from './parameterSchemaDtoType';

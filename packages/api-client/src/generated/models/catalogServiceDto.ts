@@ -6,11 +6,14 @@
  * OpenAPI spec version: 0.0.0
  */
 import type { CatalogNodeDto } from './catalogNodeDto';
+import type { OAuthProviderId } from './oAuthProviderId';
 
 export interface CatalogServiceDto {
   id: string;
   name: string;
   description: string;
+  /** Provider to pass to POST /api/auth/link-social, or null when the service needs no connection */
+  oauthProvider: OAuthProviderId | null;
   actions: CatalogNodeDto[];
   reactions: CatalogNodeDto[];
 }

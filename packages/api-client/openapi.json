@@ -175,7 +175,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "The services, their parameters and published keys",
+            "description": "The services, their parameters, published keys and provider",
             "content": {
               "application/json": {
                 "schema": {
@@ -6119,6 +6119,15 @@
           "server"
         ]
       },
+      "OAuthProviderId": {
+        "type": "string",
+        "enum": [
+          "github",
+          "discord",
+          "google"
+        ],
+        "description": "Provider to pass to POST /api/auth/link-social, or null when the service needs no connection"
+      },
       "StringParameterDto": {
         "type": "object",
         "properties": {
@@ -6310,6 +6319,17 @@
             "type": "string",
             "example": "Chat platform for communities."
           },
+          "oauthProvider": {
+            "description": "Provider to pass to POST /api/auth/link-social, or null when the service needs no connection",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OAuthProviderId"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "actions": {
             "type": "array",
             "items": {
@@ -6327,6 +6347,7 @@
           "id",
           "name",
           "description",
+          "oauthProvider",
           "actions",
           "reactions"
         ]

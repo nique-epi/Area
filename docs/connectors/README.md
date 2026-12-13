@@ -198,8 +198,13 @@ qui construit ce document.
 
 ## `GET /services`
 
-Sans session. Donne la `ServiceDefinition` de chaque service, telle quelle : c'est ce qu'un client
-lit pour construire le formulaire d'un nœud et proposer ses clés publiées.
+Sans session. Donne la `ServiceDefinition` de chaque service, plus `oauthProvider` : c'est ce qu'un
+client lit pour construire le formulaire d'un nœud et proposer ses clés publiées. `oauthProvider` est
+le `provider` à passer à `POST /api/auth/link-social` pour connecter le service
+([Authentication API](../api/auth.md#plug-in-a-service)), ou `null` quand le service ne demande
+aucune connexion. Le controller le lit dans `OAUTH_SERVICES`
+([`connections.constants.ts`](../../apps/api/src/connections/constants/connections.constants.ts)) :
+un connecteur ne le déclare pas.
 
 ```json
 {
@@ -208,6 +213,7 @@ lit pour construire le formulaire d'un nœud et proposer ses clés publiées.
       "id": "github",
       "name": "GitHub",
       "description": "Code hosting and issues.",
+      "oauthProvider": "github",
       "actions": [
         {
           "id": "issue_opened",
