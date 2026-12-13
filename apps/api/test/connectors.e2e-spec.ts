@@ -9,6 +9,7 @@ import {
   EchoConnector,
   FakeConnectorsModule,
 } from '@/connectors/registry/specs/fake-connectors.module.ts';
+import { FakeOAuthConnectorsModule } from '@/connectors/registry/specs/fake-oauth-connectors.module.ts';
 
 describe('service discovery (e2e)', () => {
   let app: NestExpressApplication;
@@ -76,5 +77,38 @@ describe('service discovery (e2e)', () => {
         { ...new EchoConnector().definition, oauthProvider: null },
       ],
     });
+  });
+});
+
+describe('services plugged in through OAuth (e2e)', () => {
+  let app: NestExpressApplication;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule, FakeConnectorsModule, FakeOAuthConnectorsModule],
+    }).compile();
+    app = moduleRef.createNestApplication<NestExpressApplication>({
+      bodyParser: false,
+    });
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('GET /services gives the provider of a service that connects through OAuth, and null to the others', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/services')
+      .expect(200);
+
+    const { services } = response.body as CatalogResponseDto;
+    expect(
+      services.map(({ id, oauthProvider }) => ({ id, oauthProvider })),
+    ).toEqual([
+      { id: 'clock', oauthProvider: null },
+      { id: 'echo', oauthProvider: null },
+      { id: 'github', oauthProvider: 'github' },
+    ]);
   });
 });
