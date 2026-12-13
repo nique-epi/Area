@@ -70,7 +70,20 @@
     "loading": "Chargement de votre session…",
     "retry": "Réessayer",
     "greeting": "Bonjour {name}",
-    "subtitle": "Vos AREAs apparaîtront ici.",
+    "subtitle": "Activez ou désactivez vos workflows.",
     "signOut": "Se déconnecter"
+  },
+  "Workflows": {
+    "title": "Vos workflows",
+    "loading": "Chargement de vos workflows…",
+    "retry": "Réessayer",
+    "empty": "Vous n'avez pas encore de workflow.",
+    "enabled": "Actif",
+    "disabled": "Inactif",
+    "enable": "Activer",
+    "disable": "Désactiver",
+    "actions": "Actions pour {name}",
+    "updated": "Modifié {when}",
+    "created": "Créé le {date}"
   }
 }

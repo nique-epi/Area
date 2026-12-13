@@ -18,14 +18,14 @@ export class UserFixture {
 export class WorkflowFixture {
   static async create(
     prisma: PrismaService,
-    overrides: { userId?: string } = {},
+    overrides: { userId?: string; definition?: object } = {},
   ) {
     const userId = overrides.userId ?? (await UserFixture.create(prisma)).id;
     return prisma.workflow.create({
       data: {
         userId,
         name: `Workflow ${randomUUID()}`,
-        definition: {},
+        definition: overrides.definition ?? {},
         enabled: false,
       },
     });

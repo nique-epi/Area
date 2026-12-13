@@ -42,13 +42,20 @@ export type ServiceDefinition = {
   reactions: NodeDefinition[];
 };
 
-/** A literal a node receives as a parameter or publishes. */
-export type ConnectorValue = string | number | boolean;
+/** The values a node hands to the later nodes of a run, by key. */
+export type PublishedValues = Record<string, string | number | boolean>;
+
+/** One reaction to carry out for the owner of a workflow. */
+export type ReactionCall = {
+  reaction: string;
+  parameters: PublishedValues;
+  userId: string;
+};
 
 /** Something an action saw on its service, which starts one run. */
 export type DetectedEvent = {
   externalId: string;
-  published: Record<string, ConnectorValue>;
+  published: PublishedValues;
 };
 
 /** The server side of a third-party service. */
@@ -56,8 +63,9 @@ export interface ServiceConnector {
   readonly definition: ServiceDefinition;
 
   /** Asks the service what one of its actions saw, for the parameters of a workflow. */
-  detect(
+  detect?(
     actionId: string,
-    parameters: Record<string, ConnectorValue>,
+    parameters: PublishedValues,
   ): Promise<DetectedEvent[]>;
+  react?(call: ReactionCall): Promise<PublishedValues>;
 }

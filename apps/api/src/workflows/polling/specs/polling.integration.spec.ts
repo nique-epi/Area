@@ -33,14 +33,6 @@ const again: DetectedEvent = {
   published: { text: 'again' },
 };
 
-const scoped = (event: DetectedEvent) =>
-  expect.objectContaining({
-    externalId: expect.stringMatching(
-      new RegExp(`:${event.externalId}$`),
-    ) as string,
-    published: event.published,
-  }) as DetectedEvent;
-
 describe('polling', () => {
   let prisma: PrismaService;
   let polls: Queue;
@@ -69,7 +61,8 @@ describe('polling', () => {
 
   const queuedRuns = async () =>
     (await runs.getJobs(['waiting'])).map(
-      ({ data }) => data as { workflowId: string; event: DetectedEvent },
+      ({ data }) =>
+        data as { workflowId: string; trigger: DetectedEvent['published'] },
     );
 
   const scheduledIds = async () =>
@@ -117,7 +110,7 @@ describe('polling', () => {
     await api.close();
   });
 
-  it('queues one run per event the trigger saw, with the event', async () => {
+  it('queues one run per event the trigger saw, with the values it publishes', async () => {
     const workflowId = await watched();
     echo.received.set('general', [hello, again]);
 
@@ -125,8 +118,8 @@ describe('polling', () => {
 
     expect(await queuedRuns()).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ workflowId, event: scoped(hello) }),
-        expect.objectContaining({ workflowId, event: scoped(again) }),
+        expect.objectContaining({ workflowId, trigger: hello.published }),
+        expect.objectContaining({ workflowId, trigger: again.published }),
       ]),
     );
     expect(await queuedRuns()).toHaveLength(2);
@@ -139,7 +132,7 @@ describe('polling', () => {
 
     await polling.poll(workflowId);
 
-    expect((await queuedRuns()).map(({ event }) => event.published)).toEqual([
+    expect((await queuedRuns()).map(({ trigger }) => trigger)).toEqual([
       hello.published,
     ]);
   });
@@ -153,7 +146,7 @@ describe('polling', () => {
     echo.received.set('general', [hello, again]);
     await polling.poll(workflowId);
 
-    expect((await queuedRuns()).map(({ event }) => event.published)).toEqual([
+    expect((await queuedRuns()).map(({ trigger }) => trigger)).toEqual([
       again.published,
     ]);
   });
@@ -230,7 +223,7 @@ describe('polling', () => {
     echo.received.set('another-channel', [hello]);
     await polling.poll(workflowId);
 
-    expect((await queuedRuns()).map(({ event }) => event.published)).toEqual([
+    expect((await queuedRuns()).map(({ trigger }) => trigger)).toEqual([
       hello.published,
     ]);
   });
@@ -278,7 +271,7 @@ describe('polling', () => {
     echo.received.set('general', [hello, again]);
     await polling.poll(workflowId);
 
-    expect((await queuedRuns()).map(({ event }) => event.published)).toEqual(
+    expect((await queuedRuns()).map(({ trigger }) => trigger)).toEqual(
       expect.arrayContaining([hello.published, again.published]),
     );
     expect(await queuedRuns()).toHaveLength(2);
@@ -384,6 +377,12 @@ describe('polling', () => {
       },
       { timeout: RUN_DONE_TIMEOUT_MS, interval: 100 },
     );
+    expect(worker.get(EchoConnector).sent).toEqual([
+      expect.objectContaining({
+        reaction: 'send_message',
+        parameters: { channel: 'general', text: 'Heard hello' },
+      }),
+    ]);
     expect(await polls.getCompletedCount()).toBe(0);
   });
 });

@@ -26,13 +26,14 @@ enum WorkflowRunStatus {
 }
 
 model WorkflowRun {
-  id         String            @id @default(uuid(7)) @db.Uuid
-  workflowId String            @db.Uuid
-  workflow   Workflow          @relation(fields: [workflowId], references: [id], onDelete: Cascade)
-  status     WorkflowRunStatus @default(PENDING)
-  startedAt  DateTime          @default(now())
-  endedAt    DateTime?
-  error      String?
+  id           String            @id @default(uuid(7)) @db.Uuid
+  workflowId   String            @db.Uuid
+  workflow     Workflow          @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  status       WorkflowRunStatus @default(PENDING)
+  startedAt    DateTime          @default(now())
+  endedAt      DateTime?
+  error        String?
+  failedNodeId String?
 
   @@index([workflowId, startedAt])
   @@map("workflow_run")

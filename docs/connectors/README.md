@@ -12,10 +12,25 @@ ou des deux réponses le met à jour dans la même pull request.
 
 Le contrat est dans [`apps/api/src/connectors/registry/models/connector.model.ts`](../../apps/api/src/connectors/registry/models/connector.model.ts).
 
-Un connecteur (`ServiceConnector`) porte sa description dans un seul champ, `definition`, de type
+Un connecteur (`ServiceConnector`) porte sa description dans le champ `definition`, de type
 `ServiceDefinition`. C'est de la donnée pure, servie telle quelle aux clients. Le reste du
 connecteur (le code qui appelle le service, ses dépendances injectées) n'en fait pas partie et ne
 peut donc jamais se retrouver dans une réponse.
+
+Un connecteur qui déclare des réactions les exécute dans sa méthode `react`. Le worker l'appelle
+une fois par nœud réaction d'un run, avec un `ReactionCall` :
+
+| Champ de `ReactionCall` | Contenu                                                             |
+| ----------------------- | ------------------------------------------------------------------- |
+| `reaction`              | L'`id` de la réaction à exécuter                                    |
+| `parameters`            | Les paramètres du nœud, références remplacées et types contrôlés    |
+| `userId`                | Le propriétaire du workflow, pour retrouver sa connexion au service |
+
+`react` rend les valeurs que la réaction publie, par clé (un objet vide si elle ne publie rien),
+et lève une `RunError` quand le service refuse : le run s'arrête alors sur ce nœud et son message
+est montré au propriétaire du workflow. Le message de toute autre erreur est remplacé par un texte
+générique dans l'historique. Demander une
+réaction à un connecteur sans méthode `react` lève `ReactionNotSupportedError`.
 
 | Champ de `ServiceDefinition` | Contenu                                                                                        |
 | ---------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -41,7 +56,7 @@ workflow actif dont le déclencheur est une action du service :
 ```ts
 detect(
   actionId: string,
-  parameters: Record<string, ConnectorValue>,
+  parameters: PublishedValues,
 ): Promise<DetectedEvent[]>;
 ```
 
@@ -55,10 +70,10 @@ detect(
 - `detect` peut rendre un élément déjà rendu au poll précédent : le serveur écarte ceux qu'il a
   déjà vus pour ce workflow, d'après `externalId`
   ([ADR 0002](../adr/0002-identite-et-deduplication-des-evenements.md)).
-- Un service sans action rend une liste vide.
+- Un connecteur qui ne déclare aucune action n'écrit pas `detect`. Interroger un connecteur sans
+  méthode `detect` lève `ActionNotSupportedError` : le poll échoue et reste visible dans Redis.
 
-Un module de connecteur s'importe dans le module de l'API et dans celui du worker. La méthode qui
-exécute une réaction s'ajoutera avec le moteur d'exécution.
+Un module de connecteur s'importe dans le module de l'API et dans celui du worker.
 
 ### Les paramètres
 

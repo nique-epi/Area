@@ -59,9 +59,11 @@ export class PollingService {
     }
     const trigger = this.definitions.trigger(workflow.definition);
     const scope = triggerScope(trigger);
-    const detected = await this.registry
-      .get(trigger.service)
-      .detect(trigger.action, trigger.parameters);
+    const detected = await this.registry.detect(
+      trigger.service,
+      trigger.action,
+      trigger.parameters,
+    );
     const events = detected.map((event) => scopedEvent(scope, event));
     const ids = events.map(({ externalId }) => externalId);
     if (workflow.watchedTrigger !== scope) {

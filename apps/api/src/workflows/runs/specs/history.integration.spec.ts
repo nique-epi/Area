@@ -56,7 +56,7 @@ describe('run history', () => {
     it('records a run whose execution returns as succeeded, without error', async () => {
       const runId = randomUUID();
 
-      await runs.execute({ runId, workflowId });
+      await runs.execute({ runId, workflowId, trigger: {} });
 
       const stored = await prisma.workflowRun.findUniqueOrThrow({
         where: { id: runId },
@@ -70,7 +70,9 @@ describe('run history', () => {
       executor.run.mockRejectedValue(failure);
       const runId = randomUUID();
 
-      await expect(runs.execute({ runId, workflowId })).rejects.toBe(failure);
+      await expect(
+        runs.execute({ runId, workflowId, trigger: {} }),
+      ).rejects.toBe(failure);
 
       const stored = await storedRun(runId);
       expect(stored).toMatchObject({
@@ -86,7 +88,9 @@ describe('run history', () => {
       );
       const runId = randomUUID();
 
-      await expect(runs.execute({ runId, workflowId })).rejects.toThrow();
+      await expect(
+        runs.execute({ runId, workflowId, trigger: {} }),
+      ).rejects.toThrow();
 
       expect(await storedRun(runId)).toMatchObject({
         status: 'FAILED',
@@ -98,7 +102,9 @@ describe('run history', () => {
       executor.run.mockRejectedValue(new RunError('a\u0000b'));
       const runId = randomUUID();
 
-      await expect(runs.execute({ runId, workflowId })).rejects.toThrow();
+      await expect(
+        runs.execute({ runId, workflowId, trigger: {} }),
+      ).rejects.toThrow();
 
       expect(await storedRun(runId)).toMatchObject({
         status: 'FAILED',
@@ -115,7 +121,7 @@ describe('run history', () => {
           }),
         )
         .mockResolvedValueOnce(undefined);
-      const job = { runId: randomUUID(), workflowId };
+      const job = { runId: randomUUID(), workflowId, trigger: {} };
       const first = runs.execute(job);
       await vi.waitFor(() => expect(executor.run).toHaveBeenCalledTimes(1));
 
@@ -130,7 +136,7 @@ describe('run history', () => {
     });
 
     it('does not execute again a run that already finished', async () => {
-      const job = { runId: randomUUID(), workflowId };
+      const job = { runId: randomUUID(), workflowId, trigger: {} };
       await runs.execute(job);
       executor.run.mockRejectedValue(new RunError('second execution'));
 

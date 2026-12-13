@@ -59,7 +59,7 @@ How does an Action become a REAction? The server notices the event and queues a 
   ]}
 />
 
-The three filled steps exist: every minute the worker asks the connector of an enabled workflow what its trigger saw, a run is queued in Redis for each new event, and a worker executes it, which today only records the run as started, then succeeded. The two dashed steps are **planned**: no connector of a real service is written yet, so nothing is detected outside the tests, and a run calls no REAction. The detail is in [Application server](/Area/server/#a-workflow-run).
+The three filled steps exist: every minute the worker asks the connector of an enabled workflow what its trigger saw, a run is queued in Redis for each new event, and a worker executes it by following the nodes of the workflow and asking the connector of each REAction to carry it out. The two dashed steps are **planned**: no connector of a real service is written yet, so only test connectors detect an event or carry out a REAction. The detail is in [Application server](/Area/server/#a-workflow-run).
 
 ## The APK, from the build to the browser
 
