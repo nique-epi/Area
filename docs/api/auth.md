@@ -83,13 +83,14 @@ then redirects to `callbackURL` once the service is plugged in, or to `errorCall
 
 The return is refused, and nothing is written, when:
 
-| Case                                                   | `error`                                    |
-| ------------------------------------------------------ | ------------------------------------------ |
-| `state` missing                                        | `state_not_found`                          |
-| `state` unknown, altered or already used               | `state_mismatch`                           |
-| `state` started in another browser or by another user  | `state_mismatch`                           |
-| The session that started the flow ended                | `unable_to_link_account`                   |
-| The provider account is plugged into another AREA user | `account_already_linked_to_different_user` |
+| Case                                                   | `error`                                      |
+| ------------------------------------------------------ | -------------------------------------------- |
+| `state` missing                                        | `state_not_found`                            |
+| `state` unknown, altered or already used               | `state_mismatch`                             |
+| `state` started in another browser or by another user  | `state_mismatch`                             |
+| The session that started the flow ended                | `unable_to_link_account`                     |
+| The provider account is plugged into another AREA user | `account_already_linked_to_different_user`   |
+| The user refused access at the provider                | `access_denied`, passed on from the provider |
 
 The `state` is single-use and expires after 10 minutes. It is bound to the browser by a signed
 cookie, so the flow works only from the web client, where the session cookie is sent.
