@@ -63,7 +63,7 @@ export function ActionsMenuItem({
     <DropdownMenu.Item
       onSelect={onSelect}
       disabled={isDisabled}
-      className="flex h-9 cursor-pointer select-none items-center rounded-control px-2 font-medium text-sm outline-none data-[disabled]:cursor-default data-[highlighted]:bg-coconut data-[disabled]:opacity-60"
+      className="flex h-9 cursor-pointer select-none items-center rounded-control px-2 font-medium text-sm focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 data-[disabled]:cursor-default data-[highlighted]:bg-coconut data-[disabled]:opacity-60"
     >
       {children}
     </DropdownMenu.Item>
