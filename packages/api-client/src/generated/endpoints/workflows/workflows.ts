@@ -14,6 +14,7 @@ import type {
   LibraryListRunsParams,
   LibraryUpdateBody,
   WorkflowDto,
+  WorkflowListDto,
   WorkflowRunListDto,
 } from '../../models';
 
@@ -112,7 +113,7 @@ export const libraryCreate = async (
 };
 
 export type libraryListResponse200 = {
-  data: WorkflowDto[];
+  data: WorkflowListDto;
   status: 200;
 };
 

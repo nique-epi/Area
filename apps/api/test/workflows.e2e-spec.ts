@@ -87,9 +87,9 @@ describe('workflows (e2e)', () => {
       .get('/workflows')
       .set('Cookie', owner.cookie)
       .expect(200);
-    expect((list.body as WorkflowDto[]).map(({ id }) => id)).toContain(
-      workflow.id,
-    );
+    expect(
+      (list.body as { workflows: WorkflowDto[] }).workflows.map(({ id }) => id),
+    ).toContain(workflow.id);
     await http()
       .get(`/workflows/${workflow.id}`)
       .set('Cookie', owner.cookie)
@@ -113,6 +113,33 @@ describe('workflows (e2e)', () => {
       .get(`/workflows/${workflow.id}`)
       .set('Cookie', owner.cookie)
       .expect(404);
+  });
+
+  it('lists the newest workflow first, and the higher id first when two were created together', async () => {
+    const draft = { definition: repeat, enabled: false };
+    const oldest = await created({ ...draft, name: 'Oldest' });
+    const twins = [
+      await created({ ...draft, name: 'Twin' }),
+      await created({ ...draft, name: 'Other twin' }),
+    ].map(({ id }) => id);
+    await prisma.workflow.update({
+      where: { id: oldest.id },
+      data: { createdAt: new Date('2099-01-01T00:00:00Z') },
+    });
+    await prisma.workflow.updateMany({
+      where: { id: { in: twins } },
+      data: { createdAt: new Date('2099-01-02T00:00:00Z') },
+    });
+
+    const list = await http()
+      .get('/workflows')
+      .set('Cookie', owner.cookie)
+      .expect(200);
+
+    const ids = (list.body as { workflows: WorkflowDto[] }).workflows.map(
+      ({ id }) => id,
+    );
+    expect(ids.slice(0, 3)).toEqual([...twins.sort().reverse(), oldest.id]);
   });
 
   it('refuses a definition with 400, says why and saves nothing', async () => {
@@ -178,7 +205,7 @@ describe('workflows (e2e)', () => {
       .set('Cookie', stranger.cookie)
       .expect(200);
 
-    expect(list.body).toEqual([]);
+    expect(list.body).toEqual({ workflows: [] });
     expect(
       await prisma.workflow.findUniqueOrThrow({ where: { id: workflow.id } }),
     ).toMatchObject({ enabled: true });
