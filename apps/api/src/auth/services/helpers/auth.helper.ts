@@ -29,6 +29,7 @@ import {
 } from '@/auth/constants/auth.constants.ts';
 import { readAuthSecret } from '@/auth/services/helpers/auth-secret.helper.ts';
 import { discordProvider } from '@/auth/services/helpers/discord-provider.helper.ts';
+import { linkedResourcesOfCallback } from '@/auth/services/helpers/linked-resources.helper.ts';
 import {
   appendErrorParam,
   readVerifiedTokenEmail,
@@ -102,7 +103,12 @@ export function createAuth(
     const state = await getOAuthState();
     const serviceId = state?.serverContext?.[OAUTH_SERVICE_CONTEXT_KEY];
     if (!state?.link || typeof serviceId !== 'string') return;
-    await connections.connect(account.userId, serviceId, account.id);
+    await connections.connect(
+      account.userId,
+      serviceId,
+      account.id,
+      await linkedResourcesOfCallback(),
+    );
   };
 
   return betterAuth({

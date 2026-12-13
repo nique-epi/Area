@@ -91,6 +91,7 @@ describe('polling', () => {
     await runs.obliterate({ force: true });
     await truncateDatabase(prisma);
     echo.received.clear();
+    echo.watched.length = 0;
     userId = randomUUID();
     await prisma.user.create({
       data: { id: userId, name: 'Poll test', email: `${userId}@example.test` },
@@ -134,6 +135,20 @@ describe('polling', () => {
 
     expect((await queuedRuns()).map(({ trigger }) => trigger)).toEqual([
       hello.published,
+    ]);
+  });
+
+  it('asks the action for the owner of the workflow', async () => {
+    const workflowId = await workflow({});
+
+    await polling.poll(workflowId);
+
+    expect(echo.watched).toEqual([
+      {
+        action: 'message_received',
+        parameters: { channel: 'general' },
+        userId,
+      },
     ]);
   });
 

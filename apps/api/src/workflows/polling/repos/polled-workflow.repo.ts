@@ -10,6 +10,7 @@ export class PolledWorkflowRepo {
     return this.prisma.workflow.findUnique({
       where: { id },
       select: {
+        userId: true,
         enabled: true,
         definition: true,
         watchedTrigger: true,

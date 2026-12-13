@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { Connector } from '@/connectors/registry/decorators/connector.decorator.ts';
 import type {
+  ActionCall,
   DetectedEvent,
   PublishedValues,
   ReactionCall,
@@ -14,11 +15,11 @@ export class EchoConnector implements ServiceConnector {
   readonly received = new Map<PublishedValues[string], DetectedEvent[]>();
   readonly sent: ReactionCall[] = [];
 
-  detect(
-    _actionId: string,
-    parameters: PublishedValues,
-  ): Promise<DetectedEvent[]> {
-    return Promise.resolve(this.received.get(parameters.channel) ?? []);
+  readonly watched: ActionCall[] = [];
+
+  detect(call: ActionCall): Promise<DetectedEvent[]> {
+    this.watched.push(call);
+    return Promise.resolve(this.received.get(call.parameters.channel) ?? []);
   }
 
   react(call: ReactionCall): Promise<PublishedValues> {

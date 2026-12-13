@@ -4,6 +4,8 @@ import request from 'supertest';
 import type { AboutResponseDto } from '@/about/validators/about.dto.ts';
 import { AppModule } from '@/app.module.ts';
 import type { CatalogResponseDto } from '@/connectors/catalog/validators/catalog.dto.ts';
+import { DiscordConnector } from '@/connectors/discord/services/discord.connector.ts';
+import { GithubConnector } from '@/connectors/github/services/github.connector.ts';
 import {
   ClockConnector,
   EchoConnector,
@@ -48,6 +50,17 @@ describe('service discovery (e2e)', () => {
         reactions: [],
       },
       {
+        name: 'discord',
+        actions: [],
+        reactions: [
+          {
+            name: 'send_message',
+            description:
+              'The AREA bot posts a message in a channel of a server you added it to.',
+          },
+        ],
+      },
+      {
         name: 'echo',
         actions: [
           {
@@ -62,6 +75,21 @@ describe('service discovery (e2e)', () => {
           },
         ],
       },
+      {
+        name: 'github',
+        actions: [
+          {
+            name: 'issue_opened',
+            description: 'An issue was opened in a repository.',
+          },
+        ],
+        reactions: [
+          {
+            name: 'comment',
+            description: 'Posts a comment on an issue, as your GitHub account.',
+          },
+        ],
+      },
     ]);
   });
 
@@ -73,7 +101,9 @@ describe('service discovery (e2e)', () => {
     expect(response.body as CatalogResponseDto).toEqual({
       services: [
         new ClockConnector().definition,
+        app.get(DiscordConnector).definition,
         new EchoConnector().definition,
+        app.get(GithubConnector).definition,
       ],
     });
   });

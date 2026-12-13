@@ -81,6 +81,35 @@ function fakeGitHub(email: string) {
   return { verifiers, issued, restore: () => spy.mockRestore() };
 }
 
+function fakeDiscord(email: string, guilds: (string | undefined)[]) {
+  const discordId = String(randomInt(1, 2 ** 31));
+  const realFetch = globalThis.fetch;
+  const spy = vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async (input, init) => {
+      const url = new URL(
+        input instanceof Request ? input.url : input.toString(),
+      );
+      if (url.hostname !== 'discord.com') return realFetch(input, init);
+      if (url.pathname === '/api/oauth2/token') {
+        const guild = guilds.shift();
+        return Response.json({
+          access_token: `discord_${randomInt(1, 2 ** 31)}`,
+          token_type: 'Bearer',
+          scope: 'identify email bot',
+          ...(guild ? { guild: { id: guild, name: 'Bugs' } } : {}),
+        });
+      }
+      return Response.json({
+        id: discordId,
+        username: 'octo',
+        email,
+        verified: true,
+      });
+    });
+  return { restore: () => spy.mockRestore() };
+}
+
 describe('plugging a service in (e2e)', () => {
   let app: NestExpressApplication;
   let prisma: PrismaService;
@@ -125,9 +154,9 @@ describe('plugging a service in (e2e)', () => {
     return response;
   }
 
-  function callback(jar: CookieJar, query: string) {
+  function callback(jar: CookieJar, query: string, provider = 'github') {
     return request(app.getHttpServer())
-      .get(`/api/auth/callback/github?${query}`)
+      .get(`/api/auth/callback/${provider}?${query}`)
       .set('Cookie', cookieHeader(jar))
       .expect(302);
   }
@@ -361,6 +390,56 @@ describe('plugging a service in (e2e)', () => {
           status: 'CONNECTED',
         }),
       ]);
+    });
+  });
+
+  describe('the return from Discord', () => {
+    const firstGuild = '100000000000000001';
+    const secondGuild = '100000000000000002';
+    let discord: ReturnType<typeof fakeDiscord>;
+
+    async function plugDiscord(): Promise<string | undefined> {
+      const jar = jars.get(bob)!;
+      const state = authorizationUrl(
+        await startLink(jar, 'discord'),
+      ).searchParams.get('state');
+      const response = await callback(
+        jar,
+        `code=abc&state=${state}`,
+        'discord',
+      );
+      return response.headers.location;
+    }
+
+    async function discordServers(): Promise<string[]> {
+      const connection = await prisma.serviceConnection.findFirstOrThrow({
+        where: { serviceId: 'discord', user: { email: bob } },
+      });
+      return connection.resourceIds;
+    }
+
+    beforeAll(() => {
+      discord = fakeDiscord(bob, [firstGuild, secondGuild, undefined]);
+    });
+
+    afterAll(() => discord.restore());
+
+    it('records the server the bot was added to', async () => {
+      expect(await plugDiscord()).toBe(DONE_URL);
+
+      expect(await discordServers()).toEqual([firstGuild]);
+    });
+
+    it('keeps the servers of earlier links when the bot joins another one', async () => {
+      expect(await plugDiscord()).toBe(DONE_URL);
+
+      expect(await discordServers()).toEqual([firstGuild, secondGuild]);
+    });
+
+    it('keeps the known servers when Discord names none', async () => {
+      expect(await plugDiscord()).toBe(DONE_URL);
+
+      expect(await discordServers()).toEqual([firstGuild, secondGuild]);
     });
   });
 });

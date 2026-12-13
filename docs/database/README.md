@@ -107,8 +107,9 @@ Better Auth configuration and generate again.
 The tokens of a service plugged into AREA stay in `account`, where Better Auth refreshes them.
 `service_connection` holds no token: it points to the `account` row (`accountId`), names the
 service (`serviceId`, the key `/about.json` exposes) and keeps its state (`CONNECTED` or
-`NEEDS_RECONNECT`). Removing a service deletes its `service_connection` row and leaves the
-sign-in methods alone.
+`NEEDS_RECONNECT`). `resourceIds` lists what the user handed to AREA while plugging the service
+in: for Discord, the servers the bot joined, which bound where the bot may post. Removing a
+service deletes its `service_connection` row and leaves the sign-in methods alone.
 
 Life of the tokens of a service (the flow is described in [Authentication API](../api/auth.md#plug-in-a-service)):
 
@@ -118,4 +119,5 @@ Life of the tokens of a service (the flow is described in [Authentication API](.
 | A service of the same provider is plugged in | The same `account` row is reused: its scopes are merged, and the new `service_connection` row points to it.                                                                                                               |
 | The access token expires                     | Better Auth's `getAccessToken` refreshes it with the refresh token and writes the new tokens on the row.                                                                                                                  |
 | At rest                                      | Encrypted by Better Auth (XChaCha20-Poly1305, hex). Before it was on, in clear text ([evidence](../features/SEC-CRYPTO.md#before-encryption)).                                                                            |
+| A workflow uses it                           | The worker decrypts the access token with `BETTER_AUTH_SECRET`, without refreshing it: a GitHub OAuth app token does not expire, and Discord posts with the bot.                                                          |
 | The user removes it                          | Not built yet: revoking the tokens at the provider is AREA's to write, Better Auth's `unlink-account` does not.                                                                                                           |

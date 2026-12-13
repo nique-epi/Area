@@ -91,5 +91,10 @@ The return is refused, and nothing is written, when:
 | The session that started the flow ended                | `unable_to_link_account`                   |
 | The provider account is plugged into another AREA user | `account_already_linked_to_different_user` |
 
+When Discord is plugged in, the user adds the AREA bot to a server, and Discord's token answer
+names it (`guild.id`). AREA adds that server to the `resourceIds` of the connection, next to the
+servers of earlier links; a return without a server keeps them. The Discord connector posts only
+in a channel of those servers.
+
 The `state` is single-use and expires after 10 minutes. It is bound to the browser by a signed
 cookie, so the flow works only from the web client, where the session cookie is sent.

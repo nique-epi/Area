@@ -2,6 +2,7 @@ import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { DiscoveryService } from '@nestjs/core';
 import { CONNECTOR_KEY } from '@/connectors/registry/decorators/connector.decorator.ts';
 import type {
+  ActionCall,
   DetectedEvent,
   PublishedValues,
   ReactionCall,
@@ -80,16 +81,12 @@ export class RegistryService implements OnModuleInit {
     return connector;
   }
 
-  detect(
-    serviceId: string,
-    action: string,
-    parameters: PublishedValues,
-  ): Promise<DetectedEvent[]> {
+  detect(serviceId: string, call: ActionCall): Promise<DetectedEvent[]> {
     const connector = this.get(serviceId);
     if (!connector.detect) {
-      throw new ActionNotSupportedError(serviceId, action);
+      throw new ActionNotSupportedError(serviceId, call.action);
     }
-    return connector.detect(action, parameters);
+    return connector.detect(call);
   }
 
   react(serviceId: string, call: ReactionCall): Promise<PublishedValues> {
