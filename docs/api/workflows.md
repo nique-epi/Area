@@ -23,7 +23,7 @@ the definition: turning a workflow on or off leaves it as it is.
 ## Run history
 
 `GET /workflows/:id/runs` lists the runs of one of the user's workflows, newest first. A run answers
-`{ id, status, startedAt, endedAt, error }`:
+`{ id, status, startedAt, endedAt, error, failedNodeId }`:
 
 - `status` is `RUNNING` while the worker executes it, then `SUCCEEDED` or `FAILED`. A run is written
   when the worker starts it, so a run still waiting in the queue is not listed yet and `PENDING` is
@@ -34,6 +34,9 @@ the definition: turning a workflow on or off leaves it as it is.
   type, an invalid definition, an unknown service or reaction), keeps its own text, cut to 1000 characters and without null characters.
   Any other error is stored as `the run stopped on an internal error`, since its message may hold a
   file path or a piece of code; the worker logs the full error.
+- `failedNodeId` is the id of the node of the definition the run stopped on, and `null` otherwise:
+  for a run that did not fail, and for one that failed before its first node, such as a run whose
+  stored definition is no longer valid.
 - A run ends once: its first outcome stays, and a job delivered again for a run that already ended
   does not execute it a second time.
 

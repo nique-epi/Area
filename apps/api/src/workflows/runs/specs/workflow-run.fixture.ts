@@ -3,7 +3,10 @@ import type { PrismaService } from '@/database/index.ts';
 import type { WorkflowRun } from '@/workflows/runs/models/workflow-run.model.ts';
 
 type RunFields = Partial<
-  Pick<WorkflowRun, 'workflowId' | 'status' | 'startedAt' | 'endedAt' | 'error'>
+  Pick<
+    WorkflowRun,
+    'workflowId' | 'status' | 'startedAt' | 'endedAt' | 'error' | 'failedNodeId'
+  >
 >;
 
 export class UserFixture {
