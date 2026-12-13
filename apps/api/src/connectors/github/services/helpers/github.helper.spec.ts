@@ -155,6 +155,15 @@ describe('mergedPullRequests', () => {
     ).toEqual(['1', '2', '3']);
   });
 
+  it('gives two pull requests merged in the same second in the order they were opened', () => {
+    expect(
+      mergedPullRequests([
+        pullRequest({ id: 2, number: 31 }),
+        pullRequest({ id: 1, number: 30 }),
+      ]).map(({ externalId }) => externalId),
+    ).toEqual(['1', '2']);
+  });
+
   it('publishes empty texts for a pull request without text or author', () => {
     expect(
       mergedPullRequests([pullRequest({ body: null, user: null })])[0]

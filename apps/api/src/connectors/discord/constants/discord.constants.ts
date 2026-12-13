@@ -14,7 +14,15 @@ export const DISCORD_MESSAGE_MAX_LENGTH = 2_000;
 
 export const MESSAGE_PAGE_SIZE = 50;
 
-export const USER_MESSAGE_TYPES: ReadonlySet<number> = new Set([0, 19]);
+export const DiscordMessageType = {
+  default: 0,
+  reply: 19,
+} as const;
+
+export const USER_MESSAGE_TYPES: ReadonlySet<number> = new Set([
+  DiscordMessageType.default,
+  DiscordMessageType.reply,
+]);
 
 export const SNOWFLAKE_PATTERN = /^\d{17,20}$/;
 

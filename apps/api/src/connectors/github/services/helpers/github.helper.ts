@@ -64,8 +64,10 @@ export function mergedPullRequests(
       (pull): pull is GithubPullRequest & { merged_at: string } =>
         pull.merged_at !== null,
     )
-    .toSorted((first, second) =>
-      first.merged_at.localeCompare(second.merged_at),
+    .toSorted(
+      (first, second) =>
+        first.merged_at.localeCompare(second.merged_at) ||
+        first.number - second.number,
     )
     .map((pull) => ({
       externalId: String(pull.id),
