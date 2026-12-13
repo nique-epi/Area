@@ -30,15 +30,9 @@ export function useServices() {
       call(connectionsList),
     ]);
     if (current.signal.aborted) return;
-    if ('error' in catalogue) {
-      setError(catalogue.error);
-      return;
-    }
-    if ('error' in connections) {
-      setError(connections.error);
-      return;
-    }
-    if ('data' in catalogue && 'data' in connections) {
+    if ('error' in catalogue) setError(catalogue.error);
+    else if ('error' in connections) setError(connections.error);
+    else if ('data' in catalogue && 'data' in connections) {
       const statuses = new Map(
         connections.data.map(({ serviceId, status }) => [serviceId, status]),
       );

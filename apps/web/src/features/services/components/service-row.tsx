@@ -50,6 +50,7 @@ function ConnectableRow({
 }) {
   const t = useTranslations('Services');
   const { error, isPending, connect } = useConnectService(service.id, provider);
+  const action = status ? 'reconnect' : 'connect';
 
   return (
     <RowFrame service={service} notice={<AuthErrorNotice error={error} />}>
@@ -61,11 +62,9 @@ function ConnectableRow({
           <Button
             onClick={connect}
             isPending={isPending}
-            aria-label={t(status ? 'reconnectService' : 'connectService', {
-              name: service.name,
-            })}
+            aria-label={t(`${action}Service`, { name: service.name })}
           >
-            {status ? t('reconnect') : t('connect')}
+            {t(action)}
           </Button>
         )}
       </div>

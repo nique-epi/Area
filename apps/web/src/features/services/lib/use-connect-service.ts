@@ -1,8 +1,9 @@
 import { useLocale } from 'next-intl';
 import { useState } from 'react';
 import type { AuthError } from '@/features/auth/lib/auth-errors';
+import { pageUrl } from '@/features/auth/lib/session';
 import { useSignedInCall } from '@/features/auth/lib/use-signed-in-call';
-import { getPathname, useRouter } from '@/i18n/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { linkSocialAccount, type OAuthProviderId } from '@/lib/api-client';
 import { SERVICES_PATH } from '@/lib/routes';
 
@@ -19,7 +20,7 @@ export function useConnectService(
   async function connect() {
     setError(null);
     setIsPending(true);
-    const returnUrl = `${window.location.origin}${getPathname({ href: SERVICES_PATH, locale })}`;
+    const returnUrl = pageUrl(SERVICES_PATH, locale);
     const outcome = await call((options) =>
       linkSocialAccount(
         {
