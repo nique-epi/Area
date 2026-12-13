@@ -81,7 +81,11 @@ a rule of its graph or of the catalogue. Both carry `problems`.
 `PATCH /workflows/:id` with `{ "enabled": false }` turns it off, `true` turns it on. An enabled
 workflow has one BullMQ job scheduler on the `workflow-polls` queue, whose id is the workflow id
 and which adds a poll job every 60 seconds (**provisional**: the polling job will set the interval
-per service). No worker consumes this queue yet.
+per service). The worker consumes this queue: each job polls the trigger of its workflow.
+
+An `enabled` that changes the state also starts the watch of the trigger over: the first poll that follows records
+what the service already shows and starts no run, so a workflow never fires for what happened
+before it was turned on or while it was off. That first poll does not move `updatedAt`.
 
 Each `enabled` sent schedules or removes the scheduler, even when the workflow is already in that
 state, so sending the same request again repairs a scheduler a failure left behind. The calls are ordered so that a failure never
@@ -94,8 +98,10 @@ leaves an enabled workflow without its scheduler:
 | the write after scheduling                | 500    | a scheduler for a workflow that is off     | sends the same `PATCH` again                               |
 | removing the scheduler after off / delete | 500    | a scheduler for an off or deleted workflow | sends the same `PATCH` again; a `DELETE` retry answers 404 |
 
-After a failed `DELETE` only the polling job can clean up: it must read its workflow first, and do nothing
-and remove its scheduler when the workflow is off or gone.
+The polling job reads its workflow first. When the workflow is gone it removes its own scheduler, so a
+failed `DELETE` cleans up within a minute. When the workflow is off it does nothing and keeps the
+scheduler: removing it could cross a `PATCH` that turns the workflow on at the same instant. The
+next `PATCH` or `DELETE` removes it.
 
 ## Known gap
 

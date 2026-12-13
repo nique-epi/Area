@@ -1,13 +1,31 @@
 import { Module } from '@nestjs/common';
 import { Connector } from '@/connectors/registry/decorators/connector.decorator.ts';
 import type {
+  DetectedEvent,
+  PublishedValues,
+  ReactionCall,
   ServiceConnector,
   ServiceDefinition,
 } from '@/connectors/registry/models/connector.model.ts';
 
-/** Test connector that receives and sends messages on a channel. */
+/** Test connector that detects the messages it is given and keeps those it is asked to send. */
 @Connector()
 export class EchoConnector implements ServiceConnector {
+  readonly received = new Map<PublishedValues[string], DetectedEvent[]>();
+  readonly sent: ReactionCall[] = [];
+
+  detect(
+    _actionId: string,
+    parameters: PublishedValues,
+  ): Promise<DetectedEvent[]> {
+    return Promise.resolve(this.received.get(parameters.channel) ?? []);
+  }
+
+  react(call: ReactionCall): Promise<PublishedValues> {
+    this.sent.push(call);
+    return Promise.resolve({});
+  }
+
   readonly definition: ServiceDefinition = {
     id: 'echo',
     name: 'Echo',
@@ -50,7 +68,7 @@ export class EchoConnector implements ServiceConnector {
   };
 }
 
-/** Test connector with one action and no reaction. */
+/** Test connector that only describes its service: it detects and carries out nothing. */
 @Connector()
 export class ClockConnector implements ServiceConnector {
   readonly definition: ServiceDefinition = {

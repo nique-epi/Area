@@ -24,12 +24,11 @@ Which part talks to which? The clients only talk to the application server, and 
 ```mermaid
 flowchart LR
   accTitle: The three parts of AREA
-  accDescr: The web client and the mobile client send HTTP requests to the application server. The server reads and writes PostgreSQL, and its worker process takes runs from a Redis queue. Queuing a run from the API and calling third-party services are planned and not written yet.
+  accDescr: The web client and the mobile client send HTTP requests to the application server. The server reads and writes PostgreSQL, and its worker process queues runs in Redis and takes them from it. Calling third-party services is planned and not written yet.
   Web["Web client<br/>Next.js"]:::client -- "HTTP" --> Server
   Mobile["Mobile client<br/>Expo"]:::client -- "HTTP" --> Server
   Server["Application server<br/>NestJS"]:::server -- "SQL" --> Postgres[("PostgreSQL")]:::store
-  Server -- "worker takes jobs" --> Redis[("Redis")]:::store
-  Server -. "queuing: planned" .-> Redis
+  Server -- "jobs" --> Redis[("Redis")]:::store
   Server -. "planned" .-> Services["Third-party<br/>services"]:::planned
   classDef client fill:#1d4ed8,stroke:#1d4ed8,color:#ffffff
   classDef server fill:#6d28d9,stroke:#6d28d9,color:#ffffff
@@ -47,20 +46,20 @@ flowchart LR
 
 ## The path of an AREA
 
-How does an Action become a REAction? The server will notice the event and queue a run, and a worker executes it, so a workflow will never need a client to be open.
+How does an Action become a REAction? The server notices the event and queues a run, and a worker executes it, so a workflow never needs a client to be open.
 
 <Pipeline
-  label="The path of an AREA: an Action of a service is noticed by a hook, which queues a run; a worker takes the run and executes the REAction. The queue and the worker exist today; the Action, the hook and the REAction are planned."
+  label="The path of an AREA: an Action of a service is noticed by a hook, which queues a run; a worker takes the run and executes the REAction. The hook, the queue and the worker exist today; the Action and the REAction are planned."
   steps={[
     { title: 'Action', detail: 'an event of a service', tone: 'external', planned: true },
-    { title: 'Hook', detail: 'the server notices it', tone: 'server', planned: true },
+    { title: 'Hook', detail: 'the server notices it', tone: 'server' },
     { title: 'Queue', detail: 'a run waits in Redis', tone: 'store' },
     { title: 'Worker', detail: 'takes the run', tone: 'worker' },
     { title: 'REAction', detail: 'a call to a service', tone: 'external', planned: true },
   ]}
 />
 
-The two filled steps exist: a run is queued in Redis and a worker executes it by following the nodes of the workflow and asking the connector of each REAction to carry it out. The three dashed steps are **planned**: no service, Action, hook or REAction is written yet. The detail is in [Application server](/Area/server/#a-workflow-run).
+The three filled steps exist: every minute the worker asks the connector of an enabled workflow what its trigger saw, a run is queued in Redis for each new event, and a worker executes it by following the nodes of the workflow and asking the connector of each REAction to carry it out. The two dashed steps are **planned**: no connector of a real service is written yet, so only test connectors detect an event or carry out a REAction. The detail is in [Application server](/Area/server/#a-workflow-run).
 
 ## The APK, from the build to the browser
 

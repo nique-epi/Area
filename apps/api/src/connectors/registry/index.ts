@@ -1,5 +1,6 @@
 export { Connector } from '@/connectors/registry/decorators/connector.decorator.ts';
 export type {
+  DetectedEvent,
   NodeDefinition,
   ParameterProperty,
   ParameterSchema,
@@ -11,6 +12,7 @@ export type {
 } from '@/connectors/registry/models/connector.model.ts';
 export { RegistryModule } from '@/connectors/registry/registry.module.ts';
 export {
+  ActionNotSupportedError,
   ReactionNotSupportedError,
   RegistryService,
   UnknownServiceError,

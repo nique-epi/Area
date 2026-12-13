@@ -10,6 +10,7 @@ export type {
   PublishedValue,
   ReactionNode,
   Reference,
+  TriggerNode,
   WorkflowDefinition,
   WorkflowNode,
 } from '@/workflows/definitions/models/workflow-definition.model.ts';
