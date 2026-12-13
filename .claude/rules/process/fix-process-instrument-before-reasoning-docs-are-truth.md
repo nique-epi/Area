@@ -44,12 +44,20 @@ When two primitives exist, choose the one whose **shape** rules out the class of
 1. **Before writing "X happens after <a delay>"** in a doc comment, a page or a reply (a seat freed, a session closed, a retry given up), find the line of code that does X and copy the constant it compares there: `git grep -n '<the call that does X>'`, then read the condition above it.
 2. **A constant named after a timeout may only start a stage that a second delay ends.** Read the doc comment of every constant the condition names, and of the constants next to it in the same header: `RECONNECTION_GRACE` says it is "counted from SESSION_TIMEOUT".
 
+### 9. A source cited as the model of a design is compared with the design, case by case
+
+1. **Before writing "this is the model of X" or "X does the same"** in a plan, a decision record or a reply, read the whole page cited, not the paragraph that holds the mechanism I came for.
+2. **List every case the page describes** (the first run, turning the thing on, turning it off, an item that changes, a limit) **and write next to each what my design does.** A case the page handles and my design does not is a gap to close, or a difference to state with its reason, before the design is shown.
+3. **The cases about the start and the stop are read first**: a mechanism copied without its first run fires for everything that already exists.
+
 ## Example
 
 - ❌ **Before (wrong)**: "the client doesn't see the other players, it must be the interpolation" → three fixes to the interpolation.
 - ✅ **After (right)**: a log when the snapshot is sent (tick, entity count) and one when it is received (tick, entity count) → the client receives 0 entities → the server serializes before adding the players → targeted fix.
 - ❌ **Before (wrong)**: RFC 9000 says 1200-byte datagrams are "expected" to pass on "modern IPv4 and all IPv6" paths → the page says "IP never fragments a datagram of this protocol, on any path".
 - ✅ **After (right)**: "QUIC relies on the same figure and expects it to pass on all IPv6 paths and on modern IPv4 paths; a path with a smaller MTU may still fragment or drop one of this protocol's datagrams." (RFC 9000's ban on IP fragmentation binds QUIC senders, not this protocol.)
+- ❌ **Before (wrong)**: the decision record on event deduplication cited Zapier's deduplication page for "one id per item, compared with the ids already seen", and the polling job queued one run per item at its first poll; the same page says a Zap that is turned on stores the existing items without triggering. A reviewer found it.
+- ✅ **After (right)**: the page read whole, its cases listed (first turn-on, turn-off, an item seen again) with what the job does for each → the first poll records the existing events and starts no run, before the plan is shown.
 - ❌ **Before (wrong)**: `sf::Time(THEME_FIRST_BEAT)` with a duration in nanoseconds, after reading only `Time(const std::chrono::duration<Rep, Period>&)` in `Time.hpp:57` → `no matching constructor for initialization of 'std::chrono::microseconds'` from `Time.inl:39`.
 - ✅ **After (right)**: `Time.inl:39` read: it initializes `std::chrono::microseconds` from the duration, so the call casts first, `duration_cast<std::chrono::microseconds>(THEME_FIRST_BEAT)`.
 - ❌ **Before (wrong)**: the doc comment of `PlayerConnection::leave()` said that when no copy of the `Disconnection` arrives, the server "frees the place once the player was silent for SESSION_TIMEOUT", taken from the first timeout found; at 5 s the server only marks the player away and keeps its seat.
