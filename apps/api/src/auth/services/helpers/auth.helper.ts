@@ -10,6 +10,7 @@ import { openAPI } from 'better-auth/plugins';
 import { genericOAuth } from 'better-auth/plugins/generic-oauth';
 import {
   type ConnectionsService,
+  OAUTH_PROVIDER_IDS,
   OAUTH_SERVICE_CONTEXT_KEY,
   resolveLinkRequest,
   UNKNOWN_OAUTH_SERVICE_ERROR,
@@ -146,7 +147,7 @@ export function createAuth(
         // The session proves who links, and nobody signs in through a
         // provider: its email may differ from the account's or be unverified.
         allowDifferentEmails: true,
-        trustedProviders: ['github', 'discord', 'google'],
+        trustedProviders: [...OAUTH_PROVIDER_IDS],
       },
     },
     databaseHooks: {

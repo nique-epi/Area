@@ -17,7 +17,7 @@ export function resolveLinkRequest(
   provider: unknown,
 ): OAuthServiceSettings | null {
   const settings = settingsOf(serviceId);
-  return settings && settings.provider === provider ? settings : null;
+  return settings?.provider === provider ? settings : null;
 }
 
 /** Provider a service is plugged in through, or null when it needs no connection. */
