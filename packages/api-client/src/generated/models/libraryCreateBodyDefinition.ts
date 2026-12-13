@@ -8,6 +8,9 @@
 import type { LibraryCreateBodyDefinitionNodesItem } from './libraryCreateBodyDefinitionNodesItem';
 
 export type LibraryCreateBodyDefinition = {
-  /** @minItems 1 */
+  /**
+   * @minItems 1
+   * @maxItems 50
+   */
   nodes: LibraryCreateBodyDefinitionNodesItem[];
 };

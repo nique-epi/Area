@@ -8,6 +8,9 @@
 import type { LibraryUpdateBodyDefinitionNodesItem } from './libraryUpdateBodyDefinitionNodesItem';
 
 export type LibraryUpdateBodyDefinition = {
-  /** @minItems 1 */
+  /**
+   * @minItems 1
+   * @maxItems 50
+   */
   nodes: LibraryUpdateBodyDefinitionNodesItem[];
 };

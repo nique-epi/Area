@@ -21,7 +21,8 @@ it sends; a body key that is not listed is refused. `updatedAt` is the last chan
 the definition: turning a workflow on or off leaves it as it is. The list answers
 `{ workflows: [...] }`, an object like `GET /services`, so a field can be added beside the list
 later. Two workflows created at the same instant come out by descending id, so the order never
-changes between two calls.
+changes between two calls. A definition holds 50 nodes at most, and a text parameter or a
+condition's text value 4000 characters at most.
 
 ## Run history
 

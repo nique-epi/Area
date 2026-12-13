@@ -179,6 +179,7 @@
                     "properties": {
                       "nodes": {
                         "minItems": 1,
+                        "maxItems": 50,
                         "type": "array",
                         "items": {
                           "oneOf": [
@@ -208,7 +209,8 @@
                                   "additionalProperties": {
                                     "anyOf": [
                                       {
-                                        "type": "string"
+                                        "type": "string",
+                                        "maxLength": 4000
                                       },
                                       {
                                         "type": "number"
@@ -263,7 +265,8 @@
                                   "additionalProperties": {
                                     "anyOf": [
                                       {
-                                        "type": "string"
+                                        "type": "string",
+                                        "maxLength": 4000
                                       },
                                       {
                                         "type": "number"
@@ -340,7 +343,8 @@
                                 "value": {
                                   "anyOf": [
                                     {
-                                      "type": "string"
+                                      "type": "string",
+                                      "maxLength": 4000
                                     },
                                     {
                                       "type": "number"
@@ -543,6 +547,7 @@
                     "properties": {
                       "nodes": {
                         "minItems": 1,
+                        "maxItems": 50,
                         "type": "array",
                         "items": {
                           "oneOf": [
@@ -572,7 +577,8 @@
                                   "additionalProperties": {
                                     "anyOf": [
                                       {
-                                        "type": "string"
+                                        "type": "string",
+                                        "maxLength": 4000
                                       },
                                       {
                                         "type": "number"
@@ -627,7 +633,8 @@
                                   "additionalProperties": {
                                     "anyOf": [
                                       {
-                                        "type": "string"
+                                        "type": "string",
+                                        "maxLength": 4000
                                       },
                                       {
                                         "type": "number"
@@ -704,7 +711,8 @@
                                 "value": {
                                   "anyOf": [
                                     {
-                                      "type": "string"
+                                      "type": "string",
+                                      "maxLength": 4000
                                     },
                                     {
                                       "type": "number"

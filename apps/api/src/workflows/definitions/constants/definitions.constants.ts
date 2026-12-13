@@ -13,6 +13,12 @@ export const REFERENCE_PATTERN = new RegExp(
   `^\\s*(${NODE_ID})\\.([A-Za-z0-9_]+)\\s*$`,
 );
 
+/** Most nodes a definition may hold. */
+export const MAX_NODES = 50;
+
+/** Longest text a parameter or a condition value may hold. */
+export const MAX_TEXT_LENGTH = 4000;
+
 /** Every comparison a condition node may use. */
 export const CONDITION_OPERATORS = [
   'equals',

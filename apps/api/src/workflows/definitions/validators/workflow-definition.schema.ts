@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import {
   CONDITION_OPERATORS,
+  MAX_NODES,
+  MAX_TEXT_LENGTH,
   NODE_ID_PATTERN,
 } from '@/workflows/definitions/constants/definitions.constants.ts';
 
@@ -11,13 +13,18 @@ const nodeId = z
     'a node id starts with a letter and holds letters, digits and underscores only',
   );
 const catalogueId = z.string().min(1);
-/** Shape of a value a node publishes, or of a literal a parameter or a condition holds. */
+/** Shape of a value a node publishes. */
 export const publishedValueSchema = z.union([
   z.string(),
   z.number(),
   z.boolean(),
 ]);
-const parameters = z.record(z.string(), publishedValueSchema);
+const literal = z.union([
+  z.string().max(MAX_TEXT_LENGTH),
+  z.number(),
+  z.boolean(),
+]);
+const parameters = z.record(z.string(), literal);
 const successor = nodeId.nullable();
 
 const triggerNodeSchema = z.strictObject({
@@ -44,7 +51,7 @@ export const conditionNodeSchema = z.strictObject({
   type: z.literal('condition'),
   reference: z.strictObject({ node: nodeId, key: z.string().min(1) }),
   operator: z.enum(CONDITION_OPERATORS),
-  value: publishedValueSchema,
+  value: literal,
   then: successor,
   else: successor,
 });
@@ -59,5 +66,6 @@ export const workflowDefinitionSchema = z.strictObject({
         conditionNodeSchema,
       ]),
     )
-    .min(1),
+    .min(1)
+    .max(MAX_NODES),
 });
