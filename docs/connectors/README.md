@@ -65,6 +65,9 @@ detect(call: ActionCall): Promise<DetectedEvent[]>;
 
 - Chaque événement rendu est `{ externalId, published }` : `externalId` est l'identifiant stable
   de l'élément chez le service, `published` porte une valeur par clé de `publishes`.
+- `detect` rend les événements du plus ancien au plus récent : le serveur lance un run par nouvel
+  événement, dans l'ordre reçu. Un connecteur trie sur un champ du service (numéro, date,
+  identifiant croissant), jamais sur l'ordre dans lequel l'API les liste.
 - Le premier poll d'un déclencheur enregistre ce que `detect` rend sans lancer d'exécution : un
   connecteur n'a pas à cacher ce qui existait avant l'activation.
 - `externalId` n'a pas à contenir les paramètres : le serveur le range sous la portée du
@@ -193,7 +196,10 @@ lève `ServiceNotConnectedError`, que le connecteur transforme en `RunError`.
   `pull_request_merged` lit les 30 pull requests fermées mises à jour en dernier et garde celles
   qui ont un `merged_at` ; `externalId` est l'`id` GitHub de la pull request. `create_issue` envoie
   `body: ''` quand le workflow n'en donne pas. Les deux actions rendent leurs événements du plus
-  ancien au plus récent, pour que les runs partent dans l'ordre où les choses sont arrivées.
+  ancien au plus récent, pour que les runs partent dans l'ordre où les choses sont arrivées. Rien
+  n'empêche encore un workflow d'écrire ce qu'il surveille : `issue_opened` puis `create_issue` sur
+  le même dépôt crée une issue par minute, puisque l'issue est écrite avec le compte du
+  propriétaire.
 - **Discord** poste avec le bot d'AREA (`DISCORD_BOT_TOKEN`, lu par le worker à chaque appel). Le
   salon doit appartenir à un serveur de `resourceIds` : Discord renvoie le serveur du salon, et un
   salon hors de ces serveurs, ou sans serveur, est refusé. Un message ne notifie personne
