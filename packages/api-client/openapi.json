@@ -836,6 +836,85 @@
         ]
       }
     },
+    "/workflows/{id}/runs": {
+      "get": {
+        "operationId": "Library_listRuns",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The nextCursor of the previous page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowRunListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "limit, cursor or a query key is refused, and problems says which; an id that is not a UUID gets a body without problems",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidRequestDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidIdDto"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session"
+          },
+          "404": {
+            "description": "No workflow with this id belongs to the signed-in user"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "List the runs of a workflow, newest first",
+        "tags": [
+          "workflows"
+        ]
+      }
+    },
     "/api/auth/callback/{id}": {
       "get": {
         "tags": [
@@ -6285,6 +6364,100 @@
           "error",
           "message",
           "problems"
+        ]
+      },
+      "InvalidIdDto": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 400
+          },
+          "error": {
+            "type": "string",
+            "example": "Bad Request"
+          },
+          "message": {
+            "type": "string",
+            "example": "Validation failed (uuid is expected)"
+          }
+        },
+        "required": [
+          "statusCode",
+          "error",
+          "message"
+        ]
+      },
+      "WorkflowRunStatus": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "RUNNING",
+          "SUCCEEDED",
+          "FAILED"
+        ]
+      },
+      "WorkflowRunDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkflowRunStatus"
+              }
+            ]
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the run failed, when it did"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "startedAt",
+          "endedAt",
+          "error"
+        ]
+      },
+      "WorkflowRunListDto": {
+        "type": "object",
+        "properties": {
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowRunDto"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pass it as cursor to read the next, older runs; null on the last page"
+          }
+        },
+        "required": [
+          "runs",
+          "nextCursor"
         ]
       },
       "User": {

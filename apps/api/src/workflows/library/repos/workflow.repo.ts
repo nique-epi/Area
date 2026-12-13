@@ -36,6 +36,27 @@ export class WorkflowRepo {
     return workflow ?? null;
   }
 
+  /** Sets the state of a workflow and keeps its modification date, even when it is modified meanwhile. */
+  async switchOwned(
+    id: string,
+    userId: string,
+    enabled: boolean | undefined,
+  ): Promise<Workflow | null> {
+    let current = await this.findOwned(id, userId);
+    while (current) {
+      const { updatedAt } = current;
+      const [switched] = await this.prisma.workflow.updateManyAndReturn({
+        where: { id, userId, updatedAt },
+        data: { enabled, updatedAt },
+      });
+      if (switched) {
+        return switched;
+      }
+      current = await this.findOwned(id, userId);
+    }
+    return null;
+  }
+
   async deleteOwned(id: string, userId: string): Promise<boolean> {
     const { count } = await this.prisma.workflow.deleteMany({
       where: { id, userId },

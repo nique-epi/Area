@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useId } from 'react';
-import { buttonStyles } from '@/components/button';
+import { Button, buttonStyles } from '@/components/button';
 import { AuthErrorNotice } from '@/features/auth/components/auth-error-notice';
 import { WorkflowRow } from '@/features/workflows/components/workflow-row';
 import { useWorkflows } from '@/features/workflows/lib/use-workflows';
@@ -12,7 +12,7 @@ import { NEW_WORKFLOW_PATH } from '@/lib/routes';
 export function WorkflowList() {
   const t = useTranslations('Workflows');
   const titleId = useId();
-  const { workflows, error } = useWorkflows();
+  const { workflows, error, retry } = useWorkflows();
 
   return (
     <section aria-labelledby={titleId} className="mt-4 grid gap-4">
@@ -30,6 +30,15 @@ export function WorkflowList() {
         </p>
       ) : null}
       <AuthErrorNotice error={error} />
+      {error ? (
+        <Button
+          variant="outline"
+          className="justify-self-start"
+          onClick={retry}
+        >
+          {t('retry')}
+        </Button>
+      ) : null}
       {workflows?.length === 0 ? (
         <p className="text-muted-foreground">{t('empty')}</p>
       ) : null}

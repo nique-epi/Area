@@ -78,6 +78,7 @@
   "Workflows": {
     "title": "Vos workflows",
     "loading": "Chargement de vos workflows…",
+    "retry": "Réessayer",
     "empty": "Vous n'avez pas encore de workflow.",
     "enabled": "Actif",
     "disabled": "Inactif",

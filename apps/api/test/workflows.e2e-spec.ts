@@ -200,6 +200,64 @@ describe('workflows (e2e)', () => {
     expect(await scheduled(workflow.id)).toBe(true);
   });
 
+  it('keeps the modification date when only the state changes, and moves it on a rename', async () => {
+    const workflow = await created({ name: 'Dated', definition: repeat });
+    const patch = async (body: object): Promise<WorkflowDto> =>
+      (
+        await http()
+          .patch(`/workflows/${workflow.id}`)
+          .set('Cookie', owner.cookie)
+          .send(body)
+          .expect(200)
+      ).body as WorkflowDto;
+
+    const disabled = await patch({ enabled: false });
+    expect(disabled).toMatchObject({
+      enabled: false,
+      updatedAt: workflow.updatedAt,
+    });
+    const enabled = await patch({ enabled: true });
+    expect(enabled).toMatchObject({
+      enabled: true,
+      updatedAt: workflow.updatedAt,
+    });
+
+    const modified = (body: WorkflowDto) => new Date(body.updatedAt).getTime();
+    const renamed = await patch({ name: 'Renamed', enabled: false });
+    expect(modified(renamed)).toBeGreaterThan(modified(workflow));
+    const redefined = await patch({ definition: repeat });
+    expect(modified(redefined)).toBeGreaterThan(modified(renamed));
+  });
+
+  it('keeps the date of a rename that lands while the state changes', async () => {
+    const workflow = await created({ name: 'Raced', definition: repeat });
+
+    const { renamed, toggling } = await prisma.$transaction(async (tx) => {
+      const renamed = await tx.workflow.update({
+        where: { id: workflow.id },
+        data: { name: 'Renamed meanwhile' },
+      });
+      const toggling = http()
+        .patch(`/workflows/${workflow.id}`)
+        .set('Cookie', owner.cookie)
+        .send({ enabled: false })
+        .expect(200)
+        .then(({ body }) => body as WorkflowDto);
+      await vi.waitFor(async () => {
+        const [{ blocked }] = await prisma.$queryRaw<{ blocked: boolean }[]>`
+          SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted) AS blocked`;
+        expect(blocked).toBe(true);
+      });
+      return { renamed, toggling: { answer: toggling } };
+    });
+
+    expect(await toggling.answer).toMatchObject({
+      name: 'Renamed meanwhile',
+      enabled: false,
+      updatedAt: renamed.updatedAt.toISOString(),
+    });
+  });
+
   it('removes a polling left behind when a disabled workflow is disabled again', async () => {
     const workflow = await created({
       name: 'Stale',

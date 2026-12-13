@@ -4,6 +4,9 @@ import { DropdownMenu } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { ICON_BUTTON_STYLES } from '@/components/icon-button';
 
+const GAP_WITH_BUTTON_PX = 4;
+const GAP_WITH_SCREEN_EDGE_PX = 8;
+
 type ActionsMenuProps = {
   label: string;
   isPending?: boolean;
@@ -35,8 +38,8 @@ export function ActionsMenu({
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           align="end"
-          sideOffset={4}
-          collisionPadding={8}
+          sideOffset={GAP_WITH_BUTTON_PX}
+          collisionPadding={GAP_WITH_SCREEN_EDGE_PX}
           className="z-10 min-w-40 rounded-lg border border-border bg-background p-1 shadow-lg"
         >
           {children}
@@ -61,7 +64,7 @@ export function ActionsMenuItem({
     <DropdownMenu.Item
       onSelect={onSelect}
       disabled={isDisabled}
-      className="flex h-9 cursor-pointer select-none items-center rounded-control px-2 font-medium text-sm outline-none data-[disabled]:cursor-default data-[highlighted]:bg-coconut data-[disabled]:opacity-60"
+      className="flex h-9 cursor-pointer select-none items-center rounded-control px-2 font-medium text-sm focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 data-[disabled]:cursor-default data-[highlighted]:bg-coconut data-[disabled]:opacity-60"
     >
       {children}
     </DropdownMenu.Item>

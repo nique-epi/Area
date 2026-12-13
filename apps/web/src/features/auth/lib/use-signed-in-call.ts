@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { type AuthError, authErrorOf } from '@/features/auth/lib/auth-errors';
 import { WITH_SESSION_COOKIE } from '@/features/auth/lib/session';
 import { useRouter } from '@/i18n/navigation';
@@ -38,6 +38,14 @@ function problemsOf(data: unknown): ProblemDto[] {
 
 export function useSignedInCall() {
   const router = useRouter();
+  const isOnPage = useRef(false);
+
+  useEffect(() => {
+    isOnPage.current = true;
+    return () => {
+      isOnPage.current = false;
+    };
+  }, []);
 
   return useCallback(
     async <Response extends ApiResponse>(
@@ -50,7 +58,7 @@ export function useSignedInCall() {
       if (isSuccess(response)) return { data: response.data };
       const { status, data } = response;
       if (status === UNAUTHORIZED_STATUS) {
-        router.replace(SIGN_IN_PATH);
+        if (isOnPage.current) router.replace(SIGN_IN_PATH);
         return { signedOut: true };
       }
       return {

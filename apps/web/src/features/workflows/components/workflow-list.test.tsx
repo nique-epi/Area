@@ -27,6 +27,10 @@ const ISSUE = {
   name: 'Issue vers Drive',
   enabled: false,
 };
+const OK_STATUS = 200;
+const CHANGE_METHOD = 'PATCH';
+const ONE_HOUR_MS = 3_600_000;
+const STATE_LABEL = /^(Actif|Inactif)$/;
 const EMPTY_TEXT = "Vous n'avez pas encore de workflow.";
 const SERVER_ERROR: Reply = {
   status: 500,
@@ -44,7 +48,7 @@ let answerChange: (save: () => Reply) => Reply | Promise<Reply>;
 
 function routesOf(id: string) {
   const read = () => ({
-    status: 200,
+    status: OK_STATUS,
     body: saved.find((workflow) => workflow.id === id),
   });
   return {
@@ -63,7 +67,7 @@ function routesOf(id: string) {
 
 beforeEach(async () => {
   saved = [MAIL, ISSUE];
-  answerList = () => ({ status: 200, body: saved });
+  answerList = () => ({ status: OK_STATUS, body: saved });
   answerChange = (save) => save();
   server = await startApiServer({
     'GET /api/auth/get-session': () => SESSION,
@@ -109,11 +113,11 @@ function rowOf(name: string) {
 }
 
 function stateOf(name: string) {
-  return rowOf(name).getByText(/^(Actif|Inactif)$/).textContent;
+  return rowOf(name).getByText(STATE_LABEL).textContent;
 }
 
 function changes() {
-  return server.requests.filter(({ method }) => method === 'PATCH');
+  return server.requests.filter(({ method }) => method === CHANGE_METHOD);
 }
 
 test('lists the workflows of the API with their name, state and dates', async () => {
@@ -156,6 +160,19 @@ test('shows a failure to load instead of an empty list', async () => {
   expect(screen.queryByRole('status')).toBeNull();
 });
 
+test('loads the list again on demand once the server answers', async () => {
+  answerList = () => SERVER_ERROR;
+  openPage();
+  const retry = await screen.findByRole('button', { name: 'Réessayer' });
+
+  answerList = () => ({ status: OK_STATUS, body: saved });
+  fireEvent.click(retry);
+
+  expect(await findMenuButton(MAIL.name)).toBeDefined();
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
+});
+
 test('deactivates then activates a workflow from its menu', async () => {
   openPage();
   await choose(MAIL.name, 'Désactiver');
@@ -187,7 +204,7 @@ test('keeps the new state after a reload', async () => {
 });
 
 test('reads a modification date ahead of the browser clock as now', async () => {
-  const oneHourAhead = new Date(Date.now() + 3_600_000).toISOString();
+  const oneHourAhead = new Date(Date.now() + ONE_HOUR_MS).toISOString();
   saved = [{ ...MAIL, updatedAt: oneHourAhead }];
   openPage();
   await findMenuButton(MAIL.name);
@@ -213,7 +230,7 @@ test('shows the dates in the menu, under a separator, as plain text', async () =
 });
 
 test('shows the state the server answers, not the one that was asked for', async () => {
-  answerChange = () => ({ status: 200, body: MAIL });
+  answerChange = () => ({ status: OK_STATUS, body: MAIL });
   openPage();
   await choose(MAIL.name, 'Désactiver');
 
