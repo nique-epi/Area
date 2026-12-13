@@ -101,6 +101,7 @@ describe('workflow runs (e2e)', () => {
           id: runId,
           status: 'SUCCEEDED',
           error: null,
+          failedNodeId: null,
         });
         expect(runs[0].endedAt).not.toBeNull();
       },
@@ -108,19 +109,24 @@ describe('workflow runs (e2e)', () => {
     );
   });
 
-  it('shows a failed run with its error', async () => {
+  it('shows a failed run with its error and the node it stopped on', async () => {
     const { id } = await workflow();
     await WorkflowRunFixture.create(prisma, {
       workflowId: id,
       status: 'FAILED',
       endedAt: new Date(),
       error: 'reaction refused',
+      failedNodeId: 'alert',
     });
 
     const { runs } = (await history(id).expect(200)).body as WorkflowRunListDto;
 
     expect(runs).toEqual([
-      expect.objectContaining({ status: 'FAILED', error: 'reaction refused' }),
+      expect.objectContaining({
+        status: 'FAILED',
+        error: 'reaction refused',
+        failedNodeId: 'alert',
+      }),
     ]);
   });
 

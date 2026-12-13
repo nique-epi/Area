@@ -5,6 +5,8 @@ model Workflow {
   name            String
   definition      Json             @db.JsonB
   enabled         Boolean          @default(true)
+  /// Scope of the trigger whose existing events were recorded; null until the first poll after the workflow is turned on.
+  watchedTrigger  String?
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   runs            WorkflowRun[]

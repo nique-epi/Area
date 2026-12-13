@@ -127,6 +127,14 @@ export class WorkflowRunDto {
     description: 'Why the run failed, when it did',
   })
   error!: string | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'Id of the node of the definition the run stopped on, when one is to blame',
+  })
+  failedNodeId!: string | null;
 }
 
 /** Body of GET /workflows/:id/runs. */

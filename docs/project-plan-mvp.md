@@ -189,11 +189,41 @@ Neuf services, dont six en OAuth2, et 18 composants (10 actions, 8 réactions). 
 
 ### Fonctionnalités additionnelles
 
-La sélection du 29/11 est inchangée : ENG-ASYNC (Nolan), SEC-CRYPTO (Loann), ENG-RETRY (Lukas),
-SYS-HEALTH (Yannis) et ENG-ADR (Yannis, tous contribuent), soit D = 9 pour une cible de 8. D'après T17
-dans Linear, le MVP est la dernière révision possible de cette sélection (la phrase du sujet reste à
-citer) : elle est l'objet de T17.2 (ARE-93, Loann), qui écrira pour
-chaque fonctionnalité l'état observé et la décision de la garder ou de la remplacer.
+Le sujet permet de réviser la sélection une seule fois, au MVP : elle « can be revised once at the
+second milestone, and is then frozen ». Cette section la confirme ou la révise (T17.2, ARE-93). État
+relevé le 12/12 sur `main` et dans Linear.
+
+**Statut : proposée le 12/12, en attente de validation par l'équipe.**
+
+| Id         | Difficulté | Responsable | Observable au MVP                                                                                                   | Reste à livrer                                                                           | Recommandation |
+| ---------- | ---------- | ----------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------------- |
+| SYS-HEALTH | 1          | À trancher  | `GET /health/ready` : base, Redis et worker, chacun borné ; `docker compose ps` montre `healthy`                    | L'état des fournisseurs d'auth tiers, exigé par T03.3, n'est pas vérifié                 | Garder         |
+| SEC-CRYPTO | 2          | Loann       | Jetons chiffrés en base (T08.2) ; dump en clair d'avant chiffrement ([preuve](features/SEC-CRYPTO.md))              | Preuve d'après chiffrement ; rotation, jeton altéré, logs sans jeton (T22.2)             | Garder         |
+| ENG-ASYNC  | 3          | Nolan       | Worker séparé de l'API, files BullMQ sur Redis, aucun job perdu ([ADR 0001](adr/0001-file-de-jobs-bullmq-redis.md)) | Polling (T09.2), déduplication (T09.3), timeouts et concurrence (T09.4), preuves (T22.1) | Garder         |
+| ENG-RETRY  | 2          | Lukas       | Rien                                                                                                                | Retries bornés (T22.5), idempotence et file des échecs (T22.3)                           | Garder         |
+| ENG-ADR    | 1          | Yannis      | 1 ADR sur 3                                                                                                         | 2 ADR, dont un sur le moteur (T22.4)                                                     | Garder         |
+
+Après cette révision, D = 9 pour une cible de 8. Au MVP, 3 points sur 9 s'observent : SYS-HEALTH
+(1) et SEC-CRYPTO (2), à condition que la preuve d'après chiffrement soit capturée avant le 14/12.
+
+#### Raisons d'apprentissage
+
+- **ENG-ASYNC (Nolan).** Concevoir une file de travaux et la reprise après un crash du worker.
+- **SEC-CRYPTO (Loann).** Le chiffrement lui-même est confié à Better Auth (XChaCha20-Poly1305), et
+  non écrit à la main en AES-256-GCM comme l'annonçait T08.2 : un code de chiffrement maison est un
+  risque que la bibliothèque évite. Ce qui reste à apprendre est la rotation d'une clé sans perdre
+  les jetons, et la preuve d'une attaque rejouable devant l'évaluateur.
+- **ENG-RETRY (Lukas).** Un membre front sort de sa zone : idempotence des réactions, retries
+  bornés et file des échecs, sans dépendre d'un broker.
+- **SYS-HEALTH.** Un endpoint qui dit l'état de chaque dépendance sans exposer de secret.
+- **ENG-ADR (Yannis, tous contribuent).** Écrire les décisions avec leurs vraies alternatives : les
+  ADR servent de base aux soutenances individuelles.
+
+#### Fonctionnalités plus dures que prévu
+
+Aucune fonctionnalité n'a été jugée plus dure que prévu au 12/12 : rien n'a été signalé au
+responsable local, et rien n'est à reprendre dans le post-mortem à ce titre. Le risque principal
+est ENG-RETRY : aucune ligne écrite au MVP, et ses deux sous-issues pèsent 7 points d'estimation.
 
 ## État du MVP au 09/12
 

@@ -6428,6 +6428,13 @@
               "null"
             ],
             "description": "Why the run failed, when it did"
+          },
+          "failedNodeId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Id of the node of the definition the run stopped on, when one is to blame"
           }
         },
         "required": [
@@ -6435,7 +6442,8 @@
           "status",
           "startedAt",
           "endedAt",
-          "error"
+          "error",
+          "failedNodeId"
         ]
       },
       "WorkflowRunListDto": {

@@ -18,4 +18,9 @@ export interface WorkflowRunDto {
    * @nullable
    */
   error: string | null;
+  /**
+   * Id of the node of the definition the run stopped on, when one is to blame
+   * @nullable
+   */
+  failedNodeId: string | null;
 }
