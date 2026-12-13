@@ -2,6 +2,7 @@ import type { DetectedEvent } from '@/connectors/registry/index.ts';
 import {
   GITHUB_FAILURE_BY_STATUS,
   GITHUB_RUN_ERRORS,
+  DOT_SEGMENTS,
   LABEL_SEPARATOR,
   REPOSITORY_PATTERN,
 } from '@/connectors/github/constants/github.constants.ts';
@@ -14,7 +15,10 @@ import type {
 export function repositoryOf(value: unknown): Repository | null {
   const match =
     typeof value === 'string' ? REPOSITORY_PATTERN.exec(value) : null;
-  return match ? { owner: match[1], name: match[2] } : null;
+  if (!match || DOT_SEGMENTS.has(match[1]) || DOT_SEGMENTS.has(match[2])) {
+    return null;
+  }
+  return { owner: match[1], name: match[2] };
 }
 
 /** The text shown to the owner of a workflow when GitHub answers a failure status. */

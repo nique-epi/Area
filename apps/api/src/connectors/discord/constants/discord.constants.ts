@@ -26,6 +26,7 @@ export const DISCORD_RUN_ERRORS = {
     'This channel is not in a Discord server where you added the AREA bot',
   tooLong: `A Discord message holds at most ${DISCORD_MESSAGE_MAX_LENGTH} characters`,
   botNotConfigured: 'The AREA bot is not set up on this server',
+  badRequest: 'Discord refused the message: check that its text is not empty',
   unauthorized: 'Discord refused the token of the AREA bot',
   forbidden:
     'The AREA bot may not write in this channel: check its permissions there',
@@ -35,6 +36,7 @@ export const DISCORD_RUN_ERRORS = {
 } as const;
 
 export const DISCORD_FAILURE_BY_STATUS: Record<number, string> = {
+  [HttpStatus.BAD_REQUEST]: DISCORD_RUN_ERRORS.badRequest,
   [HttpStatus.UNAUTHORIZED]: DISCORD_RUN_ERRORS.unauthorized,
   [HttpStatus.FORBIDDEN]: DISCORD_RUN_ERRORS.forbidden,
   [HttpStatus.NOT_FOUND]: DISCORD_RUN_ERRORS.notFound,

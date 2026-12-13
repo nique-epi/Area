@@ -26,6 +26,7 @@ describe('channelIdOf', () => {
 
 describe('discordFailure', () => {
   it.each([
+    [400, DISCORD_RUN_ERRORS.badRequest],
     [401, DISCORD_RUN_ERRORS.unauthorized],
     [403, DISCORD_RUN_ERRORS.forbidden],
     [404, DISCORD_RUN_ERRORS.notFound],

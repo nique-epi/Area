@@ -31,6 +31,9 @@ describe('repositoryOf', () => {
     ['a space', 'nique epi/Area'],
     ['an empty name', 'nique-epi/'],
     ['an empty text', ''],
+    ['an owner that climbs a folder', '../user'],
+    ['a name that climbs a folder', 'octo/..'],
+    ['a dot for a name', 'octo/.'],
     ['a number', 42],
   ])('refuses %s', (_label, value) => {
     expect(repositoryOf(value)).toBeNull();
