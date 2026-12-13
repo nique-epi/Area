@@ -76,6 +76,7 @@ Table service_connection {
   serviceId text [not null, note: 'Service key exposed by /about.json']
   accountId text [note: 'Better Auth account holding the tokens; empty for a service without OAuth']
   status service_connection_status [not null, default: 'CONNECTED']
+  resourceIds "text[]" [default: `ARRAY[]::text[]`, note: 'What the user handed to AREA when plugging the service in: the ids of the Discord servers the bot joined']
   createdAt timestamp [not null, default: `now()`]
   updatedAt timestamp [not null]
 
