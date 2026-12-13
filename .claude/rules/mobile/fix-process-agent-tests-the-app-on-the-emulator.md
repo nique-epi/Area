@@ -72,6 +72,8 @@ curl -s http://127.0.0.1:8080/health/live
   CI=1 bunx expo run:android --device emulator-5554`, in the background. The APK Dockerfile builds
   with JDK 17; the JDK of Android Studio was 25 here. Gradle keeps a JDK 17 under `~/.gradle/jdks/`.
   The command installs the debug APK and then keeps Metro running on port 8081: leave it running.
+  The package scripts `bun run dev` and `bun run android` use port 8082 instead: with them, run the
+  `adb reverse` and the restart command below on 8082, since the debug build looks for Metro there.
 - Metro: `adb -s emulator-5554 reverse tcp:8081 tcp:8081`. To restart it with a cleared cache, stop
   that command and run `CI=1 bunx expo start --clear --port 8081` from `apps/mobile`, in the
   background; the installed app reconnects at its next launch. Never start `client_web`: it

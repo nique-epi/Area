@@ -19,7 +19,8 @@ headers {
 
 docs {
   Lists the runs of one workflow of the signed-in user, newest first. Pass
-  nextCursor as cursor to read older runs. Another user's workflow, or an
+  nextCursor as cursor to read older runs. A failed run names the node it
+  stopped on in failedNodeId, null otherwise. Another user's workflow, or an
   unknown id, answers 404.
 }
 
@@ -28,5 +29,8 @@ tests {
     expect(res.getStatus()).to.equal(200);
     expect(res.getBody().runs).to.be.an("array");
     expect(res.getBody()).to.have.property("nextCursor");
+    res.getBody().runs.forEach(function (run) {
+      expect(run).to.have.property("failedNodeId");
+    });
   });
 }

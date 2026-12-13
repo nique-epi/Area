@@ -40,6 +40,11 @@ rule pointed to it. No step of the workflow said to remove a worktree once its P
 6. In a worktree, target it with `git -C <worktree>` rather than `cd`
    (cf. the `git-safety` skill).
 
+### From a session that runs in a worktree, `-C <main tree>` is never dropped
+
+1. **A relative `.claude/worktrees/<name>` is resolved from the current folder**: typed from a session that itself runs in a worktree, it creates the new worktree inside that one (`.claude/worktrees/<session>/.claude/worktrees/<name>`). The `-C <main tree>` of point 1 is what makes the relative path start from the main tree: keep it, the main tree being the first line of `git worktree list`.
+2. **Read `git worktree list` right after the command**: the new line sits next to the others, never under one of them. A nested one is moved with `git worktree move <nested path> <main tree>/.claude/worktrees/<name>`.
+
 ## Example
 
 - ❌ **Before (incorrect)**: `git worktree add ../Novra-ci ci/github-workflow` → a fifth
@@ -47,3 +52,5 @@ rule pointed to it. No step of the workflow said to remove a worktree once its P
 - ✅ **After (correct)**: `git worktree add .claude/worktrees/ci -b ci/github-workflow origin/main`
   → invisible from `~/Code`, gitignored, and removed with `git worktree remove` once
   `gh pr list --head ci/github-workflow --state all` shows `MERGED`.
+- ❌ **Before (incorrect)**: from the session's worktree, `git worktree add -q .claude/worktrees/rule-cited-model-compared -b … origin/main`, without `-C <main tree>` → the worktree landed under the session's own folder.
+- ✅ **After (correct)**: `git worktree list` read → `git worktree move` to the main tree's `.claude/worktrees/`, and `git -C <main tree> worktree add …` typed the next time.

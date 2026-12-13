@@ -34,7 +34,7 @@ export default defineConfig({
           label: 'Understand the project',
           items: ['overview', 'project-layout'],
         },
-        { label: 'Subsystems', items: ['server'] },
+        { label: 'Subsystems', items: ['server', 'web'] },
         {
           label: 'Reference',
           items: [

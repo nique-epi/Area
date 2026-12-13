@@ -51,7 +51,7 @@ apply again:
 ## Development seed
 
 `bun run db:seed` gives every developer the same data to work on. It needs the migrations applied
-and writes three rows:
+and the Prisma client generated (`bun run --cwd apps/api db:generate`), and writes three rows:
 
 | Row      | Content                                                                     |
 | -------- | --------------------------------------------------------------------------- |

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/database/index.ts';
 import type {
   Workflow,
+  WorkflowChanges,
   WorkflowFields,
 } from '@/workflows/library/models/workflow.model.ts';
 
@@ -27,7 +28,7 @@ export class WorkflowRepo {
   async updateOwned(
     id: string,
     userId: string,
-    fields: Partial<WorkflowFields>,
+    fields: WorkflowChanges,
   ): Promise<Workflow | null> {
     const [workflow] = await this.prisma.workflow.updateManyAndReturn({
       where: { id, userId },
@@ -40,14 +41,14 @@ export class WorkflowRepo {
   async switchOwned(
     id: string,
     userId: string,
-    enabled: boolean | undefined,
+    state: Pick<WorkflowChanges, 'enabled' | 'watchedTrigger'>,
   ): Promise<Workflow | null> {
     let current = await this.findOwned(id, userId);
     while (current) {
       const { updatedAt } = current;
       const [switched] = await this.prisma.workflow.updateManyAndReturn({
         where: { id, userId, updatedAt },
-        data: { enabled, updatedAt },
+        data: { ...state, updatedAt },
       });
       if (switched) {
         return switched;
