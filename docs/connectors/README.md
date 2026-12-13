@@ -54,13 +54,15 @@ Le contrat porte aussi la méthode `detect`, que le worker appelle toutes les mi
 workflow actif dont le déclencheur est une action du service :
 
 ```ts
-detect(
-  actionId: string,
-  parameters: PublishedValues,
-): Promise<DetectedEvent[]>;
+detect(call: ActionCall): Promise<DetectedEvent[]>;
 ```
 
-- `actionId` est l'`id` de l'action, `parameters` les valeurs que l'utilisateur a remplies.
+| Champ de `ActionCall` | Contenu                                                             |
+| --------------------- | ------------------------------------------------------------------- |
+| `action`              | L'`id` de l'action                                                  |
+| `parameters`          | Les valeurs que l'utilisateur a remplies                            |
+| `userId`              | Le propriétaire du workflow, pour retrouver sa connexion au service |
+
 - Chaque événement rendu est `{ externalId, published }` : `externalId` est l'identifiant stable
   de l'élément chez le service, `published` porte une valeur par clé de `publishes`.
 - Le premier poll d'un déclencheur enregistre ce que `detect` rend sans lancer d'exécution : un
@@ -76,7 +78,7 @@ detect(
   sans elle, un workflow sur ses actions s'enregistre, puis chacun de ses polls échoue.
 - Un événement dont l'exécution échoue reste enregistré : il n'est pas relancé au poll suivant.
 
-Un module de connecteur s'importe dans le module de l'API et dans celui du worker.
+Un module de connecteur s'importe dans `ConnectorsModule`, que l'API et le worker importent.
 
 ### Les paramètres
 
@@ -104,12 +106,12 @@ d'une issue : `{ key: 'title', type: 'string', description: 'Issue title' }`. `t
 
 `RegistryService` trouve les connecteurs au démarrage et les range par `id` de service. Il offre :
 
-| Méthode                                 | Rôle                                                                                                              |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `get(id)`                               | Le connecteur du service `id`. Lève `UnknownServiceError` si aucun connecteur ne le sert.                         |
-| `detect(serviceId, action, parameters)` | Les événements que l'action a vus. Lève `ActionNotSupportedError` si le connecteur n'a pas de méthode `detect`.   |
-| `react(serviceId, call)`                | Les valeurs que la réaction publie. Lève `ReactionNotSupportedError` si le connecteur n'a pas de méthode `react`. |
-| `definitions()`                         | Les `ServiceDefinition` de tous les services, triées par `id` : ce que servent les deux routes.                   |
+| Méthode                   | Rôle                                                                                                              |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `get(id)`                 | Le connecteur du service `id`. Lève `UnknownServiceError` si aucun connecteur ne le sert.                         |
+| `detect(serviceId, call)` | Les événements que l'action a vus. Lève `ActionNotSupportedError` si le connecteur n'a pas de méthode `detect`.   |
+| `react(serviceId, call)`  | Les valeurs que la réaction publie. Lève `ReactionNotSupportedError` si le connecteur n'a pas de méthode `react`. |
+| `definitions()`           | Les `ServiceDefinition` de tous les services, triées par `id` : ce que servent les deux routes.                   |
 
 ## Les vérifications au démarrage
 
@@ -132,7 +134,8 @@ Deux services différents peuvent avoir un nœud de même `id`.
    dans `definition`), et la déclarer
    dans les `providers` du module. `@Connector()` rend la classe injectable ; le compilateur refuse
    une classe qui n'implémente pas `ServiceConnector`.
-3. Importer ce module dans `AppModule` (et dans `WorkerModule` quand le worker en aura besoin).
+3. Importer ce module dans `ConnectorsModule` (`apps/api/src/connectors/connectors.module.ts`),
+   que `AppModule` et `WorkerModule` importent tous deux.
 
 Rien d'autre à toucher : ni le registre, ni les routes.
 
@@ -166,7 +169,48 @@ export class GithubConnector implements ServiceConnector {
 }
 ```
 
-(Exemple d'illustration : aucun connecteur GitHub n'existe encore.)
+(Exemple raccourci : le vrai connecteur est décrit dans [GitHub et Discord](#github-et-discord).)
+
+## GitHub et Discord
+
+Les deux services écrits. Chaque connecteur lit la connexion du propriétaire du workflow avec
+`ConnectionsService` : `accessToken` déchiffre le jeton du compte avec `BETTER_AUTH_SECRET`,
+`resourceIds` rend les serveurs Discord enregistrés. Une connexion absente ou `NEEDS_RECONNECT`
+lève `ServiceNotConnectedError`, que le connecteur transforme en `RunError`.
+
+| Service   | Nœud           | Paramètres                    | Publie                                               |
+| --------- | -------------- | ----------------------------- | ---------------------------------------------------- |
+| `github`  | `issue_opened` | `repository`                  | `number`, `title`, `body`, `url`, `author`, `labels` |
+| `github`  | `comment`      | `repository`, `issue`, `text` | `url`                                                |
+| `discord` | `send_message` | `channel`, `text`             | `message`, `url`                                     |
+
+- **GitHub** appelle l'API REST avec le jeton OAuth du propriétaire. `issue_opened` lit les 30
+  issues et pull requests créées en dernier et garde les issues ; `externalId` est l'`id` GitHub de l'issue.
+  `labels` joint les noms par `, `, `body` vaut `''` pour une issue sans texte.
+- **Discord** poste avec le bot d'AREA (`DISCORD_BOT_TOKEN`, lu par le worker à chaque appel). Le
+  salon doit appartenir à un serveur de `resourceIds` : Discord renvoie le serveur du salon, et un
+  salon hors de ces serveurs, ou sans serveur, est refusé. Un message ne notifie personne
+  (`allowed_mentions` vide) et ne dépasse pas 2 000 caractères.
+
+Les refus deviennent une `RunError`. Dans une réaction, le run échoue et son message est montré au
+propriétaire. Dans `issue_opened`, c'est le poll qui échoue, chaque minute, sans lancer de run : le
+propriétaire ne voit rien et le workflow ne se déclenche jamais.
+
+| Cas                                                  | GitHub                              | Discord               |
+| ---------------------------------------------------- | ----------------------------------- | --------------------- |
+| Service non branché ou à rebrancher                  | oui                                 | oui                   |
+| Paramètre mal formé                                  | dépôt hors de la forme `owner/name` | id de salon invalide  |
+| Salon d'un serveur que l'utilisateur n'a pas apporté | —                                   | oui                   |
+| Texte de plus de 2 000 caractères                    | —                                   | oui                   |
+| `DISCORD_BOT_TOKEN` vide                             | —                                   | oui                   |
+| Statut `400`                                         | service indisponible                | un message            |
+| Statut `401`, `403`, `404` ou `429`                  | un message par statut               | un message par statut |
+| Statut `410` ou `422`                                | un message par statut               | —                     |
+| Autre statut d'erreur                                | service indisponible                | service indisponible  |
+
+Les textes sont dans `GITHUB_RUN_ERRORS` et `DISCORD_RUN_ERRORS`, dans le dossier `constants/` de
+chaque connecteur. Toute autre erreur (réseau, délai de 10 s dépassé) remonte telle quelle et
+s'affiche comme une erreur interne.
 
 ## `GET /about.json`
 

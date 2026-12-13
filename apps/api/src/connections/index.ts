@@ -1,5 +1,8 @@
 export { ConnectionsModule } from '@/connections/connections.module.ts';
-export { ConnectionsService } from '@/connections/services/connections.service.ts';
+export {
+  ConnectionsService,
+  ServiceNotConnectedError,
+} from '@/connections/services/connections.service.ts';
 export {
   oauthProviderOf,
   resolveLinkRequest,

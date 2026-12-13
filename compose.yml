@@ -71,6 +71,8 @@ services:
     environment:
       DATABASE_URL: *database-url
       REDIS_URL: *redis-url
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
     healthcheck:
       test: ["CMD", "bun", "dist/worker-probe.js"]
       interval: 5s

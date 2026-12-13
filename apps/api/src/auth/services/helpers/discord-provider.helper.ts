@@ -4,6 +4,7 @@ import {
   DISCORD_AUTHORIZATION_URL,
   DISCORD_TOKEN_URL,
 } from '@/auth/constants/auth.constants.ts';
+import { noteLinkedResources } from '@/auth/services/helpers/linked-resources.helper.ts';
 
 type DiscordUser = {
   id: string;
@@ -12,6 +13,17 @@ type DiscordUser = {
   verified?: boolean;
   avatar?: string | null;
 };
+
+/** Ids of the Discord servers a bot authorization added the bot to, read from the token response. */
+export function guildIdsOf(
+  tokenResponse: Record<string, unknown> | undefined,
+): string[] {
+  const guild = tokenResponse?.guild;
+  if (typeof guild !== 'object' || guild === null || !('id' in guild)) {
+    return [];
+  }
+  return typeof guild.id === 'string' ? [guild.id] : [];
+}
 
 /**
  * Discord through Generic OAuth: Better Auth's built-in Discord provider
@@ -28,6 +40,7 @@ export function discordProvider(): GenericOAuthConfig<'discord'> {
     pkce: true,
     disableSignUp: true,
     async getUserInfo(tokens) {
+      await noteLinkedResources(guildIdsOf(tokens.raw));
       const response = await fetch(`${DISCORD_API_URL}/users/@me`, {
         headers: { authorization: `Bearer ${tokens.accessToken}` },
       });

@@ -59,7 +59,7 @@ How does an Action become a REAction? The server notices the event and queues a 
   ]}
 />
 
-The three filled steps exist: every minute the worker asks the connector of an enabled workflow what its trigger saw, a run is queued in Redis for each new event, and a worker executes it by following the nodes of the workflow and asking the connector of each REAction to carry it out. The two dashed steps are **planned**: no connector of a real service is written yet, so only test connectors detect an event or carry out a REAction. The detail is in [Application server](/Area/server/#a-workflow-run).
+The three filled steps exist: every minute the worker asks the connector of an enabled workflow what its trigger saw, a run is queued in Redis for each new event, and a worker executes it by following the nodes of the workflow and asking the connector of each REAction to carry it out. The two dashed steps are **planned** in general: only GitHub and Discord are written, so they exist for these two services alone. The detail is in [Application server](/Area/server/#github-and-discord).
 
 ## The APK, from the build to the browser
 
@@ -97,4 +97,5 @@ flowchart LR
 | Web: sign-up, sign-in, list of the workflows and [workflow editor](/Area/web/#the-workflow-editor), in English and French | Available |
 | Mobile: server address, email sign-up and sign-in, sign-out | Available |
 | Service connectors, `GET /about.json` and the catalogue `GET /services` | Available |
-| Real services, their Actions, hooks and REActions | Not yet written |
+| GitHub (an issue opened, a comment) and Discord (a message sent by the bot) | Available |
+| Other services, Actions and REActions | Not yet written |

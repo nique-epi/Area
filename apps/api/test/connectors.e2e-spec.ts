@@ -4,12 +4,13 @@ import request from 'supertest';
 import type { AboutResponseDto } from '@/about/validators/about.dto.ts';
 import { AppModule } from '@/app.module.ts';
 import type { CatalogResponseDto } from '@/connectors/catalog/validators/catalog.dto.ts';
+import { DiscordConnector } from '@/connectors/discord/services/discord.connector.ts';
+import { GithubConnector } from '@/connectors/github/services/github.connector.ts';
 import {
   ClockConnector,
   EchoConnector,
   FakeConnectorsModule,
 } from '@/connectors/registry/specs/fake-connectors.module.ts';
-import { FakeOAuthConnectorsModule } from '@/connectors/registry/specs/fake-oauth-connectors.module.ts';
 
 describe('service discovery (e2e)', () => {
   let app: NestExpressApplication;
@@ -49,6 +50,17 @@ describe('service discovery (e2e)', () => {
         reactions: [],
       },
       {
+        name: 'discord',
+        actions: [],
+        reactions: [
+          {
+            name: 'send_message',
+            description:
+              'The AREA bot posts a message in a channel of a server you added it to.',
+          },
+        ],
+      },
+      {
         name: 'echo',
         actions: [
           {
@@ -63,6 +75,21 @@ describe('service discovery (e2e)', () => {
           },
         ],
       },
+      {
+        name: 'github',
+        actions: [
+          {
+            name: 'issue_opened',
+            description: 'An issue was opened in a repository.',
+          },
+        ],
+        reactions: [
+          {
+            name: 'comment',
+            description: 'Posts a comment on an issue, as your GitHub account.',
+          },
+        ],
+      },
     ]);
   });
 
@@ -74,41 +101,10 @@ describe('service discovery (e2e)', () => {
     expect(response.body as CatalogResponseDto).toEqual({
       services: [
         { ...new ClockConnector().definition, oauthProvider: null },
+        { ...app.get(DiscordConnector).definition, oauthProvider: 'discord' },
         { ...new EchoConnector().definition, oauthProvider: null },
+        { ...app.get(GithubConnector).definition, oauthProvider: 'github' },
       ],
     });
-  });
-});
-
-describe('services plugged in through OAuth (e2e)', () => {
-  let app: NestExpressApplication;
-
-  beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule, FakeConnectorsModule, FakeOAuthConnectorsModule],
-    }).compile();
-    app = moduleRef.createNestApplication<NestExpressApplication>({
-      bodyParser: false,
-    });
-    await app.init();
-  });
-
-  afterAll(async () => {
-    await app.close();
-  });
-
-  it('GET /services gives the provider of a service that connects through OAuth, and null to the others', async () => {
-    const response = await request(app.getHttpServer())
-      .get('/services')
-      .expect(200);
-
-    const { services } = response.body as CatalogResponseDto;
-    expect(
-      services.map(({ id, oauthProvider }) => ({ id, oauthProvider })),
-    ).toEqual([
-      { id: 'clock', oauthProvider: null },
-      { id: 'echo', oauthProvider: null },
-      { id: 'github', oauthProvider: 'github' },
-    ]);
   });
 });
