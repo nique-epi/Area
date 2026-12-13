@@ -8,6 +8,7 @@ import {
 } from '@/connectors/github/constants/github.constants.ts';
 import type {
   GithubIssue,
+  GithubPullRequest,
   Repository,
 } from '@/connectors/github/models/github.model.ts';
 
@@ -29,10 +30,11 @@ export function githubFailure(status: number): string {
 const labelName = (label: GithubIssue['labels'][number]) =>
   typeof label === 'string' ? label : (label.name ?? '');
 
-/** The new issues among what GitHub lists, as events that start a run. */
+/** The new issues among what GitHub lists, oldest first, as events that start a run. */
 export function openedIssues(listed: GithubIssue[]): DetectedEvent[] {
   return listed
     .filter((issue) => issue.pull_request === undefined)
+    .toReversed()
     .map((issue) => ({
       externalId: String(issue.id),
       published: {
@@ -45,6 +47,32 @@ export function openedIssues(listed: GithubIssue[]): DetectedEvent[] {
           .map(labelName)
           .filter((name) => name.length > 0)
           .join(LABEL_SEPARATOR),
+      },
+    }));
+}
+
+/** The merged pull requests among the closed ones GitHub lists, in the order they were merged. */
+export function mergedPullRequests(
+  listed: GithubPullRequest[],
+): DetectedEvent[] {
+  return listed
+    .filter(
+      (pull): pull is GithubPullRequest & { merged_at: string } =>
+        pull.merged_at !== null,
+    )
+    .toSorted((first, second) =>
+      first.merged_at.localeCompare(second.merged_at),
+    )
+    .map((pull) => ({
+      externalId: String(pull.id),
+      published: {
+        number: pull.number,
+        title: pull.title,
+        body: pull.body ?? '',
+        url: pull.html_url,
+        author: pull.user?.login ?? '',
+        base: pull.base.ref,
+        head: pull.head.ref,
       },
     }));
 }
