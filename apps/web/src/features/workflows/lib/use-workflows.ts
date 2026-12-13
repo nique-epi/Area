@@ -17,7 +17,7 @@ export function useWorkflows() {
     setError(null);
     const outcome = await call(libraryList);
     if (current.signal.aborted) return;
-    if ('data' in outcome) setWorkflows(outcome.data);
+    if ('data' in outcome) setWorkflows(outcome.data.workflows);
     if ('error' in outcome) setError(outcome.error);
   }, [call]);
 

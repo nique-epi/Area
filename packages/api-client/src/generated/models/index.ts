@@ -309,6 +309,7 @@ export * from './verifyPassword500';
 export * from './verifyPasswordBody';
 export * from './workflowDto';
 export * from './workflowDtoDefinition';
+export * from './workflowListDto';
 export * from './workflowRunDto';
 export * from './workflowRunListDto';
 export * from './workflowRunStatus';

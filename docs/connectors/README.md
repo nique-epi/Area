@@ -72,6 +72,9 @@ detect(
   ([ADR 0002](../adr/0002-identite-et-deduplication-des-evenements.md)).
 - Un connecteur qui ne déclare aucune action n'écrit pas `detect`. Interroger un connecteur sans
   méthode `detect` lève `ActionNotSupportedError` : le poll échoue et reste visible dans Redis.
+- Un connecteur qui déclare des actions doit écrire `detect`. Rien ne le contrôle au démarrage :
+  sans elle, un workflow sur ses actions s'enregistre, puis chacun de ses polls échoue.
+- Un événement dont l'exécution échoue reste enregistré : il n'est pas relancé au poll suivant.
 
 Un module de connecteur s'importe dans le module de l'API et dans celui du worker.
 
@@ -101,10 +104,12 @@ d'une issue : `{ key: 'title', type: 'string', description: 'Issue title' }`. `t
 
 `RegistryService` trouve les connecteurs au démarrage et les range par `id` de service. Il offre :
 
-| Méthode         | Rôle                                                                                            |
-| --------------- | ----------------------------------------------------------------------------------------------- |
-| `get(id)`       | Le connecteur du service `id`. Lève `UnknownServiceError` si aucun connecteur ne le sert.       |
-| `definitions()` | Les `ServiceDefinition` de tous les services, triées par `id` : ce que servent les deux routes. |
+| Méthode                                 | Rôle                                                                                                              |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `get(id)`                               | Le connecteur du service `id`. Lève `UnknownServiceError` si aucun connecteur ne le sert.                         |
+| `detect(serviceId, action, parameters)` | Les événements que l'action a vus. Lève `ActionNotSupportedError` si le connecteur n'a pas de méthode `detect`.   |
+| `react(serviceId, call)`                | Les valeurs que la réaction publie. Lève `ReactionNotSupportedError` si le connecteur n'a pas de méthode `react`. |
+| `definitions()`                         | Les `ServiceDefinition` de tous les services, triées par `id` : ce que servent les deux routes.                   |
 
 ## Les vérifications au démarrage
 

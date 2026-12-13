@@ -133,7 +133,9 @@ Un **nœud précédent** est un nœud situé sur le chemin entre le trigger et l
 Une réaction d'une branche ne voit donc pas les nœuds de l'autre branche, et le trigger ne peut
 rien référencer.
 
-Aucune limite ne porte sur le nombre de réactions.
+Une définition contient 50 nœuds au plus, donc jusqu'à 49 réactions. Un paramètre de texte, ou la
+valeur de texte d'une condition, fait 4 000 caractères au plus. Au-delà, la définition est refusée
+avant tout autre contrôle.
 
 ## Les opérateurs d'une condition
 

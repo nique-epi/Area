@@ -212,6 +212,7 @@
                     "properties": {
                       "nodes": {
                         "minItems": 1,
+                        "maxItems": 50,
                         "type": "array",
                         "items": {
                           "oneOf": [
@@ -241,7 +242,8 @@
                                   "additionalProperties": {
                                     "anyOf": [
                                       {
-                                        "type": "string"
+                                        "type": "string",
+                                        "maxLength": 4000
                                       },
                                       {
                                         "type": "number"
@@ -296,7 +298,8 @@
                                   "additionalProperties": {
                                     "anyOf": [
                                       {
-                                        "type": "string"
+                                        "type": "string",
+                                        "maxLength": 4000
                                       },
                                       {
                                         "type": "number"
@@ -373,7 +376,8 @@
                                 "value": {
                                   "anyOf": [
                                     {
-                                      "type": "string"
+                                      "type": "string",
+                                      "maxLength": 4000
                                     },
                                     {
                                       "type": "number"
@@ -483,10 +487,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/WorkflowDto"
-                  }
+                  "$ref": "#/components/schemas/WorkflowListDto"
                 }
               }
             }
@@ -579,6 +580,7 @@
                     "properties": {
                       "nodes": {
                         "minItems": 1,
+                        "maxItems": 50,
                         "type": "array",
                         "items": {
                           "oneOf": [
@@ -608,7 +610,8 @@
                                   "additionalProperties": {
                                     "anyOf": [
                                       {
-                                        "type": "string"
+                                        "type": "string",
+                                        "maxLength": 4000
                                       },
                                       {
                                         "type": "number"
@@ -663,7 +666,8 @@
                                   "additionalProperties": {
                                     "anyOf": [
                                       {
-                                        "type": "string"
+                                        "type": "string",
+                                        "maxLength": 4000
                                       },
                                       {
                                         "type": "number"
@@ -740,7 +744,8 @@
                                 "value": {
                                   "anyOf": [
                                     {
-                                      "type": "string"
+                                      "type": "string",
+                                      "maxLength": 4000
                                     },
                                     {
                                       "type": "number"
@@ -6448,6 +6453,20 @@
           "error",
           "message",
           "problems"
+        ]
+      },
+      "WorkflowListDto": {
+        "type": "object",
+        "properties": {
+          "workflows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowDto"
+            }
+          }
+        },
+        "required": [
+          "workflows"
         ]
       },
       "InvalidIdDto": {

@@ -67,7 +67,7 @@ function routesOf(id: string) {
 
 beforeEach(async () => {
   saved = [MAIL, ISSUE];
-  answerList = () => ({ status: OK_STATUS, body: saved });
+  answerList = () => ({ status: OK_STATUS, body: { workflows: saved } });
   answerChange = (save) => save();
   server = await startApiServer({
     'GET /api/auth/get-session': () => SESSION,
@@ -165,7 +165,7 @@ test('loads the list again on demand once the server answers', async () => {
   openPage();
   const retry = await screen.findByRole('button', { name: 'Réessayer' });
 
-  answerList = () => ({ status: OK_STATUS, body: saved });
+  answerList = () => ({ status: OK_STATUS, body: { workflows: saved } });
   fireEvent.click(retry);
 
   expect(await findMenuButton(MAIL.name)).toBeDefined();

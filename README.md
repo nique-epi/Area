@@ -28,14 +28,14 @@ mobile client ─┘       (REST API)
 
 The three apps start, are tested, build, and run with Docker Compose. The server has its accounts, the base of workflow runs and the contract of a service connector; no real service, action or reaction is written yet.
 
-| Part        | What exists today                                                                                                                                                                                                                                                                    |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Server      | `GET /health/live`, `GET /health/ready` (database, Redis and worker); sign-up, sign-in and email verification under `/api/auth/*` ([docs/api/auth.md](docs/api/auth.md)); `GET /about.json` and the service catalogue `GET /services` ([docs/connectors](docs/connectors/README.md)) |
-| Worker      | A second process of the server that takes workflow runs from a Redis queue ([ADR 0001](docs/adr/0001-file-de-jobs-bullmq-redis.md))                                                                                                                                                  |
-| Database    | PostgreSQL schema for accounts, service connections, workflows and runs ([docs/database](docs/database/README.md))                                                                                                                                                                   |
-| Web         | A home page in English and French, and the APK served at `/client.apk`                                                                                                                                                                                                               |
-| Mobile      | The server address, email sign-up and sign-in, sign-out; the screen design is in [docs/design/mobile](docs/design/mobile/README.md)                                                                                                                                                  |
-| Coming next | Real services, actions, reactions, the client screens                                                                                                                                                                                                                                |
+| Part        | What exists today                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server      | `GET /health/live`, `GET /health/ready` (database, Redis and worker); sign-up, sign-in and email verification under `/api/auth/*` ([docs/api/auth.md](docs/api/auth.md)); `GET /about.json` and the service catalogue `GET /services` ([docs/connectors](docs/connectors/README.md)); `/workflows` to create, list, read, turn on or off and delete a workflow, and `GET /workflows/{id}/runs` for its runs; the OpenAPI description at `/docs` |
+| Worker      | A second process of the server that polls the trigger of every enabled workflow each minute, queues a run in Redis for each new event and executes it ([ADR 0001](docs/adr/0001-file-de-jobs-bullmq-redis.md))                                                                                                                                                                                                                                  |
+| Database    | PostgreSQL schema for accounts, service connections, workflows and runs ([docs/database](docs/database/README.md))                                                                                                                                                                                                                                                                                                                              |
+| Web         | Sign-up, email confirmation, sign-in, the list of the workflows and the workflow editor, in English and French; the APK served at `/client.apk`                                                                                                                                                                                                                                                                                                 |
+| Mobile      | The server address, email sign-up and sign-in, sign-out; the screen design is in [docs/design/mobile](docs/design/mobile/README.md)                                                                                                                                                                                                                                                                                                             |
+| Coming next | Real services, actions, reactions, the client screens                                                                                                                                                                                                                                                                                                                                                                                           |
 
 ## Repository layout
 
@@ -78,14 +78,18 @@ bun install
 
 A single install at the root: the repository is a Bun workspace with a single `bun.lock`. It also sets up the git hooks (husky).
 
-The server needs PostgreSQL, Redis and an SMTP server. Copy the two environment files, fill `BETTER_AUTH_SECRET` in `apps/api/.env` and in the root `.env` (`openssl rand -base64 32`; the server does not start without it), start the three containers and apply the migrations:
+The server needs PostgreSQL, Redis and an SMTP server. Copy the three environment files, fill `BETTER_AUTH_SECRET` in `apps/api/.env` and in the root `.env` (`openssl rand -base64 32`; the server does not start without it), start the three containers and apply the migrations:
 
 ```bash
 cp .env.example .env
 cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env
 docker compose up -d postgres redis mailpit
 bun run --cwd apps/api db:migrate
+bun run --cwd apps/api db:generate
 ```
+
+`apps/web/.env` gives the web client the address of the API (`NEXT_PUBLIC_API_URL`). `db:generate` writes the Prisma client to `apps/api/generated/`, which the seed and the server import; run it again after any change to the Prisma schema.
 
 ```bash
 bun run db:seed
@@ -97,7 +101,7 @@ Writes the development data to that database: one account that can sign in (`dev
 bun run dev
 ```
 
-Starts the three apps: the API on <http://localhost:8080> (try `/health/live`), the web client on <http://localhost:8081>, and the Expo dev server for the mobile client. The emails the server sends are in Mailpit, at <http://localhost:8025>. To run only one, filter with Turborepo:
+Starts the three apps: the API on <http://localhost:8080> (try `/health/live`), the web client on <http://localhost:8081>, and the Expo dev server for the mobile client on port 8082, since the web client holds 8081. The emails the server sends are in Mailpit, at <http://localhost:8025>. To run only one, filter with Turborepo:
 
 ```bash
 bunx turbo run dev --filter=@area/api
@@ -158,16 +162,16 @@ docker compose up --build
 
 The values of `.env.example` start a local stack as they are, except `BETTER_AUTH_SECRET`: make your own (`openssl rand -base64 32`), since it signs the sessions and encrypts the tokens of the services users plug in. Compose refuses to start when it is empty. Changing it signs everyone out and leaves the stored tokens unreadable: users plug their services in again (see [SEC-CRYPTO](docs/features/SEC-CRYPTO.md#key)).
 
-| Service         | Role                                                          | Port                    | Healthy when                    |
-| --------------- | ------------------------------------------------------------- | ----------------------- | ------------------------------- |
-| `server`        | API                                                           | 8080                    | `GET /health/ready` answers 200 |
-| `worker`        | Takes the workflow runs from the Redis queue                  |                         | it listens to the queue         |
-| `client_web`    | Web client, served by nginx; exposes the APK at `/client.apk` | 8081                    | nginx answers on `/`            |
-| `client_mobile` | Builds the Android APK, copies it to the shared volume, exits |                         | exits, no healthcheck           |
-| `postgres`      | Database, credentials read from `.env`                        | 5432                    | `pg_isready` succeeds           |
-| `migrate`       | Applies the pending Prisma migrations, then exits             |                         | exits, no healthcheck           |
-| `redis`         | Job queue of the worker                                       | 6379                    | `redis-cli ping` answers        |
-| `mailpit`       | Catches the emails the server sends, with a web interface     | 8025 (web), 1025 (SMTP) | its own `readyz` check succeeds |
+| Service         | Role                                                                | Port                    | Healthy when                    |
+| --------------- | ------------------------------------------------------------------- | ----------------------- | ------------------------------- |
+| `server`        | API, with its OpenAPI description at `/docs` (JSON at `/docs/json`) | 8080                    | `GET /health/ready` answers 200 |
+| `worker`        | Takes the workflow runs from the Redis queue                        |                         | it listens to the queue         |
+| `client_web`    | Web client, served by nginx; exposes the APK at `/client.apk`       | 8081                    | nginx answers on `/`            |
+| `client_mobile` | Builds the Android APK, copies it to the shared volume, exits       |                         | exits, no healthcheck           |
+| `postgres`      | Database, credentials read from `.env`                              | 5432                    | `pg_isready` succeeds           |
+| `migrate`       | Applies the pending Prisma migrations, then exits                   |                         | exits, no healthcheck           |
+| `redis`         | Job queue of the worker                                             | 6379                    | `redis-cli ping` answers        |
+| `mailpit`       | Catches the emails the server sends, with a web interface           | 8025 (web), 1025 (SMTP) | its own `readyz` check succeeds |
 
 `postgres`, `redis` and `mailpit` only listen on `127.0.0.1`.
 
@@ -191,10 +195,12 @@ The migrations are applied on every `docker compose up`, with no manual command:
 The three Dockerfiles (`apps/*/docker/Dockerfile`) use the repository root as their build context. The API one also builds the worker, with `--target worker`. To get the APK alone:
 
 ```bash
-docker build -f apps/mobile/docker/Dockerfile --target apk --output . .
+docker build --platform linux/amd64 -f apps/mobile/docker/Dockerfile --target apk --output . .
 ```
 
 The APK is a release build signed with the debug key generated by Expo, for the `arm64-v8a` and `x86_64` ABIs.
+
+`client_mobile` is built for `linux/amd64`, since the Android SDK tools for Linux ship only as x86_64 binaries. On an Apple Silicon Mac, Docker runs that build under emulation: give Docker Desktop more memory first (Settings → Resources). With 3.25 GB the Gradle build ran out of memory; with 10 GB it finished in about 40 minutes.
 
 ## CI
 

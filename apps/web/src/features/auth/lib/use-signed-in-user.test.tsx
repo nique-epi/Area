@@ -25,7 +25,7 @@ let answer: Reply;
 async function startServer() {
   server = await startApiServer({
     'GET /api/auth/get-session': () => answer,
-    'GET /workflows': () => ({ status: 200, body: [] }),
+    'GET /workflows': () => ({ status: 200, body: { workflows: [] } }),
   });
   setApiBaseUrl(server.url);
 }
