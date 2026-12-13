@@ -9,18 +9,22 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   Res,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiCookieAuth,
   ApiCreatedResponse,
+  ApiExtraModels,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
+  getSchemaPath,
 } from '@nestjs/swagger';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
 import type { Response } from 'express';
@@ -32,11 +36,30 @@ import { LibraryService } from '@/workflows/library/services/library.service.ts'
 import {
   type CreateWorkflowInput,
   createWorkflowSchema,
+  InvalidIdDto,
   InvalidRequestDto,
+  type RunPageInput,
+  runPageSchema,
   type UpdateWorkflowInput,
   updateWorkflowSchema,
   WorkflowDto,
+  WorkflowRunDto,
+  WorkflowRunListDto,
 } from '@/workflows/library/validators/library.dto.ts';
+import {
+  encodeRunCursor,
+  RUN_PAGE_DEFAULT_LIMIT,
+  RUN_PAGE_MAX_LIMIT,
+  type WorkflowRun,
+} from '@/workflows/runs/index.ts';
+
+const presentRun = ({
+  id,
+  status,
+  startedAt,
+  endedAt,
+  error,
+}: WorkflowRun): WorkflowRunDto => ({ id, status, startedAt, endedAt, error });
 
 const present = ({
   id,
@@ -113,6 +136,49 @@ export class LibraryController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<WorkflowDto> {
     return present(await this.library.get(id, session.user.id));
+  }
+
+  @Get(':id/runs')
+  @ApiOperation({ summary: 'List the runs of a workflow, newest first' })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    schema: {
+      type: 'integer',
+      minimum: 1,
+      maximum: RUN_PAGE_MAX_LIMIT,
+      default: RUN_PAGE_DEFAULT_LIMIT,
+    },
+  })
+  @ApiQuery({
+    name: 'cursor',
+    required: false,
+    type: String,
+    description: 'The nextCursor of the previous page',
+  })
+  @ApiOkResponse({ type: WorkflowRunListDto })
+  @ApiExtraModels(InvalidRequestDto, InvalidIdDto)
+  @ApiBadRequestResponse({
+    description:
+      'limit, cursor or a query key is refused, and problems says which; an id that is not a UUID gets a body without problems',
+    schema: {
+      oneOf: [
+        { $ref: getSchemaPath(InvalidRequestDto) },
+        { $ref: getSchemaPath(InvalidIdDto) },
+      ],
+    },
+  })
+  @ApiNotFoundResponse(UNKNOWN)
+  async listRuns(
+    @Session() session: UserSession<Auth>,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query({ schema: runPageSchema }) query: RunPageInput,
+  ): Promise<WorkflowRunListDto> {
+    const page = await this.library.listRuns(id, session.user.id, query);
+    return {
+      runs: page.runs.map(presentRun),
+      nextCursor: page.next && encodeRunCursor(page.next),
+    };
   }
 
   @Patch(':id')

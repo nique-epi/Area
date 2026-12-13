@@ -53,6 +53,8 @@ jobs:
       # The client is committed: a route or DTO change must come with the
       # regenerated client, or the web and mobile call an API that no longer exists.
       - name: Check the generated API client is up to date
+        env:
+          BETTER_AUTH_SECRET: ci-only-secret-for-the-openapi-export-0123456789
         run: |
           bun run api-client:generate
           git status --porcelain -- packages/api-client
