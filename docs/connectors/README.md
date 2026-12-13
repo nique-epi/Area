@@ -192,7 +192,9 @@ lève `ServiceNotConnectedError`, que le connecteur transforme en `RunError`.
   salon hors de ces serveurs, ou sans serveur, est refusé. Un message ne notifie personne
   (`allowed_mentions` vide) et ne dépasse pas 2 000 caractères.
 
-Les refus deviennent une `RunError`, dont le message est montré au propriétaire :
+Les refus deviennent une `RunError`. Dans une réaction, le run échoue et son message est montré au
+propriétaire. Dans `issue_opened`, c'est le poll qui échoue, chaque minute, sans lancer de run : le
+propriétaire ne voit rien et le workflow ne se déclenche jamais.
 
 | Cas                                                  | GitHub                              | Discord               |
 | ---------------------------------------------------- | ----------------------------------- | --------------------- |
@@ -201,6 +203,7 @@ Les refus deviennent une `RunError`, dont le message est montré au propriétair
 | Salon d'un serveur que l'utilisateur n'a pas apporté | —                                   | oui                   |
 | Texte de plus de 2 000 caractères                    | —                                   | oui                   |
 | `DISCORD_BOT_TOKEN` vide                             | —                                   | oui                   |
+| Statut `400`                                         | service indisponible                | un message            |
 | Statut `401`, `403`, `404` ou `429`                  | un message par statut               | un message par statut |
 | Statut `410` ou `422`                                | un message par statut               | —                     |
 | Autre statut d'erreur                                | service indisponible                | service indisponible  |
