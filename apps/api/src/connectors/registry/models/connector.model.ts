@@ -52,6 +52,13 @@ export type ReactionCall = {
   userId: string;
 };
 
+/** One action to look at for the owner of a workflow. */
+export type ActionCall = {
+  action: string;
+  parameters: PublishedValues;
+  userId: string;
+};
+
 /** Something an action saw on its service, which starts one run. */
 export type DetectedEvent = {
   externalId: string;
@@ -63,9 +70,6 @@ export interface ServiceConnector {
   readonly definition: ServiceDefinition;
 
   /** Asks the service what one of its actions saw, for the parameters of a workflow. */
-  detect?(
-    actionId: string,
-    parameters: PublishedValues,
-  ): Promise<DetectedEvent[]>;
+  detect?(call: ActionCall): Promise<DetectedEvent[]>;
   react?(call: ReactionCall): Promise<PublishedValues>;
 }

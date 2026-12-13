@@ -1,5 +1,6 @@
 export { Connector } from '@/connectors/registry/decorators/connector.decorator.ts';
 export type {
+  ActionCall,
   DetectedEvent,
   NodeDefinition,
   ParameterProperty,

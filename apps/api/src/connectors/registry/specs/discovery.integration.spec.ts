@@ -88,7 +88,11 @@ describe('RegistryService discovery', () => {
   it('refuses to ask a connector that detects nothing what its action saw', async () => {
     const moduleRef = await bootRegistry(FakeConnectorsModule);
     expect(() =>
-      moduleRef.get(RegistryService).detect('clock', 'minute_elapsed', {}),
+      moduleRef.get(RegistryService).detect('clock', {
+        action: 'minute_elapsed',
+        parameters: {},
+        userId: 'owner',
+      }),
     ).toThrow(ActionNotSupportedError);
     await moduleRef.close();
   });
@@ -99,9 +103,11 @@ describe('RegistryService discovery', () => {
     moduleRef.get(EchoConnector).received.set('general', [event]);
 
     expect(
-      await moduleRef
-        .get(RegistryService)
-        .detect('echo', 'message_received', { channel: 'general' }),
+      await moduleRef.get(RegistryService).detect('echo', {
+        action: 'message_received',
+        parameters: { channel: 'general' },
+        userId: 'owner',
+      }),
     ).toEqual([event]);
     await moduleRef.close();
   });
