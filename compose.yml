@@ -95,6 +95,7 @@ services:
 
   # Builds the Android APK, copies it to the shared volume and exits.
   client_mobile:
+    platform: linux/amd64
     build:
       context: .
       dockerfile: apps/mobile/docker/Dockerfile
