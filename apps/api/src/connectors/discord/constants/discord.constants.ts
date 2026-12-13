@@ -12,7 +12,15 @@ export const DISCORD_TIMEOUT_MS = 10_000;
 
 export const DISCORD_MESSAGE_MAX_LENGTH = 2_000;
 
+export const MESSAGE_PAGE_SIZE = 50;
+
+export const USER_MESSAGE_TYPES: ReadonlySet<number> = new Set([0, 19]);
+
 export const SNOWFLAKE_PATTERN = /^\d{17,20}$/;
+
+export const DiscordAction = {
+  messagePosted: 'message_posted',
+} as const;
 
 export const DiscordReaction = {
   sendMessage: 'send_message',
@@ -29,9 +37,9 @@ export const DISCORD_RUN_ERRORS = {
   badRequest: 'Discord refused the message: check that its text is not empty',
   unauthorized: 'Discord refused the token of the AREA bot',
   forbidden:
-    'The AREA bot may not write in this channel: check its permissions there',
+    'The AREA bot lacks a permission in this channel: check its permissions there',
   notFound: 'Discord found no such channel',
-  rateLimited: 'Discord asked AREA to slow down: the message was not sent',
+  rateLimited: 'Discord asked AREA to slow down',
   unavailable: 'Discord did not answer the request',
 } as const;
 

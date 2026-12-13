@@ -10,6 +10,7 @@ import {
   DISCORD_RUN_ERRORS,
 } from '@/connectors/discord/constants/discord.constants.ts';
 import { DiscordModule } from '@/connectors/discord/index.ts';
+import type { DiscordMessage } from '@/connectors/discord/models/discord.model.ts';
 import {
   RegistryModule,
   RegistryService,
@@ -29,12 +30,25 @@ const SERVER_OF_CHANNEL: Record<string, string | undefined> = {
   [OTHER_CHANNEL]: OTHER_SERVER,
 };
 
+const message = (
+  id: string,
+  fields: Partial<DiscordMessage> = {},
+): DiscordMessage => ({
+  id,
+  channel_id: OWN_CHANNEL,
+  type: 0,
+  content: 'The app crashes on start',
+  author: { id: '400000000000000001', username: 'alice' },
+  ...fields,
+});
+
 describe('Discord connector', () => {
   let moduleRef: TestingModule;
   let prisma: PrismaService;
   let registry: RegistryService;
   const discord = {
     channel: vi.fn<DiscordClient['channel']>(),
+    messages: vi.fn<DiscordClient['messages']>(),
     createMessage: vi.fn<DiscordClient['createMessage']>(),
   };
 
@@ -53,6 +67,13 @@ describe('Discord connector', () => {
       userId,
     });
 
+  const watch = (userId: string, channel: string) =>
+    registry.detect('discord', {
+      action: 'message_posted',
+      parameters: { channel },
+      userId,
+    });
+
   beforeAll(async () => {
     moduleRef = await Test.createTestingModule({
       imports: [DatabaseModule, RegistryModule, DiscordModule],
@@ -68,17 +89,21 @@ describe('Discord connector', () => {
   beforeEach(async () => {
     await truncateDatabase(prisma);
     discord.channel.mockReset();
+    discord.messages.mockReset();
     discord.createMessage.mockReset();
     discord.channel.mockImplementation((id) =>
       Promise.resolve({ id, guild_id: SERVER_OF_CHANNEL[id] }),
     );
     let sent = 0;
-    discord.createMessage.mockImplementation((channelId) => {
+    discord.createMessage.mockImplementation((channelId, content) => {
       sent += 1;
-      return Promise.resolve({
-        id: `30000000000000000${sent}`,
-        channel_id: channelId,
-      });
+      return Promise.resolve(
+        message(`30000000000000000${sent}`, {
+          channel_id: channelId,
+          content,
+          author: { id: '500000000000000001', username: 'AREA', bot: true },
+        }),
+      );
     });
   });
 
@@ -108,6 +133,75 @@ describe('Discord connector', () => {
       await send(userId, OWN_CHANNEL, 'a'.repeat(DISCORD_MESSAGE_MAX_LENGTH));
 
       expect(discord.createMessage).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('message in a channel', () => {
+    it('lists the messages of a channel of the owner, and publishes those people wrote, oldest first', async () => {
+      const userId = await ownerOfServer();
+      discord.messages.mockResolvedValue([
+        message('300000000000000004', {
+          author: { id: '500000000000000001', username: 'AREA', bot: true },
+        }),
+        message('300000000000000003', {
+          content: 'Fixed by restarting',
+          author: { id: '400000000000000002', username: 'bob' },
+        }),
+        message('300000000000000002', { type: 7, content: '' }),
+        message('300000000000000001'),
+      ]);
+
+      const events = await watch(userId, OWN_CHANNEL);
+
+      expect(discord.messages).toHaveBeenCalledExactlyOnceWith(OWN_CHANNEL);
+      expect(events).toEqual([
+        {
+          externalId: '300000000000000001',
+          published: {
+            message: '300000000000000001',
+            text: 'The app crashes on start',
+            author: 'alice',
+            url: `https://discord.com/channels/${OWN_SERVER}/${OWN_CHANNEL}/300000000000000001`,
+          },
+        },
+        {
+          externalId: '300000000000000003',
+          published: {
+            message: '300000000000000003',
+            text: 'Fixed by restarting',
+            author: 'bob',
+            url: `https://discord.com/channels/${OWN_SERVER}/${OWN_CHANNEL}/300000000000000003`,
+          },
+        },
+      ]);
+    });
+
+    it('refuses to read a channel of a server another user added the bot to', async () => {
+      await ownerOfServer(OTHER_SERVER);
+      const userId = await ownerOfServer();
+
+      await expect(watch(userId, OTHER_CHANNEL)).rejects.toThrow(
+        new RunError(DISCORD_RUN_ERRORS.foreignChannel),
+      );
+      expect(discord.messages).not.toHaveBeenCalled();
+    });
+
+    it('refuses a user who never added the bot, without asking Discord', async () => {
+      const userId = (await UserFixture.create(prisma)).id;
+
+      await expect(watch(userId, OWN_CHANNEL)).rejects.toThrow(
+        new RunError(DISCORD_RUN_ERRORS.notConnected),
+      );
+      expect(discord.channel).not.toHaveBeenCalled();
+    });
+
+    it('tells the owner when the bot may not read the channel', async () => {
+      const userId = await ownerOfServer();
+      discord.messages.mockRejectedValue(new DiscordApiError(403));
+
+      await expect(watch(userId, OWN_CHANNEL)).rejects.toThrow(
+        new RunError(DISCORD_RUN_ERRORS.forbidden),
+      );
     });
   });
 

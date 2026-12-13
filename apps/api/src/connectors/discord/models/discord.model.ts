@@ -4,8 +4,11 @@ export type DiscordChannel = {
   guild_id?: string;
 };
 
-/** A message as Discord answers its creation. */
+/** A message as Discord lists it or answers its creation; `content` is empty without the Message Content intent. */
 export type DiscordMessage = {
   id: string;
   channel_id: string;
+  type: number;
+  content: string;
+  author: { id: string; username: string; bot?: boolean };
 };
