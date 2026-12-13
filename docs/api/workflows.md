@@ -9,7 +9,7 @@ is in [Workflow definition](../workflows/README.md).
 | Route                     | Body                               | Success                                         | Errors        |
 | ------------------------- | ---------------------------------- | ----------------------------------------------- | ------------- |
 | `POST /workflows`         | `{ name, definition, enabled? }`   | `201`, the workflow, `Location: /workflows/:id` | 400, 401      |
-| `GET /workflows`          | —                                  | `200`, the user's workflows, newest first       | 401           |
+| `GET /workflows`          | —                                  | `200`, `{ workflows }`, newest first            | 401           |
 | `GET /workflows/:id`      | —                                  | `200`, the workflow                             | 400, 401, 404 |
 | `GET /workflows/:id/runs` | query `limit?`, `cursor?`          | `200`, `{ runs, nextCursor }`, newest first     | 400, 401, 404 |
 | `PATCH /workflows/:id`    | `{ name?, definition?, enabled? }` | `200`, the workflow                             | 400, 401, 404 |
@@ -18,8 +18,11 @@ is in [Workflow definition](../workflows/README.md).
 A workflow answers `{ id, name, definition, enabled, createdAt, updatedAt }`. `name` is 1 to 100
 characters once trimmed. `enabled` defaults to `true` at creation. A `PATCH` changes only the fields
 it sends; a body key that is not listed is refused. `updatedAt` is the last change of the name or of
-the definition: turning a workflow on or off leaves it as it is. A definition holds 50 nodes at
-most, and a text parameter or a condition's text value 4000 characters at most.
+the definition: turning a workflow on or off leaves it as it is. The list answers
+`{ workflows: [...] }`, an object like `GET /services`, so a field can be added beside the list
+later. Two workflows created at the same instant come out by descending id, so the order never
+changes between two calls. A definition holds 50 nodes at most, and a text parameter or a
+condition's text value 4000 characters at most.
 
 ## Run history
 

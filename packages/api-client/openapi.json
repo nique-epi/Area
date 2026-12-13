@@ -454,10 +454,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/WorkflowDto"
-                  }
+                  "$ref": "#/components/schemas/WorkflowListDto"
                 }
               }
             }
@@ -6372,6 +6369,20 @@
           "error",
           "message",
           "problems"
+        ]
+      },
+      "WorkflowListDto": {
+        "type": "object",
+        "properties": {
+          "workflows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowDto"
+            }
+          }
+        },
+        "required": [
+          "workflows"
         ]
       },
       "InvalidIdDto": {
