@@ -78,7 +78,7 @@ bun install
 
 A single install at the root: the repository is a Bun workspace with a single `bun.lock`. It also sets up the git hooks (husky).
 
-The server needs PostgreSQL, Redis and an SMTP server. Copy the two environment files, fill `BETTER_AUTH_SECRET` in `apps/api/.env` and in the root `.env` (`openssl rand -base64 32`; the server does not start without it), start the three containers and apply the migrations:
+The server needs PostgreSQL, Redis and an SMTP server. Copy the three environment files, fill `BETTER_AUTH_SECRET` in `apps/api/.env` and in the root `.env` (`openssl rand -base64 32`; the server does not start without it), start the three containers and apply the migrations:
 
 ```bash
 cp .env.example .env
