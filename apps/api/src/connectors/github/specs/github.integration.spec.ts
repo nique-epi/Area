@@ -30,6 +30,7 @@ const openedIssue: GithubIssue = {
   html_url: 'https://github.com/area/app/issues/12',
   user: { login: 'alice' },
   labels: [{ name: 'bug' }],
+  created_at: '2026-12-13T10:00:00Z',
 };
 
 const mergedPullRequest: GithubPullRequest = {
@@ -208,7 +209,6 @@ describe('GitHub connector', () => {
   describe('create an issue', () => {
     beforeEach(() => {
       github.createIssue.mockResolvedValue({
-        id: 2_003,
         number: 14,
         html_url: 'https://github.com/area/app/issues/14',
       });

@@ -34,7 +34,11 @@ const labelName = (label: GithubIssue['labels'][number]) =>
 export function openedIssues(listed: GithubIssue[]): DetectedEvent[] {
   return listed
     .filter((issue) => issue.pull_request === undefined)
-    .toReversed()
+    .toSorted(
+      (first, second) =>
+        first.created_at.localeCompare(second.created_at) ||
+        first.number - second.number,
+    )
     .map((issue) => ({
       externalId: String(issue.id),
       published: {

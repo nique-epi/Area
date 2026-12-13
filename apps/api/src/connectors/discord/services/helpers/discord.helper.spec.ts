@@ -1,5 +1,11 @@
 import { DISCORD_RUN_ERRORS } from '@/connectors/discord/constants/discord.constants.ts';
 import type { DiscordMessage } from '@/connectors/discord/models/discord.model.ts';
+import {
+  channelIdOf,
+  discordFailure,
+  messageUrl,
+  postedMessages,
+} from '@/connectors/discord/services/helpers/discord.helper.ts';
 
 const message = (
   id: string,
@@ -9,15 +15,9 @@ const message = (
   channel_id: '222',
   type: 0,
   content: 'Hello',
-  author: { id: '444', username: 'alice' },
+  author: { username: 'alice' },
   ...fields,
 });
-import {
-  channelIdOf,
-  discordFailure,
-  messageUrl,
-  postedMessages,
-} from '@/connectors/discord/services/helpers/discord.helper.ts';
 
 describe('channelIdOf', () => {
   it.each(['12345678901234567', '12345678901234567890'])(
@@ -76,10 +76,19 @@ describe('postedMessages', () => {
 
   it('gives the oldest message first, while Discord lists the newest first', () => {
     expect(
-      postedMessages([message('3'), message('2'), message('1')], '111').map(
-        ({ externalId }) => externalId,
-      ),
-    ).toEqual(['1', '2', '3']);
+      postedMessages(
+        [
+          message('300000000000000010'),
+          message('300000000000000009'),
+          message('300000000000000002'),
+        ],
+        '111',
+      ).map(({ externalId }) => externalId),
+    ).toEqual([
+      '300000000000000002',
+      '300000000000000009',
+      '300000000000000010',
+    ]);
   });
 
   it('keeps a reply to a message', () => {
@@ -89,7 +98,7 @@ describe('postedMessages', () => {
   it.each([
     [
       'a bot, the AREA bot included',
-      { author: { id: '9', username: 'AREA', bot: true } },
+      { author: { username: 'AREA', bot: true } },
     ],
     ['Discord itself, such as a member joining', { type: 7 }],
     ['Discord itself, such as a pinned message', { type: 6 }],

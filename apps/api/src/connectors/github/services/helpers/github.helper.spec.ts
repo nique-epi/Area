@@ -18,6 +18,7 @@ const issue = (fields: Partial<GithubIssue> = {}): GithubIssue => ({
   html_url: 'https://github.com/area/app/issues/7',
   user: { login: 'octocat' },
   labels: [{ name: 'bug' }, 'urgent'],
+  created_at: '2026-12-13T10:00:00Z',
   ...fields,
 });
 
@@ -93,9 +94,11 @@ describe('openedIssues', () => {
 
   it('gives the oldest issue first, while GitHub lists the newest first', () => {
     expect(
-      openedIssues([issue({ id: 3 }), issue({ id: 2 }), issue({ id: 1 })]).map(
-        ({ externalId }) => externalId,
-      ),
+      openedIssues([
+        issue({ id: 3, number: 9, created_at: '2026-12-13T10:00:00Z' }),
+        issue({ id: 2, number: 8, created_at: '2026-12-13T10:00:00Z' }),
+        issue({ id: 1, number: 7, created_at: '2026-12-13T09:59:59Z' }),
+      ]).map(({ externalId }) => externalId),
     ).toEqual(['1', '2', '3']);
   });
 

@@ -38,7 +38,7 @@ export function postedMessages(
     .filter(
       (message) => USER_MESSAGE_TYPES.has(message.type) && !message.author.bot,
     )
-    .toReversed()
+    .toSorted((first, second) => Number(BigInt(first.id) - BigInt(second.id)))
     .map((message) => ({
       externalId: message.id,
       published: {

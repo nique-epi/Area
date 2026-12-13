@@ -175,20 +175,22 @@ export class GithubConnector implements ServiceConnector {
     userId,
   }: ActionCall): Promise<DetectedEvent[]> {
     if (action === GithubAction.issueOpened) {
-      const repository = this.repository(parameters.repository);
-      return this.attempt(async () => {
-        const token = await this.token(userId);
-        return openedIssues(await this.client.listIssues(token, repository));
-      });
+      return this.onRepository(
+        userId,
+        parameters.repository,
+        async (token, repository) =>
+          openedIssues(await this.client.listIssues(token, repository)),
+      );
     }
     if (action === GithubAction.pullRequestMerged) {
-      const repository = this.repository(parameters.repository);
-      return this.attempt(async () => {
-        const token = await this.token(userId);
-        return mergedPullRequests(
-          await this.client.listClosedPullRequests(token, repository),
-        );
-      });
+      return this.onRepository(
+        userId,
+        parameters.repository,
+        async (token, repository) =>
+          mergedPullRequests(
+            await this.client.listClosedPullRequests(token, repository),
+          ),
+      );
     }
     throw new ActionNotSupportedError(GITHUB_SERVICE_ID, action);
   }
@@ -199,42 +201,53 @@ export class GithubConnector implements ServiceConnector {
     userId,
   }: ReactionCall): Promise<PublishedValues> {
     if (reaction === GithubReaction.comment) {
-      const repository = this.repository(parameters.repository);
-      return this.attempt(async () => {
-        const comment = await this.client.createComment(
-          await this.token(userId),
-          repository,
-          Number(parameters.issue),
-          String(parameters.text),
-        );
-        return { url: comment.html_url };
-      });
+      return this.onRepository(
+        userId,
+        parameters.repository,
+        async (token, repository) => {
+          const comment = await this.client.createComment(
+            token,
+            repository,
+            Number(parameters.issue),
+            String(parameters.text),
+          );
+          return { url: comment.html_url };
+        },
+      );
     }
     if (reaction === GithubReaction.createIssue) {
-      const repository = this.repository(parameters.repository);
-      return this.attempt(async () => {
-        const issue = await this.client.createIssue(
-          await this.token(userId),
-          repository,
-          String(parameters.title),
-          typeof parameters.body === 'string' ? parameters.body : '',
-        );
-        return { number: issue.number, url: issue.html_url };
-      });
+      return this.onRepository(
+        userId,
+        parameters.repository,
+        async (token, repository) => {
+          const issue = await this.client.createIssue(
+            token,
+            repository,
+            String(parameters.title),
+            String(parameters.body ?? ''),
+          );
+          return { number: issue.number, url: issue.html_url };
+        },
+      );
     }
     throw new ReactionNotSupportedError(GITHUB_SERVICE_ID, reaction);
   }
 
-  private repository(value: unknown): Repository {
+  private onRepository<T>(
+    userId: string,
+    value: unknown,
+    call: (token: string, repository: Repository) => Promise<T>,
+  ): Promise<T> {
     const repository = repositoryOf(value);
     if (!repository) {
       throw new RunError(GITHUB_RUN_ERRORS.invalidRepository);
     }
-    return repository;
-  }
-
-  private token(userId: string): Promise<string> {
-    return this.connections.accessToken(userId, GITHUB_SERVICE_ID);
+    return this.attempt(async () =>
+      call(
+        await this.connections.accessToken(userId, GITHUB_SERVICE_ID),
+        repository,
+      ),
+    );
   }
 
   private async attempt<T>(call: () => Promise<T>): Promise<T> {

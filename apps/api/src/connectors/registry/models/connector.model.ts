@@ -69,7 +69,7 @@ export type DetectedEvent = {
 export interface ServiceConnector {
   readonly definition: ServiceDefinition;
 
-  /** Asks the service what one of its actions saw, for the parameters of a workflow. */
+  /** Asks the service what one of its actions saw, for the parameters of a workflow, oldest first. */
   detect?(call: ActionCall): Promise<DetectedEvent[]>;
   react?(call: ReactionCall): Promise<PublishedValues>;
 }

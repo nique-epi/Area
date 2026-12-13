@@ -10,6 +10,7 @@ export type GithubIssue = {
   html_url: string;
   user: { login: string } | null;
   labels: (string | { name?: string })[];
+  created_at: string;
   pull_request?: object;
 };
 
@@ -28,7 +29,6 @@ export type GithubPullRequest = {
 
 /** An issue as GitHub answers its creation. */
 export type GithubCreatedIssue = {
-  id: number;
   number: number;
   html_url: string;
 };

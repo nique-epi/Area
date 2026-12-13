@@ -10,5 +10,5 @@ export type DiscordMessage = {
   channel_id: string;
   type: number;
   content: string;
-  author: { id: string; username: string; bot?: boolean };
+  author: { username: string; bot?: boolean };
 };

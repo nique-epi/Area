@@ -38,7 +38,7 @@ const message = (
   channel_id: OWN_CHANNEL,
   type: 0,
   content: 'The app crashes on start',
-  author: { id: '400000000000000001', username: 'alice' },
+  author: { username: 'alice' },
   ...fields,
 });
 
@@ -101,7 +101,7 @@ describe('Discord connector', () => {
         message(`30000000000000000${sent}`, {
           channel_id: channelId,
           content,
-          author: { id: '500000000000000001', username: 'AREA', bot: true },
+          author: { username: 'AREA', bot: true },
         }),
       );
     });
@@ -141,11 +141,11 @@ describe('Discord connector', () => {
       const userId = await ownerOfServer();
       discord.messages.mockResolvedValue([
         message('300000000000000004', {
-          author: { id: '500000000000000001', username: 'AREA', bot: true },
+          author: { username: 'AREA', bot: true },
         }),
         message('300000000000000003', {
           content: 'Fixed by restarting',
-          author: { id: '400000000000000002', username: 'bob' },
+          author: { username: 'bob' },
         }),
         message('300000000000000002', { type: 7, content: '' }),
         message('300000000000000001'),
