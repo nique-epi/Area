@@ -3,7 +3,9 @@ import { Test } from '@nestjs/testing';
 import { Connector } from '@/connectors/registry/decorators/connector.decorator.ts';
 import { RegistryModule } from '@/connectors/registry/registry.module.ts';
 import {
+  ActionNotSupportedError,
   ConnectorDefinitionError,
+  ReactionNotSupportedError,
   RegistryService,
   UnknownServiceError,
 } from '@/connectors/registry/services/registry.service.ts';
@@ -68,6 +70,39 @@ describe('RegistryService discovery', () => {
     expect(() => moduleRef.get(RegistryService).get('github')).toThrow(
       UnknownServiceError,
     );
+    await moduleRef.close();
+  });
+
+  it('refuses a reaction asked of a connector that carries none out', async () => {
+    const moduleRef = await bootRegistry(FakeConnectorsModule);
+    expect(() =>
+      moduleRef.get(RegistryService).react('clock', {
+        reaction: 'send_message',
+        parameters: { channel: 'general', text: 'Heard' },
+        userId: 'owner',
+      }),
+    ).toThrow(ReactionNotSupportedError);
+    await moduleRef.close();
+  });
+
+  it('refuses to ask a connector that detects nothing what its action saw', async () => {
+    const moduleRef = await bootRegistry(FakeConnectorsModule);
+    expect(() =>
+      moduleRef.get(RegistryService).detect('clock', 'minute_elapsed', {}),
+    ).toThrow(ActionNotSupportedError);
+    await moduleRef.close();
+  });
+
+  it('asks the connector of the service what its action saw', async () => {
+    const moduleRef = await bootRegistry(FakeConnectorsModule);
+    const event = { externalId: 'message-1', published: { text: 'hello' } };
+    moduleRef.get(EchoConnector).received.set('general', [event]);
+
+    expect(
+      await moduleRef
+        .get(RegistryService)
+        .detect('echo', 'message_received', { channel: 'general' }),
+    ).toEqual([event]);
     await moduleRef.close();
   });
 

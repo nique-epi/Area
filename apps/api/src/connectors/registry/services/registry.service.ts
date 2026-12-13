@@ -2,6 +2,9 @@ import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { DiscoveryService } from '@nestjs/core';
 import { CONNECTOR_KEY } from '@/connectors/registry/decorators/connector.decorator.ts';
 import type {
+  DetectedEvent,
+  PublishedValues,
+  ReactionCall,
   ServiceConnector,
   ServiceDefinition,
 } from '@/connectors/registry/models/connector.model.ts';
@@ -18,6 +21,30 @@ export class UnknownServiceError extends Error {
 
   constructor(readonly serviceId: string) {
     super(`no connector serves the service "${serviceId}"`);
+  }
+}
+
+/** Error thrown when a connector is asked what an action saw and cannot tell. */
+export class ActionNotSupportedError extends Error {
+  override readonly name = 'ActionNotSupportedError';
+
+  constructor(
+    readonly serviceId: string,
+    readonly action: string,
+  ) {
+    super(`the connector of "${serviceId}" does not detect "${action}"`);
+  }
+}
+
+/** Error thrown when a connector is asked for a reaction it cannot carry out. */
+export class ReactionNotSupportedError extends Error {
+  override readonly name = 'ReactionNotSupportedError';
+
+  constructor(
+    readonly serviceId: string,
+    readonly reaction: string,
+  ) {
+    super(`the connector of "${serviceId}" does not carry out "${reaction}"`);
   }
 }
 
@@ -51,6 +78,26 @@ export class RegistryService implements OnModuleInit {
       throw new UnknownServiceError(serviceId);
     }
     return connector;
+  }
+
+  detect(
+    serviceId: string,
+    action: string,
+    parameters: PublishedValues,
+  ): Promise<DetectedEvent[]> {
+    const connector = this.get(serviceId);
+    if (!connector.detect) {
+      throw new ActionNotSupportedError(serviceId, action);
+    }
+    return connector.detect(action, parameters);
+  }
+
+  react(serviceId: string, call: ReactionCall): Promise<PublishedValues> {
+    const connector = this.get(serviceId);
+    if (!connector.react) {
+      throw new ReactionNotSupportedError(serviceId, call.reaction);
+    }
+    return connector.react(call);
   }
 
   definitions(): ServiceDefinition[] {

@@ -59,7 +59,15 @@ const presentRun = ({
   startedAt,
   endedAt,
   error,
-}: WorkflowRun): WorkflowRunDto => ({ id, status, startedAt, endedAt, error });
+  failedNodeId,
+}: WorkflowRun): WorkflowRunDto => ({
+  id,
+  status,
+  startedAt,
+  endedAt,
+  error,
+  failedNodeId,
+});
 
 const present = ({
   id,

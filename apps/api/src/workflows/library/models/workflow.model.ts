@@ -8,3 +8,8 @@ export type WorkflowFields = {
   definition: WorkflowDefinition;
   enabled: boolean;
 };
+
+/** What an update writes: the owner's fields, and the watch to start over. */
+export type WorkflowChanges = Partial<WorkflowFields> & {
+  watchedTrigger?: null;
+};

@@ -20,7 +20,8 @@ This page tells you where to look when you need to change something. It describe
 | Workflow runs | Available |
 | Check of a workflow definition | Available |
 | Routes that save a workflow | Available |
-| Polling of an enabled workflow | Scheduled; the job that polls is not yet written |
+| Polling of an enabled workflow | Available |
+| Deduplication of detected events | Available |
 | Service connectors | Available |
 | `GET /about.json` and the catalogue `GET /services` | Available |
 | Real services, their Actions, hooks and REActions | Not yet written |
@@ -32,10 +33,9 @@ Which process does what? The same code starts as two processes, so a long job ne
 ```mermaid
 flowchart LR
   accTitle: The two processes of the server
-  accDescr: A client sends HTTP requests to the API process. The API schedules the polls of enabled workflows in Redis; the API queuing runs is planned and not wired yet. The worker process takes the jobs from Redis. Both processes read and write PostgreSQL, which the diagram leaves out.
+  accDescr: A client sends HTTP requests to the API process. The API schedules the polls of enabled workflows in Redis. The worker process takes the jobs from Redis: the polls, which queue runs, and the runs. Both processes read and write PostgreSQL, which the diagram leaves out.
   Clients["Clients"]:::client -- "HTTP" --> Api["API"]:::server
   Api -- "schedules polls" --> Redis[("Redis")]:::store
-  Api -. "queues runs: planned" .-> Redis
   Redis -- "jobs" --> Worker["Worker"]:::worker
   classDef client fill:#1d4ed8,stroke:#1d4ed8,color:#ffffff
   classDef server fill:#6d28d9,stroke:#6d28d9,color:#ffffff
@@ -48,7 +48,7 @@ flowchart LR
 | API | `bun run --cwd apps/api dev` | `server` |
 | Worker | `bun run --cwd apps/api dev:worker` | `worker` |
 
-Both processes read and write PostgreSQL. The API listens on port 8080 by default. The worker is a NestJS application without an HTTP server, and it is the only process that consumes the queue. The API schedules the polls of enabled workflows, but it does not import the runs module yet, so no route queues a run today: the dashed arrow is planned.
+Both processes read and write PostgreSQL. The API listens on port 8080 by default. The worker is a NestJS application without an HTTP server, and it is the only process that consumes the queue. The API schedules the polls of enabled workflows. The worker takes each poll and queues the runs itself; no route queues a run.
 
 In Docker Compose each process is its own service, built from the same image. Docker calls the API healthy once `GET /health/ready` answers 200. The worker has no route to call, so a probe asks Redis how many workers listen to the runs queue: it succeeds when one does, and fails when none does or Redis does not answer within 2 seconds. With several worker containers, one stopped worker would still read healthy while another listens.
 
@@ -120,7 +120,7 @@ flowchart LR
 
 A text parameter can reuse a value an earlier node publishes, written `{{ trigger.title }}`: the name of the node, a dot, a key that node declares. The reference is refused when the node does not come before on the path from the trigger, or does not publish that key, so a REAction of one branch never reads the other branch. Braces that hold anything else are refused, so nothing a user writes is ever evaluated as code.
 
-When a run reaches a REAction, each reference of its parameters is replaced by the value the named node published during that run. The value is copied once and never read again, so a published text that itself looks like a reference or like code is sent as it is. A reference that fills a whole parameter keeps the type of the value, so a published number can feed a number parameter; inside a sentence it becomes text. A value missing from the run, or published as null, fails the substitution instead of sending a text with a hole in it. Only the tests call this substitution today.
+When a run reaches a REAction, each reference of its parameters is replaced by the value the named node published during that run. The value is copied once and never read again, so a published text that itself looks like a reference or like code is sent as it is. A reference that fills a whole parameter keeps the type of the value, so a published number can feed a number parameter; inside a sentence it becomes text. A value missing from the run, or published as null, fails the substitution instead of sending a text with a hole in it. The worker does this substitution each time it executes a run.
 
 A refused definition is answered with status 400 and every problem at once, each with its place in the JSON and its reason. The workflow routes call this check before every write.
 
@@ -139,9 +139,28 @@ A signed-in user manages their workflows under `/workflows`: create, list, read,
 
 The definition is checked before any write, and every refused body, a definition or a name, answers 400 with the same list of problems: a definition's places start with `definition.`, so a client can point at the field.
 
-A workflow is created enabled unless the body says otherwise. Turning it off and on is a change of its `enabled` field, not a route of its own. An enabled workflow has one repeating poll of its trigger, every minute (**provisional**: the polling job will set the interval per service). The poll is scheduled before a workflow is turned on and removed after it is turned off or deleted, so a failure midway never leaves an enabled workflow unwatched; at worst a poll remains for a disabled or deleted workflow, which the polling job must skip. No worker takes these polls yet.
+A workflow is created enabled unless the body says otherwise. Turning it off and on is a change of its `enabled` field, not a route of its own. An enabled workflow has one repeating poll of its trigger, every minute (**provisional**: the polling job will set the interval per service). The poll is scheduled before a workflow is turned on and removed after it is turned off or deleted, so a failure midway never leaves an enabled workflow unwatched; at worst a poll remains for a disabled or deleted workflow, which the polling job skips.
 
 The routes, the shape of a 400 and the order of the polling calls are in the [Workflows API](https://github.com/nique-epi/area/blob/main/docs/api/workflows.md) reference.
+
+## From a poll to a run
+
+What happens every minute for an enabled workflow? The worker takes the poll, reads the workflow and asks the connector of its trigger what the action saw, with the parameters the user filled in. The connector answers a list of events, each with the identifier the service gives it and the values it publishes.
+
+| The poll finds | What it does |
+|---|---|
+| A trigger it polls for the first time since the workflow was turned on, or since the trigger changed | Records every event the service shows and queues nothing |
+| An event it never saw for this workflow and this trigger | Queues one run, then records the event |
+| An event already recorded | Nothing |
+| A disabled workflow | Nothing; the poll stays, since the workflow may be turned on at that instant |
+| No workflow with that identifier | Removes its own poll |
+| A stored definition the check refuses | Fails; the last 100 failed polls stay in Redis |
+
+The run of an event has an identifier computed from the workflow and the event, so queuing it twice adds one job. A worker that stops between queuing the run and recording the event therefore starts no second run at the next poll. Two workflows that see the same event each get their run. A recorded event is tied to what the trigger watches, so issue 42 of one repository and issue 42 of another are two events, even in one workflow whose trigger was changed.
+
+When the worker starts, it schedules the poll of every enabled workflow again, so polls lost with Redis come back; scheduling a poll that exists changes nothing. A poll that succeeded leaves no job behind.
+
+The reasons are in [ADR 0002](https://github.com/nique-epi/area/blob/main/docs/adr/0002-identite-et-deduplication-des-evenements.md), written in French. A connector of a real service must be imported by the API module and by the worker module: the API checks definitions against it, the worker calls it.
 
 ## A workflow run
 
@@ -150,20 +169,22 @@ What happens between queuing a run and its end? The runs service queues a run an
 ```mermaid
 sequenceDiagram
   accTitle: The life of a workflow run
-  accDescr: A caller asks the runs service to enqueue a run. The runs service adds a job to the Redis queue and returns the run identifier at once. Later the worker takes the job and calls the runs service to execute it, which writes the run as RUNNING, then as SUCCEEDED, in PostgreSQL.
+  accDescr: A caller asks the runs service to enqueue a run. The runs service adds a job to the Redis queue and returns the run identifier at once. Later the worker takes the job and calls the runs service to execute it, which writes the run as RUNNING in PostgreSQL, asks the connector of each REAction on the way to carry it out, then writes the run as SUCCEEDED or FAILED.
   participant C as Caller
   participant S as Runs service
   participant Q as Redis queue
   participant W as Worker
   participant D as PostgreSQL
-  C->>S: enqueue(workflowId)
+  participant N as Connector
+  C->>S: enqueue(workflowId, trigger)
   S->>Q: add job, id = run id
   S-->>C: run id
   Note over Q,W: later, in the worker process
   Q->>W: job
   W->>S: execute(job)
   S->>D: run RUNNING
-  S->>D: run SUCCEEDED
+  S->>N: react, once per REAction
+  S->>D: run SUCCEEDED or FAILED
 ```
 
 | In the diagram | What happens |
@@ -172,7 +193,8 @@ sequenceDiagram
 | id = run id | The job identifier is the run identifier, so a job delivered again takes back its run instead of creating a second one |
 | job | The worker consumes the queue |
 | run RUNNING | The `workflow_run` row is created, or taken back if it exists |
-| run SUCCEEDED | The row gets its end date |
+| react | The connector of the service carries out the REAction, with the parameters of the node once their references are replaced |
+| run SUCCEEDED or FAILED | The row gets its end date and, when a node stopped the run, the identifier of that node and the message of the error |
 
 Three guarantees follow, each covered by an integration test of the worker:
 
@@ -182,7 +204,19 @@ Three guarantees follow, each covered by an integration test of the worker:
 
 A finished job stays in Redis for 7 days, whether it succeeded or failed.
 
-Today executing a run only records it as started, then succeeded: it calls no service. Only the tests queue a run.
+### What executing a run does
+
+The caller queues a run with the values the trigger published, for example the title and the number of the issue that was opened. The worker then reads the workflow, checks its definition again against the catalogue, and follows the nodes from the trigger, each node naming the next one:
+
+- At a REAction, the references of its parameters are replaced, each value is checked against the type the catalogue declares for its parameter, and the connector of the service carries the REAction out for the owner of the workflow. What it publishes can be referenced by the nodes after it.
+- At a condition, the run continues with one branch only. No REAction of the other branch is carried out.
+- At a node without a successor, the run ends and is recorded as succeeded.
+
+A run stops on the first node that fails: a REAction the service refuses, a value missing from the run, a value of the wrong type. It is recorded as failed with the identifier of that node and a message, and no later REAction is carried out. The message is the one of the error when the error is meant for the owner of the workflow: a missing value, a wrong type, an invalid definition, or a refusal the connector reports as a run error. Any other error is recorded as "the run stopped on an internal error", since its text may hold a file path; the worker logs it in full. A REAction carried out before the failure is not undone. A run whose stored definition is no longer valid fails before its first node, without a node identifier.
+
+A failed run is not tried again: retries are **planned**. A run ends once: a job delivered again for a run that already ended executes nothing. A job delivered again after a worker died in the middle of a run executes the run from its trigger, so a REAction already carried out is carried out again.
+
+A poll queues a run for each new event, with the values the event publishes. Only test connectors detect an event or carry out a REAction today: the connectors of real services are not yet written.
 
 ## Why BullMQ on Redis
 
@@ -233,8 +267,12 @@ Test files of both suites run one at a time. Integration tests empty the databas
 | Add an operator of a condition | `src/workflows/definitions/constants/definitions.constants.ts`, then `src/workflows/definitions/services/helpers/condition.helper.ts` |
 | Change a workflow route or who may reach a workflow | `src/workflows/library/` |
 | Change how a refused body is answered | `src/app.validation.ts` |
-| Change how often a workflow is polled | `src/workflows/polling/constants/polling.constants.ts` |
+| Change how often a workflow is polled, or how many failed polls are kept | `src/workflows/polling/constants/polling.constants.ts` |
+| Change what a poll does with a workflow or an event | `poll()` in `src/workflows/polling/services/polling.service.ts` |
+| Change what a connector answers to a poll | `detect()` of the connector; its contract is in `src/connectors/registry/models/connector.model.ts` |
 | Change what a run does | `execute()` in `src/workflows/runs/services/runs.service.ts` |
+| Change how a run walks its nodes or what it records when it fails | `src/workflows/runs/services/helpers/execution.helper.ts` |
+| Make a service carry out its REActions | the `react` method of its connector, declared in `src/connectors/registry/models/connector.model.ts` |
 | Add a queue consumer | a `*.processor.ts` file, declared in `src/worker.module.ts` |
 | Change how Docker checks the worker | `src/worker-probe.ts` |
 | Add a table or a column | `prisma/models/<module>/`, then a migration and [`docs/database/schema.dbml`](https://github.com/nique-epi/area/blob/main/docs/database/README.md) |

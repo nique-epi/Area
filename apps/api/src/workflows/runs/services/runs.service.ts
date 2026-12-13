@@ -2,6 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import type { Queue } from 'bullmq';
+import type {
+  DetectedEvent,
+  PublishedValues,
+} from '@/connectors/registry/index.ts';
 import {
   EXECUTE_RUN_JOB,
   type ExecuteRunJob,
@@ -13,7 +17,8 @@ import type {
 } from '@/workflows/runs/models/workflow-run.model.ts';
 import { WorkflowRunRepo } from '@/workflows/runs/repos/workflow-run.repo.ts';
 import { ExecutorService } from '@/workflows/runs/services/helpers/executor.service.ts';
-import { failureMessage } from '@/workflows/runs/services/helpers/failure.helper.ts';
+import { failureOf } from '@/workflows/runs/services/helpers/execution.helper.ts';
+import { eventRunId } from '@/workflows/runs/services/helpers/run.helper.ts';
 
 /** Queues the runs of a workflow, executes them in the worker and reads their history. */
 @Injectable()
@@ -26,22 +31,27 @@ export class RunsService {
     @InjectQueue(RUNS_QUEUE) private readonly queue: Queue<ExecuteRunJob>,
   ) {}
 
-  async enqueue(workflowId: string): Promise<string> {
-    const runId = randomUUID();
-    await this.queue.add(
-      EXECUTE_RUN_JOB,
-      { runId, workflowId },
-      { jobId: runId },
-    );
-    return runId;
+  enqueue(workflowId: string, trigger: PublishedValues): Promise<string> {
+    return this.add({ runId: randomUUID(), workflowId, trigger });
   }
 
-  async execute({ runId, workflowId }: ExecuteRunJob): Promise<void> {
+  enqueueEvent(workflowId: string, event: DetectedEvent): Promise<string> {
+    const runId = eventRunId(workflowId, event.externalId);
+    return this.add({ runId, workflowId, trigger: event.published });
+  }
+
+  private async add(job: ExecuteRunJob): Promise<string> {
+    await this.queue.add(EXECUTE_RUN_JOB, job, { jobId: job.runId });
+    return job.runId;
+  }
+
+  async execute(job: ExecuteRunJob): Promise<void> {
+    const { runId, workflowId } = job;
     if (!(await this.runs.start(runId, workflowId))) {
       return;
     }
     try {
-      await this.executor.run();
+      await this.executor.run(job);
     } catch (error) {
       await this.recordFailure(runId, error);
       throw error;
@@ -55,7 +65,7 @@ export class RunsService {
       error instanceof Error ? error.stack : String(error),
     );
     try {
-      await this.runs.fail(runId, failureMessage(error));
+      await this.runs.fail(runId, failureOf(error));
     } catch (recordError) {
       throw new AggregateError(
         [error, recordError],

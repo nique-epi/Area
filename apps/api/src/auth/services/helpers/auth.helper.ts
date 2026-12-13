@@ -33,6 +33,7 @@ import {
   appendErrorParam,
   readVerifiedTokenEmail,
 } from '@/auth/services/helpers/verification-link.helper.ts';
+import { webClientOrigins } from '@/auth/services/helpers/web-client-origins.helper.ts';
 
 type HookContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
 type VerifyEmailQuery = { token?: string; callbackURL?: string } | undefined;
@@ -110,9 +111,7 @@ export function createAuth(
     baseURL: process.env.BETTER_AUTH_URL,
     basePath: AUTH_BASE_PATH,
     disabledPaths: DISABLED_AUTH_PATHS,
-    trustedOrigins: process.env.WEB_CLIENT_URL
-      ? [process.env.WEB_CLIENT_URL]
-      : [],
+    trustedOrigins: webClientOrigins(),
     emailAndPassword: { enabled: true, requireEmailVerification: true },
     emailVerification: {
       sendOnSignUp: true,

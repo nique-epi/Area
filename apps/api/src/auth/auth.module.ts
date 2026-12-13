@@ -27,7 +27,11 @@ import { forwardClientIp } from '@/auth/services/helpers/client-ip.helper.ts';
         const auth = createAuth(prisma, mail, connections);
         // Fails the boot on an invalid config (missing secret in production).
         await auth.$context;
-        return { auth, middleware: forwardClientIp };
+        return {
+          auth,
+          middleware: forwardClientIp,
+          disableTrustedOriginsCors: true,
+        };
       },
     }),
   ],

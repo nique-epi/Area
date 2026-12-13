@@ -3,7 +3,10 @@ import type { PrismaService } from '@/database/index.ts';
 import type { WorkflowRun } from '@/workflows/runs/models/workflow-run.model.ts';
 
 type RunFields = Partial<
-  Pick<WorkflowRun, 'workflowId' | 'status' | 'startedAt' | 'endedAt' | 'error'>
+  Pick<
+    WorkflowRun,
+    'workflowId' | 'status' | 'startedAt' | 'endedAt' | 'error' | 'failedNodeId'
+  >
 >;
 
 export class UserFixture {
@@ -18,14 +21,14 @@ export class UserFixture {
 export class WorkflowFixture {
   static async create(
     prisma: PrismaService,
-    overrides: { userId?: string } = {},
+    overrides: { userId?: string; definition?: object } = {},
   ) {
     const userId = overrides.userId ?? (await UserFixture.create(prisma)).id;
     return prisma.workflow.create({
       data: {
         userId,
         name: `Workflow ${randomUUID()}`,
-        definition: {},
+        definition: overrides.definition ?? {},
         enabled: false,
       },
     });

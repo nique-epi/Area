@@ -1,6 +1,6 @@
 import type { INestApplicationContext } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
 import { Queue } from 'bullmq';
 import request from 'supertest';
 import type { RequestProblem } from '@/app.validation.ts';
@@ -13,6 +13,8 @@ import type {
 } from '@/workflows/library/validators/library.dto.ts';
 import { RunsService } from '@/workflows/runs/index.ts';
 import { RUNS_QUEUE } from '@/workflows/runs/jobs/index.ts';
+import { urgentIssue } from '@/workflows/runs/specs/issue-definition.fixture.ts';
+import { RunConnectorsModule } from '@/workflows/runs/specs/run-connectors.module.ts';
 import { WorkflowRunFixture } from '@/workflows/runs/specs/workflow-run.fixture.ts';
 import { WorkerModule } from '@/worker.module.ts';
 import {
@@ -44,19 +46,19 @@ describe('workflow runs (e2e)', () => {
   const strangerEmail = uniqueEmail();
 
   const http = () => request(app.getHttpServer());
-  const workflow = async (): Promise<WorkflowDto> =>
+  const workflow = async (definition: object = repeat): Promise<WorkflowDto> =>
     (
       await http()
         .post('/workflows')
         .set('Cookie', owner.cookie)
-        .send({ name: 'History', definition: repeat, enabled: false })
+        .send({ name: 'History', definition, enabled: false })
         .expect(201)
     ).body as WorkflowDto;
   const history = (id: string, cookie = owner.cookie, query = '') =>
     http().get(`/workflows/${id}/runs${query}`).set('Cookie', cookie);
 
   beforeAll(async () => {
-    app = await createAuthTestApp([FakeConnectorsModule]);
+    app = await createAuthTestApp([FakeConnectorsModule, RunConnectorsModule]);
     prisma = app.get(PrismaService);
     queue = new Queue(RUNS_QUEUE, {
       connection: { url: process.env.REDIS_URL },
@@ -80,10 +82,15 @@ describe('workflow runs (e2e)', () => {
   });
 
   it('finds in the history a run the worker executed', async () => {
-    const { id } = await workflow();
-    const runId = await app.get(RunsService).enqueue(id);
+    const { id } = await workflow(urgentIssue);
+    const runId = await app
+      .get(RunsService)
+      .enqueue(id, { title: 'URGENT: database down', number: 42 });
 
-    worker = await NestFactory.createApplicationContext(WorkerModule);
+    worker = await Test.createTestingModule({
+      imports: [WorkerModule, RunConnectorsModule],
+    }).compile();
+    await worker.init();
 
     await vi.waitFor(
       async () => {
@@ -94,6 +101,7 @@ describe('workflow runs (e2e)', () => {
           id: runId,
           status: 'SUCCEEDED',
           error: null,
+          failedNodeId: null,
         });
         expect(runs[0].endedAt).not.toBeNull();
       },
@@ -101,19 +109,24 @@ describe('workflow runs (e2e)', () => {
     );
   });
 
-  it('shows a failed run with its error', async () => {
+  it('shows a failed run with its error and the node it stopped on', async () => {
     const { id } = await workflow();
     await WorkflowRunFixture.create(prisma, {
       workflowId: id,
       status: 'FAILED',
       endedAt: new Date(),
       error: 'reaction refused',
+      failedNodeId: 'alert',
     });
 
     const { runs } = (await history(id).expect(200)).body as WorkflowRunListDto;
 
     expect(runs).toEqual([
-      expect.objectContaining({ status: 'FAILED', error: 'reaction refused' }),
+      expect.objectContaining({
+        status: 'FAILED',
+        error: 'reaction refused',
+        failedNodeId: 'alert',
+      }),
     ]);
   });
 

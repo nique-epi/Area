@@ -11,6 +11,12 @@ export type WorkflowDefinition = z.infer<typeof workflowDefinitionSchema>;
 /** A trigger, a reaction or a condition of a workflow. */
 export type WorkflowNode = WorkflowDefinition['nodes'][number];
 
+/** The node whose action starts the runs of a workflow. */
+export type TriggerNode = Extract<WorkflowNode, { type: 'trigger' }>;
+
+/** The node that asks a service to do something. */
+export type ReactionNode = Extract<WorkflowNode, { type: 'reaction' }>;
+
 /** The node that sends a run into one of two branches. */
 export type ConditionNode = z.infer<typeof conditionNodeSchema>;
 
