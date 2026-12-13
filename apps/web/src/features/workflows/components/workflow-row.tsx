@@ -9,7 +9,9 @@ import {
 import { AuthErrorNotice } from '@/features/auth/components/auth-error-notice';
 import { WorkflowDates } from '@/features/workflows/components/workflow-dates';
 import { useWorkflowActivation } from '@/features/workflows/lib/use-workflow-activation';
+import { Link } from '@/i18n/navigation';
 import type { WorkflowDto } from '@/lib/api-client';
+import { EDIT_WORKFLOW_PATH, WORKFLOW_ID_PARAM } from '@/lib/routes';
 
 export function WorkflowRow({ workflow: initial }: { workflow: WorkflowDto }) {
   const t = useTranslations('Workflows');
@@ -19,7 +21,17 @@ export function WorkflowRow({ workflow: initial }: { workflow: WorkflowDto }) {
   return (
     <li className="grid gap-3 rounded-lg border border-border bg-background px-4 py-4 md:px-6">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
-        <h3 className="break-words font-semibold">{workflow.name}</h3>
+        <h3 className="break-words font-semibold">
+          <Link
+            href={{
+              pathname: EDIT_WORKFLOW_PATH,
+              query: { [WORKFLOW_ID_PARAM]: workflow.id },
+            }}
+            className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+          >
+            {workflow.name}
+          </Link>
+        </h3>
         <div className="col-start-1 row-start-2 hidden text-sm sm:block">
           <WorkflowDates
             createdAt={workflow.createdAt}
