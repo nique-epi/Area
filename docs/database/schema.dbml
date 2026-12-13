@@ -115,6 +115,7 @@ Table workflow_run {
   startedAt timestamp [not null, default: `now()`]
   endedAt timestamp
   error text
+  failedNodeId text [note: 'Id of the node of the definition the run stopped on']
 
   indexes {
     (workflowId, startedAt)

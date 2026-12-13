@@ -30,7 +30,8 @@ the definition: turning a workflow on or off leaves it as it is.
   never answered today.
 - `endedAt` is `null` while the run is `RUNNING`.
 - `error` is the reason of a `FAILED` run, and `null` otherwise. Only a failure the executor
-  reports as a `RunError` keeps its own text, cut to 1000 characters and without null characters.
+  reports as a `RunError`, or one of its own errors about the workflow (a missing value, a wrong
+  type, an invalid definition, an unknown service or reaction), keeps its own text, cut to 1000 characters and without null characters.
   Any other error is stored as `the run stopped on an internal error`, since its message may hold a
   file path or a piece of code; the worker logs the full error.
 - A run ends once: its first outcome stays, and a job delivered again for a run that already ended

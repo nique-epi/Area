@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/database/index.ts';
 import {
   type RunCursor,
+  type RunFailure,
+  type Workflow,
   type WorkflowRun,
   WorkflowRunStatus,
 } from '@/workflows/runs/models/workflow-run.model.ts';
@@ -34,10 +36,20 @@ export class WorkflowRunRepo {
   }
 
   /** Ends a RUNNING run; a run that already ended keeps its first outcome. */
-  async fail(id: string, error: string): Promise<void> {
+  async fail(id: string, failure: RunFailure): Promise<void> {
     await this.prisma.workflowRun.updateMany({
       where: { id, status: WorkflowRunStatus.RUNNING },
-      data: { status: WorkflowRunStatus.FAILED, endedAt: new Date(), error },
+      data: {
+        status: WorkflowRunStatus.FAILED,
+        endedAt: new Date(),
+        ...failure,
+      },
+    });
+  }
+
+  workflowOf(workflowId: string): Promise<Workflow> {
+    return this.prisma.workflow.findUniqueOrThrow({
+      where: { id: workflowId },
     });
   }
 

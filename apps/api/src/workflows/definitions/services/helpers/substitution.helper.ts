@@ -20,7 +20,8 @@ export class MissingValueError extends Error {
   }
 }
 
-function publishedValue(
+/** Reads the value a reference names among what the run published, and refuses a missing one. */
+export function publishedValue(
   published: PublishedByNode,
   reference: Reference,
 ): PublishedValue {
