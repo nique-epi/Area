@@ -112,6 +112,5 @@ next `PATCH` or `DELETE` removes it.
 
 ## Known gap
 
-No connector of a real service is registered yet, so on a running server the catalogue is empty and
-every `POST` answers `400` (`no service "github" in the catalogue`). The end-to-end tests use test
-connectors. The Bruno requests are in `apps/api/bruno/workflows/`.
+Only GitHub and Discord are in the catalogue, so a `POST` naming another service answers `400`
+(`no service "gmail" in the catalogue`). The end-to-end tests use test connectors as well. The Bruno requests are in `apps/api/bruno/workflows/`.

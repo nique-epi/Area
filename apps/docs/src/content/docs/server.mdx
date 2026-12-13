@@ -24,7 +24,9 @@ This page tells you where to look when you need to change something. It describe
 | Deduplication of detected events | Available |
 | Service connectors | Available |
 | `GET /about.json` and the catalogue `GET /services` | Available |
-| Real services, their Actions, hooks and REActions | Not yet written |
+| GitHub: an issue opened, a comment | Available |
+| Discord: a message sent by the AREA bot | Available |
+| Other services, Actions and REActions | Not yet written |
 
 ## Two processes: the API and the worker
 
@@ -85,7 +87,7 @@ export class GithubConnector implements ServiceConnector {
 }
 ```
 
-This connector is an illustration: no connector of a real service is written yet, so both routes below answer an empty list of services today.
+This connector is shortened; the real one is described in [GitHub and Discord](/Area/server/#github-and-discord).
 
 | Route | What a client reads there |
 |---|---|
@@ -93,6 +95,22 @@ This connector is an illustration: no connector of a real service is written yet
 | `GET /services` | the full definition of each service, to build the form of an Action or a REAction and offer the keys it publishes |
 
 Both routes answer without a session and list the services sorted by identifier. The parameters are a subset of JSON Schema, so a client can hand them to a form generator as they are. The exact format and the startup errors are in the [Service connectors](https://github.com/nique-epi/area/blob/main/docs/connectors/README.md) reference, written in French.
+
+## GitHub and Discord
+
+Which services can a workflow use today? Two, with the nodes below. A connector acts for the owner of the workflow: the worker gives it the owner with each poll and each REAction, so one user's workflow never reads or writes with another user's account.
+
+| Service | Node | Kind | What it does | Publishes |
+|---|---|---|---|---|
+| GitHub | `issue_opened` | Action | An issue was opened in a repository | number, title, text, link, author, labels |
+| GitHub | `comment` | REAction | Posts a comment on an issue, as the owner's GitHub account | link to the comment |
+| Discord | `send_message` | REAction | The AREA bot posts a message in a channel | message id, link to the message |
+
+GitHub is called with the token the owner handed over when plugging the service in. Each poll reads the 30 issues and pull requests created last and keeps the issues, so a repository that gets more than 30 of them in one minute loses the oldest issues.
+
+Discord posts as the AREA bot, whose token is a secret of the worker, not as the user. When a user plugs Discord in, they add the bot to a server, and AREA records that server on their connection; plugging Discord in again adds the new server to the ones already recorded. The bot posts only in a channel of a server the owner added it to, so a workflow cannot post into a server another user brought the bot to. A message pings no one, and a text longer than 2,000 characters fails the run.
+
+A service the owner has not plugged in, or must plug in again, fails the run, as does a refusal of the service (unknown repository, missing right, too many requests): the run history shows the owner why. The messages are in the [Service connectors](https://github.com/nique-epi/area/blob/main/docs/connectors/README.md) reference, written in French.
 
 ## A workflow definition
 
@@ -161,7 +179,7 @@ The run of an event has an identifier computed from the workflow and the event, 
 
 When the worker starts, it schedules the poll of every enabled workflow again, so polls lost with Redis come back; scheduling a poll that exists changes nothing. A poll that succeeded leaves no job behind.
 
-The reasons are in [ADR 0002](https://github.com/nique-epi/area/blob/main/docs/adr/0002-identite-et-deduplication-des-evenements.md), written in French. A connector of a real service must be imported by the API module and by the worker module: the API checks definitions against it, the worker calls it.
+The reasons are in [ADR 0002](https://github.com/nique-epi/area/blob/main/docs/adr/0002-identite-et-deduplication-des-evenements.md), written in French. The module of a real service is imported in the connectors module, which both processes import: the API checks definitions against the connector, the worker calls it.
 
 ## A workflow run
 
@@ -217,7 +235,7 @@ A run stops on the first node that fails: a REAction the service refuses, a valu
 
 A failed run is not tried again: retries are **planned**. A run ends once: a job delivered again for a run that already ended executes nothing. A job delivered again after a worker died in the middle of a run executes the run from its trigger, so a REAction already carried out is carried out again.
 
-A poll queues a run for each new event, with the values the event publishes. Only test connectors detect an event or carry out a REAction today: the connectors of real services are not yet written.
+A poll queues a run for each new event, with the values the event publishes.
 
 ## Why BullMQ on Redis
 
@@ -258,7 +276,9 @@ Test files of both suites run one at a time. Integration tests empty the databas
 |---|---|
 | Add a route | a controller in `src/<module>/`; it is private unless marked `@AllowAnonymous()` |
 | Change what the API description says, or how its operations are named | `src/app.docs.ts`; then `bun run api-client:generate` |
-| Add a service | a module in `src/connectors/<service>/` with a class marked `@Connector()`, imported in `src/app.module.ts` |
+| Add a service | a module in `src/connectors/<service>/` with a class marked `@Connector()`, imported in `src/connectors/connectors.module.ts` |
+| Change what GitHub or Discord do, or the message of one of their refusals | `src/connectors/github/`, `src/connectors/discord/` |
+| Change what AREA records when a user plugs a service in | `src/auth/services/helpers/linked-resources.helper.ts`, then `src/connections/services/connections.service.ts` |
 | Change what is checked when the server starts | `src/connectors/registry/services/helpers/connector.helper.ts` |
 | Add a kind of parameter | `src/connectors/registry/models/connector.model.ts`, then its class in `src/connectors/catalog/validators/catalog.dto.ts` |
 | Change the content of `/about.json` | `src/about/services/helpers/about.helper.ts` |
