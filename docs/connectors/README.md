@@ -208,6 +208,8 @@ lève `ServiceNotConnectedError`, que le connecteur transforme en `RunError`.
   ceux de type `0` (normal) ou `19` (réponse) dont l'auteur n'est pas un bot : le bot d'AREA ne
   relance pas le workflow qui poste dans le salon qu'il surveille. `text` n'est rempli que si
   l'intent privilégié Message Content est activé pour le bot dans le portail développeur Discord.
+  Un salon qui retire au bot la permission de lire l'historique rend une liste vide, sans erreur :
+  le workflow ne se déclenche jamais et le propriétaire ne voit rien.
 
 Les refus deviennent une `RunError`. Dans une réaction, le run échoue et son message est montré au
 propriétaire. Dans une action, c'est le poll qui échoue, chaque minute, sans lancer de run : le
