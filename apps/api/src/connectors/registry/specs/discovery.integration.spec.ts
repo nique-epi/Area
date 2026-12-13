@@ -4,6 +4,7 @@ import { Connector } from '@/connectors/registry/decorators/connector.decorator.
 import { RegistryModule } from '@/connectors/registry/registry.module.ts';
 import {
   ConnectorDefinitionError,
+  ReactionNotSupportedError,
   RegistryService,
   UnknownServiceError,
 } from '@/connectors/registry/services/registry.service.ts';
@@ -68,6 +69,18 @@ describe('RegistryService discovery', () => {
     expect(() => moduleRef.get(RegistryService).get('github')).toThrow(
       UnknownServiceError,
     );
+    await moduleRef.close();
+  });
+
+  it('refuses a reaction asked of a connector that carries none out', async () => {
+    const moduleRef = await bootRegistry(FakeConnectorsModule);
+    expect(() =>
+      moduleRef.get(RegistryService).react('echo', {
+        reaction: 'send_message',
+        parameters: { channel: 'general', text: 'Heard' },
+        userId: 'owner',
+      }),
+    ).toThrow(ReactionNotSupportedError);
     await moduleRef.close();
   });
 
