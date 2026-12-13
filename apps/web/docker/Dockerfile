@@ -22,6 +22,9 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=manifests /repo .
 RUN bun install --frozen-lockfile --filter @area/web
 COPY . .
+# Address of the API as the browser reaches it; compose publishes the server on 8080.
+ARG NEXT_PUBLIC_API_URL=http://localhost:8080
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 RUN bun run --cwd apps/web build
 
 # The export is static: nginx serves it, no Node process runs in production.

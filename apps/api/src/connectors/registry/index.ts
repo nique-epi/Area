@@ -4,8 +4,14 @@ export type {
   ParameterProperty,
   ParameterSchema,
   PublishedKey,
+  PublishedValues,
+  ReactionCall,
   ServiceConnector,
   ServiceDefinition,
 } from '@/connectors/registry/models/connector.model.ts';
 export { RegistryModule } from '@/connectors/registry/registry.module.ts';
-export { RegistryService } from '@/connectors/registry/services/registry.service.ts';
+export {
+  ReactionNotSupportedError,
+  RegistryService,
+  UnknownServiceError,
+} from '@/connectors/registry/services/registry.service.ts';
