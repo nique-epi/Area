@@ -178,22 +178,33 @@ Les deux services écrits. Chaque connecteur lit la connexion du propriétaire d
 `resourceIds` rend les serveurs Discord enregistrés. Une connexion absente ou `NEEDS_RECONNECT`
 lève `ServiceNotConnectedError`, que le connecteur transforme en `RunError`.
 
-| Service   | Nœud           | Paramètres                    | Publie                                               |
-| --------- | -------------- | ----------------------------- | ---------------------------------------------------- |
-| `github`  | `issue_opened` | `repository`                  | `number`, `title`, `body`, `url`, `author`, `labels` |
-| `github`  | `comment`      | `repository`, `issue`, `text` | `url`                                                |
-| `discord` | `send_message` | `channel`, `text`             | `message`, `url`                                     |
+| Service   | Nœud                  | Type     | Paramètres                     | Publie                                                     |
+| --------- | --------------------- | -------- | ------------------------------ | ---------------------------------------------------------- |
+| `github`  | `issue_opened`        | action   | `repository`                   | `number`, `title`, `body`, `url`, `author`, `labels`       |
+| `github`  | `pull_request_merged` | action   | `repository`                   | `number`, `title`, `body`, `url`, `author`, `base`, `head` |
+| `github`  | `comment`             | réaction | `repository`, `issue`, `text`  | `url`                                                      |
+| `github`  | `create_issue`        | réaction | `repository`, `title`, `body?` | `number`, `url`                                            |
+| `discord` | `message_posted`      | action   | `channel`                      | `message`, `text`, `author`, `url`                         |
+| `discord` | `send_message`        | réaction | `channel`, `text`              | `message`, `url`                                           |
 
 - **GitHub** appelle l'API REST avec le jeton OAuth du propriétaire. `issue_opened` lit les 30
   issues et pull requests créées en dernier et garde les issues ; `externalId` est l'`id` GitHub de l'issue.
   `labels` joint les noms par `, `, `body` vaut `''` pour une issue sans texte.
+  `pull_request_merged` lit les 30 pull requests fermées mises à jour en dernier et garde celles
+  qui ont un `merged_at` ; `externalId` est l'`id` GitHub de la pull request. `create_issue` envoie
+  `body: ''` quand le workflow n'en donne pas. Les deux actions rendent leurs événements du plus
+  ancien au plus récent, pour que les runs partent dans l'ordre où les choses sont arrivées.
 - **Discord** poste avec le bot d'AREA (`DISCORD_BOT_TOKEN`, lu par le worker à chaque appel). Le
   salon doit appartenir à un serveur de `resourceIds` : Discord renvoie le serveur du salon, et un
   salon hors de ces serveurs, ou sans serveur, est refusé. Un message ne notifie personne
-  (`allowed_mentions` vide) et ne dépasse pas 2 000 caractères.
+  (`allowed_mentions` vide) et ne dépasse pas 2 000 caractères. `message_posted` lit les 50 derniers
+  messages du salon, après la même vérification du serveur, et garde, du plus ancien au plus récent,
+  ceux de type `0` (normal) ou `19` (réponse) dont l'auteur n'est pas un bot : le bot d'AREA ne
+  relance pas le workflow qui poste dans le salon qu'il surveille. `text` n'est rempli que si
+  l'intent privilégié Message Content est activé pour le bot dans le portail développeur Discord.
 
 Les refus deviennent une `RunError`. Dans une réaction, le run échoue et son message est montré au
-propriétaire. Dans `issue_opened`, c'est le poll qui échoue, chaque minute, sans lancer de run : le
+propriétaire. Dans une action, c'est le poll qui échoue, chaque minute, sans lancer de run : le
 propriétaire ne voit rien et le workflow ne se déclenche jamais.
 
 | Cas                                                  | GitHub                              | Discord               |
