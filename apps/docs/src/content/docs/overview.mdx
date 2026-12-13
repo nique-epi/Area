@@ -60,7 +60,7 @@ How does an Action become a REAction? The server will notice the event and queue
   ]}
 />
 
-The two filled steps exist: a run is queued in Redis and a worker executes it, which today only records the run as started, then succeeded. The three dashed steps are **planned**: no service, Action, hook or REAction is written yet. The detail is in [Application server](/Area/server/#a-workflow-run).
+The two filled steps exist: a run is queued in Redis and a worker executes it by following the nodes of the workflow and asking the connector of each REAction to carry it out. The three dashed steps are **planned**: no service, Action, hook or REAction is written yet. The detail is in [Application server](/Area/server/#a-workflow-run).
 
 ## The APK, from the build to the browser
 
@@ -91,6 +91,7 @@ flowchart LR
 | Liveness probe `GET /health/live` | Available |
 | Readiness probe `GET /health/ready`: database, Redis and worker | Available |
 | API description (OpenAPI) on `/docs` | Available |
+| API client generated from that description, shared by the web and mobile clients | Available |
 | Database schema: accounts, service connections, workflows, runs | Available |
 | Queue and worker of workflow runs | Available |
 | Workflow routes: create, read, change, delete, turn on and off | Available |

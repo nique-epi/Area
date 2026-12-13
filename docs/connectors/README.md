@@ -12,10 +12,25 @@ ou des deux réponses le met à jour dans la même pull request.
 
 Le contrat est dans [`apps/api/src/connectors/registry/models/connector.model.ts`](../../apps/api/src/connectors/registry/models/connector.model.ts).
 
-Un connecteur (`ServiceConnector`) porte sa description dans un seul champ, `definition`, de type
+Un connecteur (`ServiceConnector`) porte sa description dans le champ `definition`, de type
 `ServiceDefinition`. C'est de la donnée pure, servie telle quelle aux clients. Le reste du
 connecteur (le code qui appelle le service, ses dépendances injectées) n'en fait pas partie et ne
 peut donc jamais se retrouver dans une réponse.
+
+Un connecteur qui déclare des réactions les exécute dans sa méthode `react`. Le worker l'appelle
+une fois par nœud réaction d'un run, avec un `ReactionCall` :
+
+| Champ de `ReactionCall` | Contenu                                                             |
+| ----------------------- | ------------------------------------------------------------------- |
+| `reaction`              | L'`id` de la réaction à exécuter                                    |
+| `parameters`            | Les paramètres du nœud, références remplacées et types contrôlés    |
+| `userId`                | Le propriétaire du workflow, pour retrouver sa connexion au service |
+
+`react` rend les valeurs que la réaction publie, par clé (un objet vide si elle ne publie rien),
+et lève une `RunError` quand le service refuse : le run s'arrête alors sur ce nœud et son message
+est montré au propriétaire du workflow. Le message de toute autre erreur est remplacé par un texte
+générique dans l'historique. Demander une
+réaction à un connecteur sans méthode `react` lève `ReactionNotSupportedError`.
 
 | Champ de `ServiceDefinition` | Contenu                                                                                        |
 | ---------------------------- | ---------------------------------------------------------------------------------------------- |

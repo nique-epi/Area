@@ -42,7 +42,18 @@ export type ServiceDefinition = {
   reactions: NodeDefinition[];
 };
 
+/** The values a node hands to the later nodes of a run, by key. */
+export type PublishedValues = Record<string, string | number | boolean>;
+
+/** One reaction to carry out for the owner of a workflow. */
+export type ReactionCall = {
+  reaction: string;
+  parameters: PublishedValues;
+  userId: string;
+};
+
 /** The server side of a third-party service. */
 export interface ServiceConnector {
   readonly definition: ServiceDefinition;
+  react?(call: ReactionCall): Promise<PublishedValues>;
 }

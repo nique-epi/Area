@@ -1,13 +1,19 @@
-import { useTranslations } from 'next-intl';
-import { LocaleSwitcher } from '@/components/locale-switcher';
+import { useLocale, useTranslations } from 'next-intl';
+import { TextLink } from '@/components/text-link';
+import { getPathname } from '@/i18n/navigation';
+import { SIGN_IN_PATH } from '@/lib/routes';
 
 export default function HomePage() {
   const t = useTranslations('HomePage');
+  const locale = useLocale();
+  const signInPath = getPathname({ href: SIGN_IN_PATH, locale });
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6">
-      <h1 className="font-semibold text-3xl">{t('title')}</h1>
-      <LocaleSwitcher />
-    </main>
+    <>
+      <meta httpEquiv="refresh" content={`0;url=${signInPath}`} />
+      <main className="flex min-h-dvh items-center justify-center bg-coconut">
+        <TextLink href={SIGN_IN_PATH}>{t('signIn')}</TextLink>
+      </main>
+    </>
   );
 }

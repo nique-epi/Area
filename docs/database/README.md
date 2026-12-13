@@ -37,6 +37,7 @@ By hand, from the repository root:
 | `bun run db:status`                  | List the migrations and say which ones are not applied             |
 | `bun run db:migrate --name <change>` | Write a new migration from the schema and apply it, in development |
 | `docker compose run --rm migrate`    | Apply the pending migrations to the Compose database               |
+| `bun run db:seed`                    | Write the development data to the database of `apps/api/.env`      |
 
 A failed migration stays recorded in the database, and Prisma refuses to apply anything until it
 is settled. Fix the SQL, mark the migration as rolled back in the database where it failed, then
@@ -46,6 +47,30 @@ apply again:
 | -------------------------- | --------------------------------------------------------------------------------------- |
 | The one of `apps/api/.env` | `bunx prisma migrate resolve --rolled-back <migration>`, from `apps/api`                |
 | The Compose one            | `docker compose run --rm migrate bunx prisma migrate resolve --rolled-back <migration>` |
+
+## Development seed
+
+`bun run db:seed` gives every developer the same data to work on. It needs the migrations applied
+and writes three rows:
+
+| Row      | Content                                                                     |
+| -------- | --------------------------------------------------------------------------- |
+| User     | `dev@area.local`, email already verified, so no confirmation link is needed |
+| Account  | The password sign-in of that user: `area-dev-password`                      |
+| Workflow | "Seed workflow", owned by that user, with no trigger and no reaction yet    |
+
+The seed creates what is missing and puts the shared values back, so running it again leaves one
+user, one sign-in and one workflow, with the name, the password and the workflow above: a developer
+who changed them gets the shared data again. The workflow stays empty until the first
+service exists; its trigger and reactions are added to the seed then.
+
+The seed never runs by itself. Prisma 7 runs it only on `prisma db seed`, which is what
+`bun run db:seed` calls: `migrate dev`, `migrate deploy` and the `migrate` service of Compose apply
+migrations and nothing else. The seed is not part of the server image, and it refuses to start
+in two cases, before it opens the database: when `NODE_ENV` is `production`, which that image sets,
+and when the host of `DATABASE_URL` is not `localhost`, `127.0.0.1` or `postgres`, the name of the
+Compose database. The password above is public, so the account must never reach a database that
+is shared or deployed.
 
 ## Tables
 
@@ -69,10 +94,13 @@ Better Auth configuration and generate again.
 - **`password` is hashed, not encrypted.** Better Auth hashes it with scrypt before writing it, and
   a hash cannot be turned back into the password. Only the local sign-in row
   (`providerId = 'credential'`) has one. No AREA code reads or writes this column.
-- **`accessToken`, `refreshToken` and `idToken` must be read back** to call the services, so they
-  cannot be hashed. Better Auth stores them in clear text unless its `account.encryptOAuthTokens`
-  option is on, which encrypts them with XChaCha20-Poly1305 and the Better Auth secret. The project
-  plan makes this option mandatory for the authentication setup.
+- **`accessToken` and `refreshToken` must be read back** to call the services, so they cannot be
+  hashed: they are encrypted. Better Auth's `account.encryptOAuthTokens` option is on: it encrypts
+  them with XChaCha20-Poly1305 and a key derived from `BETTER_AUTH_SECRET` before writing them, and
+  decrypts them when it reads them back. The key and the evidence are in
+  [SEC-CRYPTO](../features/SEC-CRYPTO.md).
+- **`idToken` stays in clear text**: Better Auth does not encrypt it. GitHub and Discord send none;
+  Google's is an OpenID identity token, which calls no API as the user.
 
 ## Service tokens
 
@@ -81,3 +109,13 @@ The tokens of a service plugged into AREA stay in `account`, where Better Auth r
 service (`serviceId`, the key `/about.json` exposes) and keeps its state (`CONNECTED` or
 `NEEDS_RECONNECT`). Removing a service deletes its `service_connection` row and leaves the
 sign-in methods alone.
+
+Life of the tokens of a service (the flow is described in [Authentication API](../api/auth.md#plug-in-a-service)):
+
+| Moment                                       | What happens                                                                                                                                                                                                              |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The user plugs it in                         | Better Auth trades the code for the tokens and writes them on the `account` row of the provider (created, or updated when the provider is already linked). AREA upserts the `service_connection` row in the same request. |
+| A service of the same provider is plugged in | The same `account` row is reused: its scopes are merged, and the new `service_connection` row points to it.                                                                                                               |
+| The access token expires                     | Better Auth's `getAccessToken` refreshes it with the refresh token and writes the new tokens on the row.                                                                                                                  |
+| At rest                                      | Encrypted by Better Auth (XChaCha20-Poly1305, hex). Before it was on, in clear text ([evidence](../features/SEC-CRYPTO.md#before-encryption)).                                                                            |
+| The user removes it                          | Not built yet: revoking the tokens at the provider is AREA's to write, Better Auth's `unlink-account` does not.                                                                                                           |

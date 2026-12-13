@@ -54,11 +54,13 @@ In Docker Compose each process is its own service, built from the same image. Do
 
 ## The API describes itself
 
-The running API serves the description of its routes, built from its controllers: a page to browse at `/docs`, and the OpenAPI document at `/docs/json` and `/docs/yaml`. That document is the contract the clients are written against, so a route missing from it is a defect. No client reads it by program yet.
+The running API serves the description of its routes, built from its controllers: a page to browse at `/docs`, and the OpenAPI document at `/docs/json` and `/docs/yaml`. That document is the contract the clients are written against, so a route missing from it is a defect.
+
+The web and mobile clients call the API through a client generated from that document: one function per route, named after its controller and method (`healthLive` for the liveness probe), and one type per DTO. `bun run api-client:generate` exports the document without starting the API, so without a database, then regenerates the client. A change to a route or a DTO is committed with the regenerated client; the API CI regenerates it and fails when the two differ.
 
 ## Authentication
 
-Better Auth serves sign-up, sign-in, sign-out and the session under `/api/auth/*`. Sign-in is by email and password, and an account must verify its email first.
+Better Auth serves sign-up, sign-in, sign-out and the session under `/api/auth/*`. Sign-in is by email and password, and an account must verify its email first. Better Auth describes these routes itself, and the API merges that description into its OpenAPI document: they appear on `/docs` under the `auth` tag and in the generated client.
 
 The authentication module registers a global guard: every route needs a session unless it is marked `@AllowAnonymous()`, as the liveness probe is. A new route is therefore private by default.
 
@@ -118,6 +120,8 @@ flowchart LR
 
 A text parameter can reuse a value an earlier node publishes, written `{{ trigger.title }}`: the name of the node, a dot, a key that node declares. The reference is refused when the node does not come before on the path from the trigger, or does not publish that key, so a REAction of one branch never reads the other branch. Braces that hold anything else are refused, so nothing a user writes is ever evaluated as code.
 
+When a run reaches a REAction, each reference of its parameters is replaced by the value the named node published during that run. The value is copied once and never read again, so a published text that itself looks like a reference or like code is sent as it is. A reference that fills a whole parameter keeps the type of the value, so a published number can feed a number parameter; inside a sentence it becomes text. A value missing from the run, or published as null, fails the substitution instead of sending a text with a hole in it. The worker does this substitution each time it executes a run.
+
 A refused definition is answered with status 400 and every problem at once, each with its place in the JSON and its reason. The workflow routes call this check before every write.
 
 A condition compares one published key with a literal, through a closed list of nine operators typed by the key: equality for any type, three text operators, four number operators. Text is compared ignoring letter case. The executor of a run is not written yet; it will ask the definitions module which node follows a condition. The exact shape, every rule with its message and the decisions the team took are in the [Workflow definition](https://github.com/nique-epi/area/blob/main/docs/workflows/README.md) reference, written in French.
@@ -146,20 +150,22 @@ What happens between queuing a run and its end? The runs service queues a run an
 ```mermaid
 sequenceDiagram
   accTitle: The life of a workflow run
-  accDescr: A caller asks the runs service to enqueue a run. The runs service adds a job to the Redis queue and returns the run identifier at once. Later the worker takes the job and calls the runs service to execute it, which writes the run as RUNNING, then as SUCCEEDED, in PostgreSQL.
+  accDescr: A caller asks the runs service to enqueue a run. The runs service adds a job to the Redis queue and returns the run identifier at once. Later the worker takes the job and calls the runs service to execute it, which writes the run as RUNNING in PostgreSQL, asks the connector of each REAction on the way to carry it out, then writes the run as SUCCEEDED or FAILED.
   participant C as Caller
   participant S as Runs service
   participant Q as Redis queue
   participant W as Worker
   participant D as PostgreSQL
-  C->>S: enqueue(workflowId)
+  participant N as Connector
+  C->>S: enqueue(workflowId, trigger)
   S->>Q: add job, id = run id
   S-->>C: run id
   Note over Q,W: later, in the worker process
   Q->>W: job
   W->>S: execute(job)
   S->>D: run RUNNING
-  S->>D: run SUCCEEDED
+  S->>N: react, once per REAction
+  S->>D: run SUCCEEDED or FAILED
 ```
 
 | In the diagram | What happens |
@@ -168,7 +174,8 @@ sequenceDiagram
 | id = run id | The job identifier is the run identifier, so a job delivered again takes back its run instead of creating a second one |
 | job | The worker consumes the queue |
 | run RUNNING | The `workflow_run` row is created, or taken back if it exists |
-| run SUCCEEDED | The row gets its end date |
+| react | The connector of the service carries out the REAction, with the parameters of the node once their references are replaced |
+| run SUCCEEDED or FAILED | The row gets its end date and, when a node stopped the run, the identifier of that node and the message of the error |
 
 Three guarantees follow, each covered by an integration test of the worker:
 
@@ -178,7 +185,19 @@ Three guarantees follow, each covered by an integration test of the worker:
 
 A finished job stays in Redis for 7 days, whether it succeeded or failed.
 
-Today executing a run only records it as started, then succeeded: it calls no service. Only the tests queue a run.
+### What executing a run does
+
+The caller queues a run with the values the trigger published, for example the title and the number of the issue that was opened. The worker then reads the workflow, checks its definition again against the catalogue, and follows the nodes from the trigger, each node naming the next one:
+
+- At a REAction, the references of its parameters are replaced, each value is checked against the type the catalogue declares for its parameter, and the connector of the service carries the REAction out for the owner of the workflow. What it publishes can be referenced by the nodes after it.
+- At a condition, the run continues with one branch only. No REAction of the other branch is carried out.
+- At a node without a successor, the run ends and is recorded as succeeded.
+
+A run stops on the first node that fails: a REAction the service refuses, a value missing from the run, a value of the wrong type. It is recorded as failed with the identifier of that node and a message, and no later REAction is carried out. The message is the one of the error when the error is meant for the owner of the workflow: a missing value, a wrong type, an invalid definition, or a refusal the connector reports as a run error. Any other error is recorded as "the run stopped on an internal error", since its text may hold a file path; the worker logs it in full. A REAction carried out before the failure is not undone. A run whose stored definition is no longer valid fails before its first node, without a node identifier.
+
+A failed run is not tried again: retries are **planned**. A run ends once: a job delivered again for a run that already ended executes nothing. A job delivered again after a worker died in the middle of a run executes the run from its trigger, so a REAction already carried out is carried out again.
+
+Only the tests queue a run today, and only test connectors carry out a REAction: the job that polls a trigger and the connectors of real services are not yet written.
 
 ## Why BullMQ on Redis
 
@@ -218,6 +237,7 @@ Test files of both suites run one at a time. Integration tests empty the databas
 | You want to… | Look at |
 |---|---|
 | Add a route | a controller in `src/<module>/`; it is private unless marked `@AllowAnonymous()` |
+| Change what the API description says, or how its operations are named | `src/app.docs.ts`; then `bun run api-client:generate` |
 | Add a service | a module in `src/connectors/<service>/` with a class marked `@Connector()`, imported in `src/app.module.ts` |
 | Change what is checked when the server starts | `src/connectors/registry/services/helpers/connector.helper.ts` |
 | Add a kind of parameter | `src/connectors/registry/models/connector.model.ts`, then its class in `src/connectors/catalog/validators/catalog.dto.ts` |
@@ -230,6 +250,8 @@ Test files of both suites run one at a time. Integration tests empty the databas
 | Change how a refused body is answered | `src/app.validation.ts` |
 | Change how often a workflow is polled | `src/workflows/polling/constants/polling.constants.ts` |
 | Change what a run does | `execute()` in `src/workflows/runs/services/runs.service.ts` |
+| Change how a run walks its nodes or what it records when it fails | `src/workflows/runs/services/helpers/execution.helper.ts` |
+| Make a service carry out its REActions | the `react` method of its connector, declared in `src/connectors/registry/models/connector.model.ts` |
 | Add a queue consumer | a `*.processor.ts` file, declared in `src/worker.module.ts` |
 | Change how Docker checks the worker | `src/worker-probe.ts` |
 | Add a table or a column | `prisma/models/<module>/`, then a migration and [`docs/database/schema.dbml`](https://github.com/nique-epi/area/blob/main/docs/database/README.md) |

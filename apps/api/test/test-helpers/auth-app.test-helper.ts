@@ -3,6 +3,7 @@ import type { Type } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { setupCors } from '@/app.cors.ts';
 import { setupApiDocs } from '@/app.docs.ts';
 import { AppModule } from '@/app.module.ts';
 import { SESSION_COOKIE_NAME } from '@/auth/index.ts';
@@ -20,7 +21,8 @@ export async function createAuthTestApp(
   const app = moduleRef.createNestApplication<NestExpressApplication>({
     bodyParser: false,
   });
-  setupApiDocs(app);
+  setupCors(app);
+  await setupApiDocs(app);
   await app.init();
   return app;
 }
