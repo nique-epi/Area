@@ -23,7 +23,10 @@ let server: ApiServer;
 let answer: Reply;
 
 async function startServer() {
-  server = await startApiServer({ 'GET /api/auth/get-session': () => answer });
+  server = await startApiServer({
+    'GET /api/auth/get-session': () => answer,
+    'GET /workflows': () => ({ status: 200, body: [] }),
+  });
   setApiBaseUrl(server.url);
 }
 

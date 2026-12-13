@@ -16,6 +16,7 @@
     "@area/api-client": "workspace:*",
     "next": "^16.4.6",
     "next-intl": "^4.16.2",
+    "radix-ui": "^1.8.4",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
