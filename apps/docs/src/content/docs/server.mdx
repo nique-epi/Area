@@ -56,7 +56,7 @@ In Docker Compose each process is its own service, built from the same image. Do
 
 ## The API describes itself
 
-The running API serves the description of its routes, built from its controllers: a page to browse at `/docs`, and the OpenAPI document at `/docs/json` and `/docs/yaml`. That document is the contract the clients are written against, so a route missing from it is a defect.
+The running API serves the description of its routes, built from its controllers: a Scalar API reference to browse and try at `/docs`, and the OpenAPI document at `/docs/json` and `/docs/yaml`. That document is the contract the clients are written against, so a route missing from it is a defect.
 
 The web and mobile clients call the API through a client generated from that document: one function per route, named after its controller and method (`healthLive` for the liveness probe), and one type per DTO. `bun run api-client:generate` exports the document without starting the API, so without a database, then regenerates the client. A change to a route or a DTO is committed with the regenerated client; the API CI regenerates it and fails when the two differ.
 
