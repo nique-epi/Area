@@ -1,6 +1,39 @@
 {
   "openapi": "3.1.0",
   "paths": {
+    "/connections": {
+      "get": {
+        "operationId": "Connections_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ServiceConnectionDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session"
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "List the services the signed-in user plugged in",
+        "tags": [
+          "connections"
+        ]
+      }
+    },
     "/health/live": {
       "get": {
         "operationId": "Health_live",
@@ -142,7 +175,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "The services, their parameters and published keys",
+            "description": "The services, their parameters, published keys and provider",
             "content": {
               "application/json": {
                 "schema": {
@@ -5850,6 +5883,36 @@
       }
     },
     "schemas": {
+      "ServiceConnectionStatus": {
+        "type": "string",
+        "enum": [
+          "CONNECTED",
+          "NEEDS_RECONNECT"
+        ],
+        "description": "NEEDS_RECONNECT when the provider no longer accepts the tokens"
+      },
+      "ServiceConnectionDto": {
+        "type": "object",
+        "properties": {
+          "serviceId": {
+            "type": "string",
+            "example": "github",
+            "description": "The id GET /services gives the service"
+          },
+          "status": {
+            "description": "NEEDS_RECONNECT when the provider no longer accepts the tokens",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ServiceConnectionStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "serviceId",
+          "status"
+        ]
+      },
       "HealthStatusDto": {
         "type": "object",
         "properties": {
@@ -6061,6 +6124,15 @@
           "server"
         ]
       },
+      "OAuthProviderId": {
+        "type": "string",
+        "enum": [
+          "github",
+          "discord",
+          "google"
+        ],
+        "description": "Provider to pass to POST /api/auth/link-social, or null when the service needs no connection"
+      },
       "StringParameterDto": {
         "type": "object",
         "properties": {
@@ -6252,6 +6324,17 @@
             "type": "string",
             "example": "Chat platform for communities."
           },
+          "oauthProvider": {
+            "description": "Provider to pass to POST /api/auth/link-social, or null when the service needs no connection",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OAuthProviderId"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "actions": {
             "type": "array",
             "items": {
@@ -6269,6 +6352,7 @@
           "id",
           "name",
           "description",
+          "oauthProvider",
           "actions",
           "reactions"
         ]

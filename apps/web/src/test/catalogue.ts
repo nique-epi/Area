@@ -5,6 +5,7 @@ export const SERVICES: CatalogServiceDto[] = [
     id: 'github',
     name: 'GitHub',
     description: 'Code hosting and issues.',
+    oauthProvider: 'github',
     actions: [
       {
         id: 'issue_opened',
@@ -46,6 +47,7 @@ export const SERVICES: CatalogServiceDto[] = [
     id: 'discord',
     name: 'Discord',
     description: 'Chat platform for communities.',
+    oauthProvider: 'discord',
     actions: [],
     reactions: [
       {

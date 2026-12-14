@@ -83,13 +83,14 @@ then redirects to `callbackURL` once the service is plugged in, or to `errorCall
 
 The return is refused, and nothing is written, when:
 
-| Case                                                   | `error`                                    |
-| ------------------------------------------------------ | ------------------------------------------ |
-| `state` missing                                        | `state_not_found`                          |
-| `state` unknown, altered or already used               | `state_mismatch`                           |
-| `state` started in another browser or by another user  | `state_mismatch`                           |
-| The session that started the flow ended                | `unable_to_link_account`                   |
-| The provider account is plugged into another AREA user | `account_already_linked_to_different_user` |
+| Case                                                   | `error`                                      |
+| ------------------------------------------------------ | -------------------------------------------- |
+| `state` missing                                        | `state_not_found`                            |
+| `state` unknown, altered or already used               | `state_mismatch`                             |
+| `state` started in another browser or by another user  | `state_mismatch`                             |
+| The session that started the flow ended                | `unable_to_link_account`                     |
+| The provider account is plugged into another AREA user | `account_already_linked_to_different_user`   |
+| The user refused access at the provider                | `access_denied`, passed on from the provider |
 
 When Discord is plugged in, the user adds the AREA bot to a server, and Discord's token answer
 names it (`guild.id`). AREA adds that server to the `resourceIds` of the connection, next to the
@@ -98,3 +99,24 @@ in a channel of those servers.
 
 The `state` is single-use and expires after 10 minutes. It is bound to the browser by a signed
 cookie, so the flow works only from the web client, where the session cookie is sent.
+
+### See what is plugged in
+
+`GET /connections`, with the session cookie, lists the services the user plugged in, sorted by
+`serviceId`:
+
+```json
+[
+  { "serviceId": "discord", "status": "CONNECTED" },
+  { "serviceId": "github", "status": "NEEDS_RECONNECT" }
+]
+```
+
+| Status | Body                                      | When       |
+| ------ | ----------------------------------------- | ---------- |
+| `200`  | `[{ serviceId, status }]`, possibly empty | A session  |
+| `401`  | Nest's body                               | No session |
+
+`status` is `CONNECTED` or `NEEDS_RECONNECT` (the provider no longer accepts the tokens: plug the
+service in again). A service missing from the list is not plugged in. The answer carries no token
+and no account id: the tokens stay on the `account` row.

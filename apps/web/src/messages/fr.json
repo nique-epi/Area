@@ -73,7 +73,8 @@
   "Dashboard": {
     "metaTitle": "Accueil · AREA",
     "greeting": "Bonjour {name}",
-    "subtitle": "Activez ou désactivez vos workflows."
+    "subtitle": "Activez ou désactivez vos workflows.",
+    "services": "Gérer vos services"
   },
   "Workflows": {
     "title": "Vos workflows",
@@ -88,6 +89,28 @@
     "updated": "Modifié {when}",
     "created": "Créé le {date}",
     "new": "Nouveau workflow"
+  },
+  "Services": {
+    "metaTitle": "Services · AREA",
+    "title": "Vos services",
+    "subtitle": "Connectez les comptes que vos workflows utilisent.",
+    "back": "Retour à l'accueil",
+    "loading": "Chargement des services…",
+    "retry": "Réessayer",
+    "empty": "Aucun service n'est disponible pour le moment.",
+    "noConnection": "Aucune connexion nécessaire",
+    "notConnected": "Non connecté",
+    "connected": "Connecté",
+    "needsReconnect": "À reconnecter",
+    "connect": "Connecter",
+    "reconnect": "Reconnecter",
+    "connectService": "Connecter {name}",
+    "reconnectService": "Reconnecter {name}",
+    "errors": {
+      "denied": "Vous avez refusé l'accès : le service n'est pas connecté.",
+      "linkedElsewhere": "Ce compte est déjà connecté à un autre utilisateur d'AREA.",
+      "failed": "La connexion n'a pas abouti. Réessayez."
+    }
   },
   "Editor": {
     "newMetaTitle": "Nouveau workflow · AREA",

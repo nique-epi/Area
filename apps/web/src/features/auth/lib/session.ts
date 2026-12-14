@@ -10,8 +10,11 @@ export const VERIFIED_PARAM = 'verified';
 
 export const VERIFIED_VALUE = '1';
 
+export function pageUrl(href: string, locale: Locale): string {
+  return `${window.location.origin}${getPathname({ href, locale })}`;
+}
+
 export function verifyEmailCallbackUrl(locale: Locale): string {
-  const path = getPathname({ href: VERIFY_EMAIL_PATH, locale });
   const query = new URLSearchParams({ [VERIFIED_PARAM]: VERIFIED_VALUE });
-  return `${window.location.origin}${path}?${query}`;
+  return `${pageUrl(VERIFY_EMAIL_PATH, locale)}?${query}`;
 }

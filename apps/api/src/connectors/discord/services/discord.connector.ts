@@ -3,7 +3,10 @@ import {
   ServiceNotConnectedError,
 } from '@/connections/index.ts';
 import {
+  type ActionCall,
+  ActionNotSupportedError,
   Connector,
+  type DetectedEvent,
   type PublishedValues,
   type ReactionCall,
   ReactionNotSupportedError,
@@ -20,17 +23,24 @@ import {
   DISCORD_MESSAGE_MAX_LENGTH,
   DISCORD_RUN_ERRORS,
   DISCORD_SERVICE_ID,
+  DiscordAction,
   DiscordReaction,
 } from '@/connectors/discord/constants/discord.constants.ts';
 import {
   channelIdOf,
   discordFailure,
   messageUrl,
+  postedMessages,
 } from '@/connectors/discord/services/helpers/discord.helper.ts';
 
 type OwnedChannel = { channelId: string; guildId: string };
 
-/** Discord: the AREA bot writes in the channels of the servers the owner of a workflow added it to. */
+const channelParameter = {
+  type: 'string',
+  description: 'Id of the channel (Discord: Copy Channel ID).',
+} as const;
+
+/** Discord: the AREA bot reads and writes in the channels of the servers the owner of a workflow added it to. */
 @Connector()
 export class DiscordConnector implements ServiceConnector {
   constructor(
@@ -42,7 +52,30 @@ export class DiscordConnector implements ServiceConnector {
     id: DISCORD_SERVICE_ID,
     name: 'Discord',
     description: 'Chat servers, where the AREA bot reads and writes.',
-    actions: [],
+    actions: [
+      {
+        id: DiscordAction.messagePosted,
+        name: 'Message in a channel',
+        description:
+          'Someone wrote a message in a channel of a server you added the AREA bot to.',
+        parameters: {
+          type: 'object',
+          properties: { channel: channelParameter },
+          required: ['channel'],
+          additionalProperties: false,
+        },
+        publishes: [
+          { key: 'message', type: 'string', description: 'Id of the message.' },
+          { key: 'text', type: 'string', description: 'Text of the message.' },
+          {
+            key: 'author',
+            type: 'string',
+            description: 'Username of who wrote it.',
+          },
+          { key: 'url', type: 'string', description: 'Link to the message.' },
+        ],
+      },
+    ],
     reactions: [
       {
         id: DiscordReaction.sendMessage,
@@ -52,10 +85,7 @@ export class DiscordConnector implements ServiceConnector {
         parameters: {
           type: 'object',
           properties: {
-            channel: {
-              type: 'string',
-              description: 'Id of the channel (Discord: Copy Channel ID).',
-            },
+            channel: channelParameter,
             text: {
               type: 'string',
               description: `Text of the message, ${DISCORD_MESSAGE_MAX_LENGTH} characters at most.`,
@@ -71,6 +101,23 @@ export class DiscordConnector implements ServiceConnector {
       },
     ],
   };
+
+  async detect({
+    action,
+    parameters,
+    userId,
+  }: ActionCall): Promise<DetectedEvent[]> {
+    if (action !== DiscordAction.messagePosted) {
+      throw new ActionNotSupportedError(DISCORD_SERVICE_ID, action);
+    }
+    return this.attempt(async () => {
+      const { channelId, guildId } = await this.ownedChannel(
+        userId,
+        parameters.channel,
+      );
+      return postedMessages(await this.client.messages(channelId), guildId);
+    });
+  }
 
   async react({
     reaction,

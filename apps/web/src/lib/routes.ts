@@ -11,3 +11,5 @@ export const NEW_WORKFLOW_PATH = '/workflows/new';
 export const EDIT_WORKFLOW_PATH = '/workflows/edit';
 
 export const WORKFLOW_ID_PARAM = 'id';
+
+export const SERVICES_PATH = '/services';

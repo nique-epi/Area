@@ -13,6 +13,8 @@ export const GITHUB_TIMEOUT_MS = 10_000;
 
 export const ISSUE_PAGE_SIZE = 30;
 
+export const PULL_REQUEST_PAGE_SIZE = 30;
+
 export const LABEL_SEPARATOR = ', ';
 
 export const REPOSITORY_PATTERN = /^([\w.-]+)\/([\w.-]+)$/;
@@ -20,10 +22,12 @@ export const DOT_SEGMENTS: ReadonlySet<string> = new Set(['.', '..']);
 
 export const GithubAction = {
   issueOpened: 'issue_opened',
+  pullRequestMerged: 'pull_request_merged',
 } as const;
 
 export const GithubReaction = {
   comment: 'comment',
+  createIssue: 'create_issue',
 } as const;
 
 export const GITHUB_RUN_ERRORS = {
