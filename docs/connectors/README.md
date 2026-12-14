@@ -193,8 +193,9 @@ lève `ServiceNotConnectedError`, que le connecteur transforme en `RunError`.
   (`allowed_mentions` vide) et ne dépasse pas 2 000 caractères.
 
 Les refus deviennent une `RunError`. Dans une réaction, le run échoue et son message est montré au
-propriétaire. Dans `issue_opened`, c'est le poll qui échoue, chaque minute, sans lancer de run : le
-propriétaire ne voit rien et le workflow ne se déclenche jamais.
+propriétaire. Dans `issue_opened`, c'est le poll qui échoue, chaque minute, sans lancer de run : il écrit
+dans l'historique un run en échec sur le déclencheur, avec le message, une seule fois tant que le
+refus ne change pas et qu'aucun autre run ne vient après.
 
 | Cas                                                  | GitHub                              | Discord               |
 | ---------------------------------------------------- | ----------------------------------- | --------------------- |
