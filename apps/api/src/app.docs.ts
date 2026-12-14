@@ -5,6 +5,7 @@ import {
   type OpenAPIObject,
   SwaggerModule,
 } from '@nestjs/swagger';
+import { apiReference } from '@scalar/nestjs-api-reference';
 import packageJson from '@package.json' with { type: 'json' };
 import {
   AuthDocsService,
@@ -15,6 +16,9 @@ import {
 export const API_DOCS_PATH = 'docs';
 export const API_DOCS_JSON_PATH = `${API_DOCS_PATH}/json`;
 export const API_DOCS_YAML_PATH = `${API_DOCS_PATH}/yaml`;
+
+const API_DOCS_PAGE_TITLE = 'AREA API reference';
+const SESSION_COOKIE_SECURITY = 'cookie';
 
 // Better Auth describes its routes in OpenAPI 3.1 (type arrays for nullable
 // fields); the whole document follows.
@@ -35,7 +39,7 @@ export async function createApiDocument(
     .setTitle('AREA API')
     .setDescription('Application server of the AREA automation platform')
     .setVersion(packageJson.version)
-    .addCookieAuth(SESSION_COOKIE_NAME)
+    .addCookieAuth(SESSION_COOKIE_NAME, undefined, SESSION_COOKIE_SECURITY)
     .build();
   const document = SwaggerModule.createDocument(app, config, {
     operationIdFactory: operationId,
@@ -48,7 +52,16 @@ export async function createApiDocument(
 
 export async function setupApiDocs(app: NestExpressApplication): Promise<void> {
   SwaggerModule.setup(API_DOCS_PATH, app, await createApiDocument(app), {
+    ui: false,
     jsonDocumentUrl: API_DOCS_JSON_PATH,
     yamlDocumentUrl: API_DOCS_YAML_PATH,
   });
+  app.use(
+    `/${API_DOCS_PATH}`,
+    apiReference({
+      url: `/${API_DOCS_JSON_PATH}`,
+      pageTitle: API_DOCS_PAGE_TITLE,
+      authentication: { preferredSecurityScheme: SESSION_COOKIE_SECURITY },
+    }),
+  );
 }
