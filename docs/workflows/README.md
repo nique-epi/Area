@@ -210,6 +210,10 @@ refuse, et les erreurs du moteur (`MissingValueError`, `ConditionTypeError`, `Pa
 une définition invalide, un service ou une réaction inconnus). Toute autre erreur est enregistrée
 comme « the run stopped on an internal error », et le worker en écrit le détail dans ses logs.
 
+Le poll écrit aussi un run `FAILED`, sans rien exécuter, quand le service refuse de dire ce que le
+trigger a vu : `failedNodeId` est l'`id` du trigger, et le message suit la même règle. Une erreur
+qui n'est pas destinée au propriétaire n'écrit rien, et le poll échoue comme avant.
+
 Un run se termine une seule fois : un job relivré pour un run déjà terminé n'exécute rien. Un job
 relivré après la mort d'un worker en plein run repart du trigger, donc une réaction déjà faite est
 refaite.
