@@ -13,6 +13,7 @@ import {
 } from '@/workflows/runs/jobs/index.ts';
 import type {
   RunCursor,
+  RunFailure,
   RunPage,
 } from '@/workflows/runs/models/workflow-run.model.ts';
 import { WorkflowRunRepo } from '@/workflows/runs/repos/workflow-run.repo.ts';
@@ -86,14 +87,32 @@ export class RunsService {
     if (message === null) {
       return;
     }
+    try {
+      await this.writeTriggerFailure(workflowId, {
+        failedNodeId: triggerId,
+        error: message,
+      });
+    } catch (recordError) {
+      throw new AggregateError(
+        [error, recordError],
+        `the refused trigger of workflow ${workflowId} could not be recorded`,
+        { cause: recordError },
+      );
+    }
+  }
+
+  private async writeTriggerFailure(
+    workflowId: string,
+    failure: RunFailure,
+  ): Promise<void> {
     const [latest] = await this.runs.listOf(workflowId, 1);
-    if (latest?.failedNodeId === triggerId && latest.error === message) {
+    if (
+      latest?.failedNodeId === failure.failedNodeId &&
+      latest.error === failure.error
+    ) {
       return;
     }
-    await this.runs.failBeforeStart(workflowId, {
-      failedNodeId: triggerId,
-      error: message,
-    });
+    await this.runs.failBeforeStart(workflowId, failure);
   }
 
   async listOf(

@@ -433,9 +433,10 @@ describe('polling', () => {
           status: WorkflowRunStatus.FAILED,
           failedNodeId: 'trigger',
           error: refusal.message,
-          endedAt: expect.any(Date) as Date,
         }),
       ]);
+      const [run] = await history(workflowId);
+      expect(run.endedAt).toEqual(run.startedAt);
     });
 
     it('writes a new line when the refusal changes', async () => {
@@ -469,6 +470,21 @@ describe('polling', () => {
         WorkflowRunStatus.SUCCEEDED,
         WorkflowRunStatus.FAILED,
       ]);
+    });
+
+    it('keeps the refusal when its run cannot be written', async () => {
+      const workflowId = await workflow({});
+      vi.spyOn(echo, 'detect').mockImplementation(async () => {
+        await prisma.workflow.delete({ where: { id: workflowId } });
+        throw refusal;
+      });
+
+      const failure = await polling
+        .poll(workflowId)
+        .catch((error: unknown) => error);
+
+      expect(failure).toBeInstanceOf(AggregateError);
+      expect((failure as AggregateError).errors[0]).toBe(refusal);
     });
 
     it('writes nothing for an error the owner cannot act on', async () => {
