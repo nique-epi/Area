@@ -50,7 +50,7 @@ flowchart LR
 | API | `bun run --cwd apps/api dev` | `server` |
 | Worker | `bun run --cwd apps/api dev:worker` | `worker` |
 
-Both processes read and write PostgreSQL. The API listens on port 8080 by default. The worker is a NestJS application without an HTTP server, and it is the only process that consumes the queue. The API schedules the polls of enabled workflows. The worker takes each poll and queues the runs itself; no route queues a run.
+Both processes read and write PostgreSQL. The API listens on port 8080 by default. The worker is a NestJS application without an HTTP server, and it is the only process that consumes the queue. The API schedules the polls of enabled workflows. The worker takes each poll and queues the runs itself; no application route queues a run, though the `/tasks` dashboard can add a job to either queue.
 
 In Docker Compose each process is its own service, built from the same image. Docker calls the API healthy once `GET /health/ready` answers 200. The worker has no route to call, so a probe asks Redis how many workers listen to the runs queue: it succeeds when one does, and fails when none does or Redis does not answer within 2 seconds. With several worker containers, one stopped worker would still read healthy while another listens.
 
@@ -245,9 +245,9 @@ A poll queues a run for each new event, with the values the event publishes.
 
 ### Watching the queues
 
-The API serves a dashboard of its two queues at `/tasks`, made with Bull Board: `workflow-runs`, the runs waiting for or taken by the worker, and `workflow-polls`, one poll of each enabled workflow every minute. It shows the jobs of each queue by state (waiting, active, completed, failed, delayed) with their data and their error, and it can act on them: retry or remove a job, pause or empty a queue.
+The API serves a dashboard of its two queues at `/tasks`, made with Bull Board: `workflow-runs`, the runs waiting for or taken by the worker, and `workflow-polls`, one poll of each enabled workflow every minute. It shows the jobs of each queue by state (waiting, active, completed, failed, delayed) with their data and their error, and it can act on them: add a job with any data, change the data, delay or priority of a job, promote, retry or remove a job, pause, empty or delete a queue, and create, run or remove the schedulers of `workflow-polls`, one per enabled workflow.
 
-Like `/docs`, the page asks for no session: anyone who can reach the API can open it and use these actions.
+Like `/docs`, the page asks for no session: anyone who can reach the API can open it and use these actions, so a job added to `workflow-runs` there is executed by the worker.
 
 ## Why BullMQ on Redis
 
