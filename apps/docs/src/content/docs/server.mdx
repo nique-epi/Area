@@ -147,7 +147,7 @@ When a run reaches a REAction, each reference of its parameters is replaced by t
 
 A refused definition is answered with status 400 and every problem at once, each with its place in the JSON and its reason. The workflow routes call this check before every write.
 
-A condition compares one published key with a literal, through a closed list of nine operators typed by the key: equality for any type, three text operators, four number operators. Text is compared ignoring letter case. The executor of a run is not written yet; it will ask the definitions module which node follows a condition. The exact shape, every rule with its message and the decisions the team took are in the [Workflow definition](https://github.com/nique-epi/area/blob/main/docs/workflows/README.md) reference, written in French.
+A condition compares one published key with a literal, through a closed list of nine operators typed by the key: equality for any type, three text operators, four number operators. Text is compared ignoring letter case. At each condition of a run, the worker asks the definitions module which node follows. The exact shape, every rule with its message and the decisions the team took are in the [Workflow definition](https://github.com/nique-epi/area/blob/main/docs/workflows/README.md) reference, written in French.
 
 ## The workflows of a user
 

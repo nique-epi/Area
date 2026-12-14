@@ -13,7 +13,7 @@ This page explains the flows. The exact routes, bodies, errors and limits are in
 | Plugging GitHub or Discord into an account (OAuth2) | Available |
 | Service tokens encrypted at rest | Available |
 | Refresh of an expired access token | Available, through Better Auth; nothing calls it yet |
-| The worker calling a service with a token | Not yet written |
+| The worker calling a service with a token | Available for GitHub; Discord acts as the AREA bot |
 | Marking a service to reconnect, revoking its tokens on removal | Not yet written |
 | Signing in with Google (OpenID Connect) | Not yet written |
 
@@ -66,7 +66,7 @@ How does AREA get the right to act on GitHub for a user? The user agrees on GitH
 ```mermaid
 sequenceDiagram
   accTitle: Delegated access to a service with OAuth2
-  accDescr: A signed-in client asks the API to plug a service in. The API picks the scopes, stores a single-use state and answers the provider's consent URL. The user agrees on the provider's page, which sends the browser back to the API with a code. The API checks the state, trades the code for the tokens, encrypts and stores them, records the connection, and redirects to the client. Later, the worker is planned to ask for a valid access token and call the service with it.
+  accDescr: A signed-in client asks the API to plug a service in. The API picks the scopes, stores a single-use state and answers the provider's consent URL. The user agrees on the provider's page, which sends the browser back to the API with a code. The API checks the state, trades the code for the tokens, encrypts and stores them, records the connection, and redirects to the client. Later, the worker reads the stored token, decrypts it and calls the service with it.
   participant C as Client
   participant A as API
   participant P as Provider
@@ -81,8 +81,8 @@ sequenceDiagram
   P-->>A: access and refresh tokens
   A->>D: tokens encrypted, connection recorded
   A-->>C: redirect to the client
-  Note over W: planned: the worker is not wired to the tokens yet
-  W->>D: valid access token for this service
+  Note over W: later, in a poll or a REAction
+  W->>D: stored token for this service, decrypted
   W->>P: call the service as the user
 ```
 
@@ -92,7 +92,7 @@ sequenceDiagram
 | Consent | The provider shows the user what AREA asks for. The URL carries a `state` and a PKCE challenge, so a code stolen on the way is useless without the verifier the API kept. |
 | Return | Refused, and nothing written, when the `state` is missing, already used, older than 10 minutes, or started by another browser or user. |
 | Storage | The tokens are encrypted with XChaCha20-Poly1305 before they are written, with a key derived from `BETTER_AUTH_SECRET`, so a copy of the database calls no service. The evidence is in [SEC-CRYPTO](https://github.com/nique-epi/area/blob/main/docs/features/SEC-CRYPTO.md). |
-| Use by the worker | **Planned.** The worker must ask Better Auth for the token, never read the database column: Better Auth decrypts it and refreshes it when it has expired. |
+| Use by the worker | The GitHub connector reads the stored token through the connections module, which decrypts the column itself. The rule written for it, to ask Better Auth so that an expired token is refreshed, is not followed yet, so an expired token is not refreshed. Discord needs no user token, since it acts as the AREA bot. |
 
 ## Linking an external identity to an account
 

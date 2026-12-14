@@ -47,6 +47,10 @@ export default defineConfig({
               link: `${REPOSITORY}/blob/main/docs/connectors/README.md`,
             },
             {
+              label: 'Engine, worker and hooks',
+              link: `${REPOSITORY}/blob/main/docs/architecture/README.md`,
+            },
+            {
               label: 'Workflow definition',
               link: `${REPOSITORY}/blob/main/docs/workflows/README.md`,
             },

@@ -56,15 +56,21 @@ pas de sens.
       "id": "comment",
       "type": "reaction",
       "service": "github",
-      "reaction": "comment_issue",
-      "parameters": { "body": "Sent as {{ notify.message_id }}" },
+      "reaction": "comment",
+      "parameters": {
+        "repository": "nique-epi/Area",
+        "issue": "{{ trigger.number }}",
+        "text": "Sent to Discord: {{ notify.url }}"
+      },
       "next": null
     }
   ]
 }
 ```
 
-Les services de cet exemple sont une illustration : aucun connecteur de service réel n'est écrit.
+Les actions, réactions et paramètres de cet exemple sont ceux des connecteurs GitHub et Discord,
+que le catalogue `GET /services` liste. Seule la valeur `alerts` tient la place de l'identifiant
+d'un salon Discord.
 
 ### Les nœuds
 
@@ -94,6 +100,21 @@ Une **condition** :
 | `then`      | L'`id` du nœud suivant quand la comparaison est vraie, ou `null`               |
 | `else`      | L'`id` du nœud suivant quand elle est fausse, ou `null`                        |
 
+### Ce que publie chaque nœud
+
+Un nœud publie des valeurs pour les nœuds qui le suivent sur le chemin du run. Chaque valeur est un
+texte, un nombre ou un booléen, rangée sous une clé.
+
+| Type        | Publie                                            | D'où viennent les valeurs                                                   |
+| ----------- | ------------------------------------------------- | --------------------------------------------------------------------------- |
+| `trigger`   | les clés que son action déclare dans `publishes`  | l'événement que le connecteur a détecté, mis dans le job du run par le poll |
+| `reaction`  | les clés que sa réaction déclare dans `publishes` | ce que le connecteur rend une fois la réaction faite                        |
+| `condition` | rien                                              | une référence vers une condition est refusée à l'enregistrement             |
+
+Les clés de chaque action et réaction sont dans le catalogue `GET /services`. Par exemple, l'action
+GitHub `issue_opened` publie `number`, `title`, `body`, `url`, `author` et `labels`, et la réaction
+Discord `send_message` publie `message` et `url`.
+
 ### Les références
 
 Un paramètre dont la valeur est écrite en texte peut reprendre une valeur publiée par un nœud précédent :
@@ -121,10 +142,10 @@ JSON (`nodes.2.parameters.text`). Tous les problèmes sont renvoyés ensemble.
 | tout nœud est atteignable depuis le trigger                          | `"alone" is not reachable from the trigger`                   |
 | une condition a au moins une branche non vide                        | `a condition needs at least one branch with a reaction`       |
 | le service, puis l'action ou la réaction, existent dans le catalogue | `no service "forge" in the catalogue`                         |
-| un paramètre porte un nom que le nœud déclare                        | `"comment_issue" has no parameter "colour"`                   |
-| chaque paramètre requis est présent                                  | `"comment_issue" requires the parameter "body"`               |
+| un paramètre porte un nom que le nœud déclare                        | `"comment" has no parameter "colour"`                         |
+| chaque paramètre requis est présent                                  | `"comment" requires the parameter "text"`                     |
 | une référence vise un nœud précédent                                 | `"comment" is not an earlier node`                            |
-| une référence vise une clé que ce nœud publie                        | `"trigger" does not publish "author"`                         |
+| une référence vise une clé que ce nœud publie                        | `"trigger" does not publish "assignee"`                       |
 | une référence ne vise pas la condition, qui ne publie rien           | `"urgent" is a condition and publishes no value`              |
 | l'opérateur d'une condition s'applique au type de la clé             | `"greater_than" does not apply to "title", which is a string` |
 | la valeur d'une condition a le type de la clé                        | `"title" is a string, the value must be one too`              |
