@@ -162,16 +162,16 @@ docker compose up --build
 
 The values of `.env.example` start a local stack as they are, except `BETTER_AUTH_SECRET`: make your own (`openssl rand -base64 32`), since it signs the sessions and encrypts the tokens of the services users plug in. Compose refuses to start when it is empty. Changing it signs everyone out and leaves the stored tokens unreadable: users plug their services in again (see [SEC-CRYPTO](docs/features/SEC-CRYPTO.md#key)).
 
-| Service         | Role                                                                | Port                    | Healthy when                    |
-| --------------- | ------------------------------------------------------------------- | ----------------------- | ------------------------------- |
-| `server`        | API, with its OpenAPI description at `/docs` (JSON at `/docs/json`) | 8080                    | `GET /health/ready` answers 200 |
-| `worker`        | Takes the workflow runs from the Redis queue                        |                         | it listens to the queue         |
-| `client_web`    | Web client, served by nginx; exposes the APK at `/client.apk`       | 8081                    | nginx answers on `/`            |
-| `client_mobile` | Builds the Android APK, copies it to the shared volume, exits       |                         | exits, no healthcheck           |
-| `postgres`      | Database, credentials read from `.env`                              | 5432                    | `pg_isready` succeeds           |
-| `migrate`       | Applies the pending Prisma migrations, then exits                   |                         | exits, no healthcheck           |
-| `redis`         | Job queue of the worker                                             | 6379                    | `redis-cli ping` answers        |
-| `mailpit`       | Catches the emails the server sends, with a web interface           | 8025 (web), 1025 (SMTP) | its own `readyz` check succeeds |
+| Service         | Role                                                                                                    | Port                    | Healthy when                    |
+| --------------- | ------------------------------------------------------------------------------------------------------- | ----------------------- | ------------------------------- |
+| `server`        | API, with its OpenAPI description at `/docs` (JSON at `/docs/json`) and its queue dashboard at `/tasks` | 8080                    | `GET /health/ready` answers 200 |
+| `worker`        | Takes the workflow runs from the Redis queue                                                            |                         | it listens to the queue         |
+| `client_web`    | Web client, served by nginx; exposes the APK at `/client.apk`                                           | 8081                    | nginx answers on `/`            |
+| `client_mobile` | Builds the Android APK, copies it to the shared volume, exits                                           |                         | exits, no healthcheck           |
+| `postgres`      | Database, credentials read from `.env`                                                                  | 5432                    | `pg_isready` succeeds           |
+| `migrate`       | Applies the pending Prisma migrations, then exits                                                       |                         | exits, no healthcheck           |
+| `redis`         | Job queue of the worker                                                                                 | 6379                    | `redis-cli ping` answers        |
+| `mailpit`       | Catches the emails the server sends, with a web interface                                               | 8025 (web), 1025 (SMTP) | its own `readyz` check succeeds |
 
 `postgres`, `redis` and `mailpit` only listen on `127.0.0.1`.
 
