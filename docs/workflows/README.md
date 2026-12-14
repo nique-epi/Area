@@ -56,16 +56,21 @@ pas de sens.
       "id": "comment",
       "type": "reaction",
       "service": "github",
-      "reaction": "comment_issue",
-      "parameters": { "body": "Sent as {{ notify.message_id }}" },
+      "reaction": "comment",
+      "parameters": {
+        "repository": "nique-epi/Area",
+        "issue": "{{ trigger.number }}",
+        "text": "Sent to Discord: {{ notify.url }}"
+      },
       "next": null
     }
   ]
 }
 ```
 
-Les nœuds de cet exemple illustrent la forme : leurs actions, réactions et paramètres ne sont pas
-ceux des connecteurs GitHub et Discord écrits, que le catalogue `GET /services` liste.
+Les actions, réactions et paramètres de cet exemple sont ceux des connecteurs GitHub et Discord,
+que le catalogue `GET /services` liste. Seule la valeur `alerts` tient la place de l'identifiant
+d'un salon Discord.
 
 ### Les nœuds
 
@@ -137,10 +142,10 @@ JSON (`nodes.2.parameters.text`). Tous les problèmes sont renvoyés ensemble.
 | tout nœud est atteignable depuis le trigger                          | `"alone" is not reachable from the trigger`                   |
 | une condition a au moins une branche non vide                        | `a condition needs at least one branch with a reaction`       |
 | le service, puis l'action ou la réaction, existent dans le catalogue | `no service "forge" in the catalogue`                         |
-| un paramètre porte un nom que le nœud déclare                        | `"comment_issue" has no parameter "colour"`                   |
-| chaque paramètre requis est présent                                  | `"comment_issue" requires the parameter "body"`               |
+| un paramètre porte un nom que le nœud déclare                        | `"comment" has no parameter "colour"`                         |
+| chaque paramètre requis est présent                                  | `"comment" requires the parameter "text"`                     |
 | une référence vise un nœud précédent                                 | `"comment" is not an earlier node`                            |
-| une référence vise une clé que ce nœud publie                        | `"trigger" does not publish "author"`                         |
+| une référence vise une clé que ce nœud publie                        | `"trigger" does not publish "assignee"`                       |
 | une référence ne vise pas la condition, qui ne publie rien           | `"urgent" is a condition and publishes no value`              |
 | l'opérateur d'une condition s'applique au type de la clé             | `"greater_than" does not apply to "title", which is a string` |
 | la valeur d'une condition a le type de la clé                        | `"title" is a string, the value must be one too`              |

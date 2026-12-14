@@ -52,9 +52,9 @@ flowchart LR
 
 Les deux processus sont construits depuis la même image et le même code (`main.ts` pour l'API,
 `worker.ts` pour le worker). Le worker est une application NestJS sans serveur HTTP ; dans Docker
-Compose c'est le service `worker`. Il traite un job à la fois (la concurrence par défaut de BullMQ,
-
-1. ; plusieurs conteneurs worker peuvent tourner, et BullMQ ne donne un job qu'à un seul d'entre eux.
+Compose c'est le service `worker`. Il consomme les deux files, chacune un job à la fois (la
+concurrence par défaut de BullMQ) : un poll et un run peuvent donc s'exécuter en même temps.
+Plusieurs conteneurs worker peuvent tourner, et BullMQ ne donne un job qu'à un seul d'entre eux.
 
 ## Le moteur
 
@@ -123,11 +123,11 @@ jusqu'à un nœud qui n'en a pas :
 Un workflow (une AREA pour l'utilisateur) est une liste à plat de nœuds, où chaque nœud nomme celui
 qui le suit. Il y a trois types de nœuds :
 
-| Type      | Nombre       | Rôle                                                                                         |
-| --------- | ------------ | -------------------------------------------------------------------------------------------- |
-| trigger   | exactement 1 | l'Action d'un service qui démarre le workflow ; il est le premier nœud de tout run           |
-| reaction  | 1 à 49       | une REAction d'un service, faite quand le run atteint ce nœud                                |
-| condition | 0 ou 1       | compare une valeur publiée à une constante, et choisit entre deux branches, `then` et `else` |
+| Type      | Nombre                         | Rôle                                                                                         |
+| --------- | ------------------------------ | -------------------------------------------------------------------------------------------- |
+| trigger   | exactement 1                   | l'Action d'un service qui démarre le workflow ; il est le premier nœud de tout run           |
+| reaction  | 1 à 49 (48 avec une condition) | une REAction d'un service, faite quand le run atteint ce nœud                                |
+| condition | 0 ou 1                         | compare une valeur publiée à une constante, et choisit entre deux branches, `then` et `else` |
 
 Une définition contient 50 nœuds au plus. Les branches ne se rejoignent pas et rien ne boucle : le
 chemin d'un run est une suite de nœuds sans retour. Une branche peut être vide, ce qui termine le run,
@@ -180,8 +180,10 @@ le même run, et ce run est aussi l'identifiant du job dans Redis.
 | Un workflow est désactivé ou supprimé | L'API retire le planificateur, après avoir écrit en base                                                                                                     |
 | Le worker démarre                     | Il replanifie chaque workflow actif ; replanifier un poll qui existe ne change rien                                                                          |
 
-L'ordre des écritures fait qu'une panne au milieu ne laisse jamais un workflow actif sans poll : au
-pire, un poll reste pour un workflow désactivé ou supprimé, et le poll l'ignore ou se retire.
+L'ordre des écritures fait qu'une erreur au milieu ne laisse jamais un workflow actif sans poll : au
+pire, un poll reste pour un workflow désactivé ou supprimé, et le poll l'ignore ou se retire. Seul
+l'arrêt du processus de l'API entre l'écriture d'un workflow créé et l'ajout de son poll laisse ce
+workflow sans poll, jusqu'au prochain démarrage du worker.
 
 ### Persister
 
@@ -224,8 +226,8 @@ Deux limites connues, non traitées aujourd'hui :
 - **Un run abandonné deux fois reste `RUNNING`.** BullMQ ne remet un même job en attente qu'une fois ;
   au second abandon il le passe en échec sans appeler le worker, et rien n'écrit la fin du run.
 - **Un run en file est perdu si Redis perd ses données.** Le service `redis` de `compose.yml` n'a pas
-  de volume : un conteneur recréé repart vide. Les polls reviennent au démarrage du worker, mais un run
-  qui attendait n'est jamais rejoué, puisque son événement est déjà enregistré.
+  de volume : un conteneur recréé repart vide. Les polls ne reviennent qu'au prochain démarrage du
+  worker, et un run qui attendait n'est jamais rejoué, puisque son événement est déjà enregistré.
 
 ## Les choix du groupe sur le moteur
 
