@@ -1,6 +1,7 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AllowAnonymous } from '@thallesp/nestjs-better-auth';
+import { oauthProviderOf } from '@/connections/index.ts';
 import { RegistryService } from '@/connectors/registry/index.ts';
 import { CatalogResponseDto } from '@/connectors/catalog/validators/catalog.dto.ts';
 
@@ -17,9 +18,14 @@ export class CatalogController {
   })
   @ApiOkResponse({
     type: CatalogResponseDto,
-    description: 'The services, their parameters and published keys',
+    description: 'The services, their parameters, published keys and provider',
   })
   list(): CatalogResponseDto {
-    return { services: this.registry.definitions() };
+    return {
+      services: this.registry.definitions().map((definition) => ({
+        ...definition,
+        oauthProvider: oauthProviderOf(definition.id),
+      })),
+    };
   }
 }

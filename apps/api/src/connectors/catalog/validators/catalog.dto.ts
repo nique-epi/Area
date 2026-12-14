@@ -1,5 +1,9 @@
 import type { Type } from '@nestjs/common';
 import { ApiExtraModels, ApiProperty, getSchemaPath } from '@nestjs/swagger';
+import {
+  OAUTH_PROVIDER_IDS,
+  type OAuthProviderId,
+} from '@/connections/index.ts';
 import type {
   NodeDefinition,
   ParameterProperty,
@@ -120,6 +124,15 @@ export class CatalogServiceDto implements ServiceDefinition {
 
   @ApiProperty({ example: 'Chat platform for communities.' })
   description: string;
+
+  @ApiProperty({
+    enum: OAUTH_PROVIDER_IDS,
+    enumName: 'OAuthProviderId',
+    nullable: true,
+    description:
+      'Provider to pass to POST /api/auth/link-social, or null when the service needs no connection',
+  })
+  oauthProvider: OAuthProviderId | null;
 
   @ApiProperty({ type: [CatalogNodeDto] })
   actions: CatalogNodeDto[];

@@ -44,4 +44,11 @@ export class ServiceConnectionRepo {
       select: { resourceIds: true, account: { select: { accessToken: true } } },
     });
   }
+
+  listOwned(userId: string): Promise<ServiceConnection[]> {
+    return this.prisma.serviceConnection.findMany({
+      where: { userId },
+      orderBy: { serviceId: 'asc' },
+    });
+  }
 }

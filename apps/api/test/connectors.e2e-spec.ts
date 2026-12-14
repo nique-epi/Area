@@ -115,10 +115,10 @@ describe('service discovery (e2e)', () => {
 
     expect(response.body as CatalogResponseDto).toEqual({
       services: [
-        new ClockConnector().definition,
-        app.get(DiscordConnector).definition,
-        new EchoConnector().definition,
-        app.get(GithubConnector).definition,
+        { ...new ClockConnector().definition, oauthProvider: null },
+        { ...app.get(DiscordConnector).definition, oauthProvider: 'discord' },
+        { ...new EchoConnector().definition, oauthProvider: null },
+        { ...app.get(GithubConnector).definition, oauthProvider: 'github' },
       ],
     });
   });

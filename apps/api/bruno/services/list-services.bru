@@ -19,4 +19,10 @@ tests {
     expect(res.getStatus()).to.equal(200);
     expect(res.getBody().services).to.be.an("array");
   });
+
+  test("says for each service whether it connects through OAuth", function () {
+    for (const service of res.getBody().services) {
+      expect(service).to.have.property("oauthProvider");
+    }
+  });
 }
