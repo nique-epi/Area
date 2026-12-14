@@ -2,8 +2,10 @@ import {
   RUN_ERROR_MAX_LENGTH,
   RUN_INTERNAL_ERROR_MESSAGE,
 } from '@/workflows/runs/constants/runs.constants.ts';
+import { InvalidDefinitionException } from '@/workflows/definitions/index.ts';
 import {
   failureMessage,
+  ownerMessage,
   RunError,
 } from '@/workflows/runs/services/helpers/failure.helper.ts';
 
@@ -40,5 +42,17 @@ describe('failureMessage', () => {
     const kept = 'k'.repeat(RUN_ERROR_MAX_LENGTH);
 
     expect(failureMessage(new RunError(`${kept}dropped`))).toBe(kept);
+  });
+});
+
+describe('ownerMessage', () => {
+  it('keeps the message of an error kind the owner can act on', () => {
+    expect(ownerMessage(new InvalidDefinitionException([]))).toBe(
+      'the workflow definition is invalid',
+    );
+  });
+
+  it('gives nothing for an error that may hold a file path', () => {
+    expect(ownerMessage(new Error('ENOENT /app/src/runs.ts'))).toBeNull();
   });
 });

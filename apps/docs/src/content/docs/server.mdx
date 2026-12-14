@@ -115,7 +115,7 @@ Discord posts as the AREA bot, whose token is a secret of the worker, not as the
 
 Each poll of a channel reads its 50 last messages and keeps those people wrote: a message from a bot, the AREA bot included, starts no run, so a workflow that posts in the channel it watches does not start itself again, and neither does what Discord writes itself, such as a member joining. Discord gives the text of a message only to a bot whose Message Content intent is turned on in the Discord developer portal; without it, the text is empty. A bot denied the permission to read the history of a channel gets no message at all from it, with no error, so the workflow never fires and the owner sees nothing.
 
-On a REAction, a service the owner has not plugged in, or must plug in again, fails the run, as does a refusal of the service (unknown repository, missing right, too many requests): the run history shows the owner why. On an Action, the same failures make the poll fail every minute and start no run, so the owner sees nothing: the workflow never fires, and only the last 100 failed polls stay in Redis. The messages are in the [Service connectors](https://github.com/nique-epi/area/blob/main/docs/connectors/README.md) reference, written in French.
+On a REAction, a service the owner has not plugged in, or must plug in again, fails the run, as does a refusal of the service (unknown repository, missing right, too many requests): the run history shows the owner why. On an Action, the same failures make the poll fail every minute and start no run; the run history then shows one failed run on the trigger, with the message, until the refusal changes or a run comes after it. The messages are in the [Service connectors](https://github.com/nique-epi/area/blob/main/docs/connectors/README.md) reference, written in French.
 
 ## A workflow definition
 
@@ -179,6 +179,7 @@ What happens every minute for an enabled workflow? The worker takes the poll, re
 | No workflow with that identifier | Removes its own poll |
 | A stored definition the check refuses | Fails; the last 100 failed polls stay in Redis |
 | A trigger whose connector cannot detect events | Fails the same way, every minute, until the connector can |
+| A trigger the service refuses (not plugged in, unknown repository, missing right, too many requests) | Fails, and writes a failed run on the trigger in the history, unless the newest run already records that refusal |
 
 The run of an event has an identifier computed from the workflow and the event, so queuing it twice adds one job. A worker that stops between queuing the run and recording the event therefore starts no second run at the next poll. Two workflows that see the same event each get their run. A recorded event is tied to what the trigger watches, so issue 42 of one repository and issue 42 of another are two events, even in one workflow whose trigger was changed. An event stays recorded when its run fails, so no later poll runs it again.
 
@@ -236,7 +237,7 @@ The caller queues a run with the values the trigger published, for example the t
 - At a condition, the run continues with one branch only. No REAction of the other branch is carried out.
 - At a node without a successor, the run ends and is recorded as succeeded.
 
-A run stops on the first node that fails: a REAction the service refuses, a value missing from the run, a value of the wrong type. It is recorded as failed with the identifier of that node and a message, and no later REAction is carried out. The message is the one of the error when the error is meant for the owner of the workflow: a missing value, a wrong type, an invalid definition, or a refusal the connector reports as a run error. Any other error is recorded as "the run stopped on an internal error", since its text may hold a file path; the worker logs it in full. A REAction carried out before the failure is not undone. A run whose stored definition is no longer valid fails before its first node, without a node identifier.
+A run stops on the first node that fails: a REAction the service refuses, a value missing from the run, a value of the wrong type. It is recorded as failed with the identifier of that node and a message, and no later REAction is carried out. The message is the one of the error when the error is meant for the owner of the workflow: a missing value, a wrong type, an invalid definition, or a refusal the connector reports as a run error. Any other error is recorded as "the run stopped on an internal error", since its text may hold a file path; the worker logs it in full. A REAction carried out before the failure is not undone. A run whose stored definition is no longer valid fails before its first node, without a node identifier. A run can also fail on its trigger without executing anything: the poll writes it when the service refuses to say what the trigger saw, with the same message rules, and its start and end dates are the instant of that poll.
 
 A failed run is not tried again: retries are **planned**. A run ends once: a job delivered again for a run that already ended executes nothing. A job delivered again after a worker died in the middle of a run executes the run from its trigger, so a REAction already carried out is carried out again.
 
@@ -298,6 +299,8 @@ Test files of both suites run one at a time. Integration tests empty the databas
 | Change what a connector answers to a poll | `detect()` of the connector; its contract is in `src/connectors/registry/models/connector.model.ts` |
 | Change what a run does | `execute()` in `src/workflows/runs/services/runs.service.ts` |
 | Change how a run walks its nodes or what it records when it fails | `src/workflows/runs/services/helpers/execution.helper.ts` |
+| Change what the history records when the service refuses a trigger | `recordTriggerFailure()` in `src/workflows/runs/services/runs.service.ts` |
+| Change which errors the owner may read in the history | `src/workflows/runs/services/helpers/failure.helper.ts` |
 | Make a service carry out its REActions | the `react` method of its connector, declared in `src/connectors/registry/models/connector.model.ts` |
 | Add a queue consumer | a `*.processor.ts` file, declared in `src/worker.module.ts` |
 | Change how Docker checks the worker | `src/worker-probe.ts` |

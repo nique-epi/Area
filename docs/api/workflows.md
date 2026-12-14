@@ -32,9 +32,14 @@ condition's text value 4000 characters at most.
 - `status` is `RUNNING` while the worker executes it, then `SUCCEEDED` or `FAILED`. A run is written
   when the worker starts it, so a run still waiting in the queue is not listed yet and `PENDING` is
   never answered today.
+- The poll also writes a run, born `FAILED`, when the service refuses to say what the trigger saw
+  (service not plugged in, unknown repository, missing right, too many requests). It executes
+  nothing: its `startedAt` and `endedAt` are the instant of that poll, `failedNodeId` is the id of
+  the trigger node and `error` is the refusal. The poll writes none while the newest run already
+  records the same refusal on the same node, so a refused trigger adds one line, not one per minute.
 - `endedAt` is `null` while the run is `RUNNING`.
-- `error` is the reason of a `FAILED` run, and `null` otherwise. Only a failure the executor
-  reports as a `RunError`, or one of its own errors about the workflow (a missing value, a wrong
+- `error` is the reason of a `FAILED` run, and `null` otherwise. Only a failure the executor or the
+  poll reports as a `RunError`, or one of its own errors about the workflow (a missing value, a wrong
   type, an invalid definition, an unknown service or reaction), keeps its own text, cut to 1000 characters and without null characters.
   Any other error is stored as `the run stopped on an internal error`, since its message may hold a
   file path or a piece of code; the worker logs the full error.

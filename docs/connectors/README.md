@@ -212,8 +212,9 @@ lève `ServiceNotConnectedError`, que le connecteur transforme en `RunError`.
   le workflow ne se déclenche jamais et le propriétaire ne voit rien.
 
 Les refus deviennent une `RunError`. Dans une réaction, le run échoue et son message est montré au
-propriétaire. Dans une action, c'est le poll qui échoue, chaque minute, sans lancer de run : le
-propriétaire ne voit rien et le workflow ne se déclenche jamais.
+propriétaire. Dans une action, c'est le poll qui échoue, chaque minute, sans lancer de run : il écrit
+dans l'historique un run en échec sur le déclencheur, avec le message, une seule fois tant que le
+refus ne change pas et qu'aucun autre run ne vient après.
 
 | Cas                                                  | GitHub                              | Discord               |
 | ---------------------------------------------------- | ----------------------------------- | --------------------- |
