@@ -7,14 +7,14 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
-import type { Auth } from '@/auth/index.ts';
+import { type Auth, SESSION_COOKIE_SECURITY } from '@/auth/index.ts';
 import { CONNECTIONS_PATH } from '@/connections/constants/connections.constants.ts';
 import { ConnectionsService } from '@/connections/services/connections.service.ts';
 import { ServiceConnectionDto } from '@/connections/validators/connections.dto.ts';
 
 /** The services the signed-in user plugged into AREA. */
 @ApiTags('connections')
-@ApiCookieAuth()
+@ApiCookieAuth(SESSION_COOKIE_SECURITY)
 @ApiUnauthorizedResponse({ description: 'No valid session' })
 @Controller(CONNECTIONS_PATH)
 export class ConnectionsController {

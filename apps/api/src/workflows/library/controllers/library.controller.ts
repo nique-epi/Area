@@ -28,7 +28,7 @@ import {
 } from '@nestjs/swagger';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
 import type { Response } from 'express';
-import type { Auth } from '@/auth/index.ts';
+import { type Auth, SESSION_COOKIE_SECURITY } from '@/auth/index.ts';
 import type { WorkflowDefinition } from '@/workflows/definitions/index.ts';
 import { WORKFLOWS_PATH } from '@/workflows/library/constants/library.constants.ts';
 import type { Workflow } from '@/workflows/library/models/workflow.model.ts';
@@ -98,7 +98,7 @@ const UNKNOWN = {
 
 /** The workflows of the signed-in user. */
 @ApiTags('workflows')
-@ApiCookieAuth()
+@ApiCookieAuth(SESSION_COOKIE_SECURITY)
 @ApiUnauthorizedResponse({ description: 'No valid session' })
 @Controller(WORKFLOWS_PATH)
 export class LibraryController {

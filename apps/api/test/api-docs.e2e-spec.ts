@@ -23,6 +23,10 @@ describe('API docs (e2e)', () => {
     expect(response.text).toContain('/docs/json');
   });
 
+  it('GET /docs/unknown answers 404 instead of the API reference', async () => {
+    await request(app.getHttpServer()).get('/docs/unknown').expect(404);
+  });
+
   it('GET /docs/json describes GET /health/live and its response', async () => {
     const response = await request(app.getHttpServer())
       .get('/docs/json')

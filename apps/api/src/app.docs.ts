@@ -11,6 +11,7 @@ import {
   AuthDocsService,
   mergeAuthDocument,
   SESSION_COOKIE_NAME,
+  SESSION_COOKIE_SECURITY,
 } from '@/auth/index.ts';
 
 export const API_DOCS_PATH = 'docs';
@@ -18,7 +19,6 @@ export const API_DOCS_JSON_PATH = `${API_DOCS_PATH}/json`;
 export const API_DOCS_YAML_PATH = `${API_DOCS_PATH}/yaml`;
 
 const API_DOCS_PAGE_TITLE = 'AREA API reference';
-const SESSION_COOKIE_SECURITY = 'cookie';
 
 // Better Auth describes its routes in OpenAPI 3.1 (type arrays for nullable
 // fields); the whole document follows.
@@ -56,12 +56,15 @@ export async function setupApiDocs(app: NestExpressApplication): Promise<void> {
     jsonDocumentUrl: API_DOCS_JSON_PATH,
     yamlDocumentUrl: API_DOCS_YAML_PATH,
   });
-  app.use(
-    `/${API_DOCS_PATH}`,
-    apiReference({
-      url: `/${API_DOCS_JSON_PATH}`,
-      pageTitle: API_DOCS_PAGE_TITLE,
-      authentication: { preferredSecurityScheme: SESSION_COOKIE_SECURITY },
-    }),
-  );
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .get(
+      `/${API_DOCS_PATH}`,
+      apiReference({
+        url: `/${API_DOCS_JSON_PATH}`,
+        pageTitle: API_DOCS_PAGE_TITLE,
+        authentication: { preferredSecurityScheme: SESSION_COOKIE_SECURITY },
+      }),
+    );
 }
