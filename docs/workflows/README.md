@@ -64,7 +64,8 @@ pas de sens.
 }
 ```
 
-Les services de cet exemple sont une illustration : aucun connecteur de service réel n'est écrit.
+Les nœuds de cet exemple illustrent la forme : leurs actions, réactions et paramètres ne sont pas
+ceux des connecteurs GitHub et Discord écrits, que le catalogue `GET /services` liste.
 
 ### Les nœuds
 
@@ -93,6 +94,21 @@ Une **condition** :
 | `value`     | La valeur à laquelle la clé est comparée                                       |
 | `then`      | L'`id` du nœud suivant quand la comparaison est vraie, ou `null`               |
 | `else`      | L'`id` du nœud suivant quand elle est fausse, ou `null`                        |
+
+### Ce que publie chaque nœud
+
+Un nœud publie des valeurs pour les nœuds qui le suivent sur le chemin du run. Chaque valeur est un
+texte, un nombre ou un booléen, rangée sous une clé.
+
+| Type        | Publie                                            | D'où viennent les valeurs                                                   |
+| ----------- | ------------------------------------------------- | --------------------------------------------------------------------------- |
+| `trigger`   | les clés que son action déclare dans `publishes`  | l'événement que le connecteur a détecté, mis dans le job du run par le poll |
+| `reaction`  | les clés que sa réaction déclare dans `publishes` | ce que le connecteur rend une fois la réaction faite                        |
+| `condition` | rien                                              | une référence vers une condition est refusée à l'enregistrement             |
+
+Les clés de chaque action et réaction sont dans le catalogue `GET /services`. Par exemple, l'action
+GitHub `issue_opened` publie `number`, `title`, `body`, `url`, `author` et `labels`, et la réaction
+Discord `send_message` publie `message` et `url`.
 
 ### Les références
 
