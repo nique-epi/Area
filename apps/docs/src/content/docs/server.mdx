@@ -243,6 +243,12 @@ A failed run is not tried again: retries are **planned**. A run ends once: a job
 
 A poll queues a run for each new event, with the values the event publishes.
 
+### Watching the queues
+
+The API serves a dashboard of its two queues at `/tasks`, made with Bull Board: `workflow-runs`, the runs waiting for or taken by the worker, and `workflow-polls`, one poll of each enabled workflow every minute. It shows the jobs of each queue by state (waiting, active, completed, failed, delayed) with their data and their error, and it can act on them: retry or remove a job, pause or empty a queue.
+
+Like `/docs`, the page asks for no session: anyone who can reach the API can open it and use these actions.
+
 ## Why BullMQ on Redis
 
 The queue was chosen from a proof of concept that compared three ways to store the jobs, each written in this NestJS application. BullMQ on Redis has an official NestJS module, was the shortest integration to write, and was the fastest.
@@ -298,6 +304,7 @@ Test files of both suites run one at a time. Integration tests empty the databas
 | Change what a poll does with a workflow or an event | `poll()` in `src/workflows/polling/services/polling.service.ts` |
 | Change what a connector answers to a poll | `detect()` of the connector; its contract is in `src/connectors/registry/models/connector.model.ts` |
 | Change what a run does | `execute()` in `src/workflows/runs/services/runs.service.ts` |
+| Show another queue on `/tasks` | `MONITORED_QUEUES` in `src/jobs-monitor/constants/jobs-monitor.constants.ts` |
 | Change how a run walks its nodes or what it records when it fails | `src/workflows/runs/services/helpers/execution.helper.ts` |
 | Change what the history records when the service refuses a trigger | `recordTriggerFailure()` in `src/workflows/runs/services/runs.service.ts` |
 | Change which errors the owner may read in the history | `src/workflows/runs/services/helpers/failure.helper.ts` |
