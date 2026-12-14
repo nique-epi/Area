@@ -181,9 +181,10 @@ le même run, et ce run est aussi l'identifiant du job dans Redis.
 | Le worker démarre                     | Il replanifie chaque workflow actif ; replanifier un poll qui existe ne change rien                                                                          |
 
 L'ordre des écritures fait qu'une erreur au milieu ne laisse jamais un workflow actif sans poll : au
-pire, un poll reste pour un workflow désactivé ou supprimé, et le poll l'ignore ou se retire. Seul
-l'arrêt du processus de l'API entre l'écriture d'un workflow créé et l'ajout de son poll laisse ce
-workflow sans poll, jusqu'au prochain démarrage du worker.
+pire, un poll reste pour un workflow désactivé ou supprimé, et le poll l'ignore ou se retire. Un
+workflow créé reste pourtant sans poll, jusqu'au prochain démarrage du worker, dans deux cas : le
+processus de l'API s'arrête entre l'écriture du workflow et l'ajout de son poll, ou l'ajout du poll
+puis la suppression qui le compense échouent tous les deux.
 
 ### Persister
 
