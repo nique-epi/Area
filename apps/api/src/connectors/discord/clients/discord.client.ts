@@ -3,6 +3,7 @@ import {
   DISCORD_API_URL,
   DISCORD_TIMEOUT_MS,
   DISCORD_USER_AGENT,
+  MESSAGE_PAGE_SIZE,
 } from '@/connectors/discord/constants/discord.constants.ts';
 import type {
   DiscordChannel,
@@ -32,6 +33,11 @@ export class DiscordBotTokenMissingError extends Error {
 export class DiscordClient {
   channel(channelId: string): Promise<DiscordChannel> {
     return this.request(`/channels/${channelId}`);
+  }
+
+  messages(channelId: string): Promise<DiscordMessage[]> {
+    const query = new URLSearchParams({ limit: String(MESSAGE_PAGE_SIZE) });
+    return this.request(`/channels/${channelId}/messages?${query}`);
   }
 
   createMessage(channelId: string, content: string): Promise<DiscordMessage> {

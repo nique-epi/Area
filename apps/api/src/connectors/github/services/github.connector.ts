@@ -7,6 +7,7 @@ import {
   type ActionCall,
   Connector,
   type DetectedEvent,
+  type ParameterSchema,
   type PublishedValues,
   type ReactionCall,
   ReactionNotSupportedError,
@@ -27,6 +28,7 @@ import {
 import type { Repository } from '@/connectors/github/models/github.model.ts';
 import {
   githubFailure,
+  mergedPullRequests,
   openedIssues,
   repositoryOf,
 } from '@/connectors/github/services/helpers/github.helper.ts';
@@ -36,7 +38,14 @@ const repositoryParameter = {
   description: 'Repository, written owner/name.',
 } as const;
 
-/** GitHub: watches the issues of a repository and comments them for the owner of a workflow. */
+const watchedRepository: ParameterSchema = {
+  type: 'object',
+  properties: { repository: repositoryParameter },
+  required: ['repository'],
+  additionalProperties: false,
+};
+
+/** GitHub: watches the issues and pull requests of a repository, and writes issues and comments for the owner of a workflow. */
 @Connector()
 export class GithubConnector implements ServiceConnector {
   constructor(
@@ -53,12 +62,7 @@ export class GithubConnector implements ServiceConnector {
         id: GithubAction.issueOpened,
         name: 'New issue',
         description: 'An issue was opened in a repository.',
-        parameters: {
-          type: 'object',
-          properties: { repository: repositoryParameter },
-          required: ['repository'],
-          additionalProperties: false,
-        },
+        parameters: watchedRepository,
         publishes: [
           { key: 'number', type: 'number', description: 'Issue number.' },
           { key: 'title', type: 'string', description: 'Issue title.' },
@@ -73,6 +77,49 @@ export class GithubConnector implements ServiceConnector {
             key: 'labels',
             type: 'string',
             description: 'Its labels, separated by commas.',
+          },
+        ],
+      },
+      {
+        id: GithubAction.pullRequestMerged,
+        name: 'Pull request merged',
+        description: 'A pull request was merged in a repository.',
+        parameters: watchedRepository,
+        publishes: [
+          {
+            key: 'number',
+            type: 'number',
+            description: 'Pull request number.',
+          },
+          {
+            key: 'title',
+            type: 'string',
+            description: 'Pull request title.',
+          },
+          {
+            key: 'body',
+            type: 'string',
+            description: 'Pull request text.',
+          },
+          {
+            key: 'url',
+            type: 'string',
+            description: 'Link to the pull request.',
+          },
+          {
+            key: 'author',
+            type: 'string',
+            description: 'Login of who opened it.',
+          },
+          {
+            key: 'base',
+            type: 'string',
+            description: 'Branch it was merged into.',
+          },
+          {
+            key: 'head',
+            type: 'string',
+            description: 'Branch it was merged from.',
           },
         ],
       },
@@ -100,6 +147,25 @@ export class GithubConnector implements ServiceConnector {
           { key: 'url', type: 'string', description: 'Link to the comment.' },
         ],
       },
+      {
+        id: GithubReaction.createIssue,
+        name: 'Create an issue',
+        description: 'Opens an issue in a repository, as your GitHub account.',
+        parameters: {
+          type: 'object',
+          properties: {
+            repository: repositoryParameter,
+            title: { type: 'string', description: 'Title of the issue.' },
+            body: { type: 'string', description: 'Text of the issue.' },
+          },
+          required: ['repository', 'title'],
+          additionalProperties: false,
+        },
+        publishes: [
+          { key: 'number', type: 'number', description: 'Issue number.' },
+          { key: 'url', type: 'string', description: 'Link to the issue.' },
+        ],
+      },
     ],
   };
 
@@ -108,14 +174,25 @@ export class GithubConnector implements ServiceConnector {
     parameters,
     userId,
   }: ActionCall): Promise<DetectedEvent[]> {
-    if (action !== GithubAction.issueOpened) {
-      throw new ActionNotSupportedError(GITHUB_SERVICE_ID, action);
+    if (action === GithubAction.issueOpened) {
+      return this.onRepository(
+        userId,
+        parameters.repository,
+        async (token, repository) =>
+          openedIssues(await this.client.listIssues(token, repository)),
+      );
     }
-    const repository = this.repository(parameters.repository);
-    return this.attempt(async () => {
-      const token = await this.token(userId);
-      return openedIssues(await this.client.listIssues(token, repository));
-    });
+    if (action === GithubAction.pullRequestMerged) {
+      return this.onRepository(
+        userId,
+        parameters.repository,
+        async (token, repository) =>
+          mergedPullRequests(
+            await this.client.listClosedPullRequests(token, repository),
+          ),
+      );
+    }
+    throw new ActionNotSupportedError(GITHUB_SERVICE_ID, action);
   }
 
   async react({
@@ -123,31 +200,54 @@ export class GithubConnector implements ServiceConnector {
     parameters,
     userId,
   }: ReactionCall): Promise<PublishedValues> {
-    if (reaction !== GithubReaction.comment) {
-      throw new ReactionNotSupportedError(GITHUB_SERVICE_ID, reaction);
-    }
-    const repository = this.repository(parameters.repository);
-    return this.attempt(async () => {
-      const comment = await this.client.createComment(
-        await this.token(userId),
-        repository,
-        Number(parameters.issue),
-        String(parameters.text),
+    if (reaction === GithubReaction.comment) {
+      return this.onRepository(
+        userId,
+        parameters.repository,
+        async (token, repository) => {
+          const comment = await this.client.createComment(
+            token,
+            repository,
+            Number(parameters.issue),
+            String(parameters.text),
+          );
+          return { url: comment.html_url };
+        },
       );
-      return { url: comment.html_url };
-    });
+    }
+    if (reaction === GithubReaction.createIssue) {
+      return this.onRepository(
+        userId,
+        parameters.repository,
+        async (token, repository) => {
+          const issue = await this.client.createIssue(
+            token,
+            repository,
+            String(parameters.title),
+            String(parameters.body ?? ''),
+          );
+          return { number: issue.number, url: issue.html_url };
+        },
+      );
+    }
+    throw new ReactionNotSupportedError(GITHUB_SERVICE_ID, reaction);
   }
 
-  private repository(value: unknown): Repository {
+  private onRepository<T>(
+    userId: string,
+    value: unknown,
+    call: (token: string, repository: Repository) => Promise<T>,
+  ): Promise<T> {
     const repository = repositoryOf(value);
     if (!repository) {
       throw new RunError(GITHUB_RUN_ERRORS.invalidRepository);
     }
-    return repository;
-  }
-
-  private token(userId: string): Promise<string> {
-    return this.connections.accessToken(userId, GITHUB_SERVICE_ID);
+    return this.attempt(async () =>
+      call(
+        await this.connections.accessToken(userId, GITHUB_SERVICE_ID),
+        repository,
+      ),
+    );
   }
 
   private async attempt<T>(call: () => Promise<T>): Promise<T> {

@@ -51,7 +51,13 @@ describe('service discovery (e2e)', () => {
       },
       {
         name: 'discord',
-        actions: [],
+        actions: [
+          {
+            name: 'message_posted',
+            description:
+              'Someone wrote a message in a channel of a server you added the AREA bot to.',
+          },
+        ],
         reactions: [
           {
             name: 'send_message',
@@ -82,11 +88,20 @@ describe('service discovery (e2e)', () => {
             name: 'issue_opened',
             description: 'An issue was opened in a repository.',
           },
+          {
+            name: 'pull_request_merged',
+            description: 'A pull request was merged in a repository.',
+          },
         ],
         reactions: [
           {
             name: 'comment',
             description: 'Posts a comment on an issue, as your GitHub account.',
+          },
+          {
+            name: 'create_issue',
+            description:
+              'Opens an issue in a repository, as your GitHub account.',
           },
         ],
       },

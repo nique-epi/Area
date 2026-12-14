@@ -26,7 +26,7 @@ mobile client ─┘       (REST API)
 
 ### Status
 
-The three apps start, are tested, build, and run with Docker Compose. The server has its accounts, the base of workflow runs and two services: GitHub (an issue opened, a comment) and Discord (a message sent by the AREA bot).
+The three apps start, are tested, build, and run with Docker Compose. The server has its accounts, the base of workflow runs and two services: GitHub (an issue opened, a pull request merged, an issue created, a comment) and Discord (a message written in a channel, a message sent by the AREA bot).
 
 | Part        | What exists today                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -78,7 +78,7 @@ bun install
 
 A single install at the root: the repository is a Bun workspace with a single `bun.lock`. It also sets up the git hooks (husky).
 
-The server needs PostgreSQL, Redis and an SMTP server. Copy the three environment files, fill `BETTER_AUTH_SECRET` in `apps/api/.env` and in the root `.env` (`openssl rand -base64 32`; the server does not start without it), add `DISCORD_BOT_TOKEN=<token of the Discord bot>` to both for workflows that post in Discord, start the three containers and apply the migrations:
+The server needs PostgreSQL, Redis and an SMTP server. Copy the three environment files, fill `BETTER_AUTH_SECRET` in `apps/api/.env` and in the root `.env` (`openssl rand -base64 32`; the server does not start without it), add `DISCORD_BOT_TOKEN=<token of the Discord bot>` to both for workflows that read or post in Discord (a workflow that reads messages also needs the bot's Message Content intent, turned on in the Discord developer portal), start the three containers and apply the migrations:
 
 ```bash
 cp .env.example .env

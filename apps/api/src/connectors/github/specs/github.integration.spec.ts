@@ -7,7 +7,10 @@ import {
 } from '@/connectors/github/clients/github.client.ts';
 import { GITHUB_RUN_ERRORS } from '@/connectors/github/constants/github.constants.ts';
 import { GithubModule } from '@/connectors/github/index.ts';
-import type { GithubIssue } from '@/connectors/github/models/github.model.ts';
+import type {
+  GithubIssue,
+  GithubPullRequest,
+} from '@/connectors/github/models/github.model.ts';
 import {
   RegistryModule,
   RegistryService,
@@ -27,6 +30,19 @@ const openedIssue: GithubIssue = {
   html_url: 'https://github.com/area/app/issues/12',
   user: { login: 'alice' },
   labels: [{ name: 'bug' }],
+  created_at: '2026-12-13T10:00:00Z',
+};
+
+const mergedPullRequest: GithubPullRequest = {
+  id: 5_001,
+  number: 21,
+  title: 'Fix the crash on start',
+  body: 'Closes 12',
+  html_url: 'https://github.com/area/app/pull/21',
+  user: { login: 'bob' },
+  merged_at: '2026-12-13T10:00:00Z',
+  base: { ref: 'main' },
+  head: { ref: 'fix/crash' },
 };
 
 describe('GitHub connector', () => {
@@ -35,6 +51,8 @@ describe('GitHub connector', () => {
   let registry: RegistryService;
   const github = {
     listIssues: vi.fn<GithubClient['listIssues']>(),
+    listClosedPullRequests: vi.fn<GithubClient['listClosedPullRequests']>(),
+    createIssue: vi.fn<GithubClient['createIssue']>(),
     createComment: vi.fn<GithubClient['createComment']>(),
   };
 
@@ -60,6 +78,20 @@ describe('GitHub connector', () => {
       userId,
     });
 
+  const watchMerges = (userId: string) =>
+    registry.detect('github', {
+      action: 'pull_request_merged',
+      parameters: { repository: 'area/app' },
+      userId,
+    });
+
+  const openIssue = (userId: string, parameters: Record<string, unknown>) =>
+    registry.react('github', {
+      reaction: 'create_issue',
+      parameters: { repository: 'area/app', ...parameters },
+      userId,
+    });
+
   beforeAll(async () => {
     moduleRef = await Test.createTestingModule({
       imports: [DatabaseModule, RegistryModule, GithubModule],
@@ -75,6 +107,8 @@ describe('GitHub connector', () => {
   beforeEach(async () => {
     await truncateDatabase(prisma);
     github.listIssues.mockReset();
+    github.listClosedPullRequests.mockReset();
+    github.createIssue.mockReset();
     github.createComment.mockReset();
   });
 
@@ -129,6 +163,106 @@ describe('GitHub connector', () => {
       expect(published).toEqual({
         url: 'https://github.com/area/app/issues/12#issuecomment-9',
       });
+    });
+  });
+
+  describe('pull request merged', () => {
+    it('lists the closed pull requests with the token of the owner, and publishes the merged ones', async () => {
+      const userId = await connectedUser();
+      github.listClosedPullRequests.mockResolvedValue([
+        { ...mergedPullRequest, id: 5_002, number: 22, merged_at: null },
+        mergedPullRequest,
+      ]);
+
+      const events = await watchMerges(userId);
+
+      expect(github.listClosedPullRequests).toHaveBeenCalledExactlyOnceWith(
+        TOKEN,
+        { owner: 'area', name: 'app' },
+      );
+      expect(events).toEqual([
+        {
+          externalId: '5001',
+          published: {
+            number: 21,
+            title: 'Fix the crash on start',
+            body: 'Closes 12',
+            url: 'https://github.com/area/app/pull/21',
+            author: 'bob',
+            base: 'main',
+            head: 'fix/crash',
+          },
+        },
+      ]);
+    });
+
+    it('refuses a user who never plugged GitHub in, without asking GitHub', async () => {
+      const stranger = (await UserFixture.create(prisma)).id;
+
+      await expect(watchMerges(stranger)).rejects.toThrow(
+        new RunError(GITHUB_RUN_ERRORS.notConnected),
+      );
+      expect(github.listClosedPullRequests).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('create an issue', () => {
+    beforeEach(() => {
+      github.createIssue.mockResolvedValue({
+        number: 14,
+        html_url: 'https://github.com/area/app/issues/14',
+      });
+    });
+
+    it('opens the issue as the owner, and publishes its number and link', async () => {
+      const userId = await connectedUser();
+
+      const published = await openIssue(userId, {
+        title: 'Crash on start',
+        body: 'Seen by alice',
+      });
+
+      expect(github.createIssue).toHaveBeenCalledExactlyOnceWith(
+        TOKEN,
+        { owner: 'area', name: 'app' },
+        'Crash on start',
+        'Seen by alice',
+      );
+      expect(published).toEqual({
+        number: 14,
+        url: 'https://github.com/area/app/issues/14',
+      });
+    });
+
+    it('opens an issue without text when the workflow gives none', async () => {
+      const userId = await connectedUser();
+
+      await openIssue(userId, { title: 'Crash on start' });
+
+      expect(github.createIssue).toHaveBeenCalledExactlyOnceWith(
+        TOKEN,
+        { owner: 'area', name: 'app' },
+        'Crash on start',
+        '',
+      );
+    });
+
+    it('tells the owner when issues are disabled on the repository', async () => {
+      const userId = await connectedUser();
+      github.createIssue.mockRejectedValue(new GithubApiError(410));
+
+      await expect(openIssue(userId, { title: 'Crash' })).rejects.toThrow(
+        new RunError(GITHUB_RUN_ERRORS.gone),
+      );
+    });
+
+    it('refuses a repository not written owner/name, without asking GitHub', async () => {
+      const userId = await connectedUser();
+
+      await expect(
+        openIssue(userId, { repository: 'area', title: 'Crash' }),
+      ).rejects.toThrow(new RunError(GITHUB_RUN_ERRORS.invalidRepository));
+      expect(github.createIssue).not.toHaveBeenCalled();
     });
   });
 

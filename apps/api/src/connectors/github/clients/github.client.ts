@@ -6,10 +6,13 @@ import {
   GITHUB_TIMEOUT_MS,
   GITHUB_USER_AGENT,
   ISSUE_PAGE_SIZE,
+  PULL_REQUEST_PAGE_SIZE,
 } from '@/connectors/github/constants/github.constants.ts';
 import type {
   GithubComment,
+  GithubCreatedIssue,
   GithubIssue,
+  GithubPullRequest,
   Repository,
 } from '@/connectors/github/models/github.model.ts';
 
@@ -36,6 +39,31 @@ export class GithubClient {
       per_page: String(ISSUE_PAGE_SIZE),
     });
     return this.request(token, `${repositoryPath(repository)}/issues?${query}`);
+  }
+
+  listClosedPullRequests(
+    token: string,
+    repository: Repository,
+  ): Promise<GithubPullRequest[]> {
+    const query = new URLSearchParams({
+      state: 'closed',
+      sort: 'updated',
+      direction: 'desc',
+      per_page: String(PULL_REQUEST_PAGE_SIZE),
+    });
+    return this.request(token, `${repositoryPath(repository)}/pulls?${query}`);
+  }
+
+  createIssue(
+    token: string,
+    repository: Repository,
+    title: string,
+    body: string,
+  ): Promise<GithubCreatedIssue> {
+    return this.request(token, `${repositoryPath(repository)}/issues`, {
+      method: 'POST',
+      body: JSON.stringify({ title, body }),
+    });
   }
 
   createComment(
