@@ -28,7 +28,8 @@ import {
 } from '@nestjs/swagger';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
 import type { Response } from 'express';
-import { type Auth, SESSION_COOKIE_SECURITY } from '@/auth/index.ts';
+import { SESSION_COOKIE_SECURITY } from '@/auth/constants/auth.constants.ts';
+import type { Auth } from '@/auth/index.ts';
 import type { WorkflowDefinition } from '@/workflows/definitions/index.ts';
 import { WORKFLOWS_PATH } from '@/workflows/library/constants/library.constants.ts';
 import type { Workflow } from '@/workflows/library/models/workflow.model.ts';

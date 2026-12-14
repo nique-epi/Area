@@ -7,7 +7,8 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
-import { type Auth, SESSION_COOKIE_SECURITY } from '@/auth/index.ts';
+import { SESSION_COOKIE_SECURITY } from '@/auth/constants/auth.constants.ts';
+import type { Auth } from '@/auth/index.ts';
 import { CONNECTIONS_PATH } from '@/connections/constants/connections.constants.ts';
 import { ConnectionsService } from '@/connections/services/connections.service.ts';
 import { ServiceConnectionDto } from '@/connections/validators/connections.dto.ts';
