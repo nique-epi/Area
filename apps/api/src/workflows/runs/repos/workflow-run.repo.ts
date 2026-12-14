@@ -47,6 +47,23 @@ export class WorkflowRunRepo {
     });
   }
 
+  /** Writes a run that failed before any reaction: its trigger could not be read. */
+  async failBeforeStart(
+    workflowId: string,
+    failure: RunFailure,
+  ): Promise<void> {
+    const now = new Date();
+    await this.prisma.workflowRun.create({
+      data: {
+        workflowId,
+        status: WorkflowRunStatus.FAILED,
+        startedAt: now,
+        endedAt: now,
+        ...failure,
+      },
+    });
+  }
+
   workflowOf(workflowId: string): Promise<Workflow> {
     return this.prisma.workflow.findUniqueOrThrow({
       where: { id: workflowId },

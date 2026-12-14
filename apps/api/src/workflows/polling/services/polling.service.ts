@@ -1,8 +1,14 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable } from '@nestjs/common';
 import type { Queue } from 'bullmq';
-import { RegistryService } from '@/connectors/registry/index.ts';
-import { DefinitionsService } from '@/workflows/definitions/index.ts';
+import {
+  type DetectedEvent,
+  RegistryService,
+} from '@/connectors/registry/index.ts';
+import {
+  DefinitionsService,
+  type TriggerNode,
+} from '@/workflows/definitions/index.ts';
 import {
   POLL_INTERVAL_MS,
   POLL_JOB_RETENTION,
@@ -59,11 +65,7 @@ export class PollingService {
     }
     const trigger = this.definitions.trigger(workflow.definition);
     const scope = triggerScope(trigger);
-    const detected = await this.registry.detect(trigger.service, {
-      action: trigger.action,
-      parameters: trigger.parameters,
-      userId: workflow.userId,
-    });
+    const detected = await this.detected(workflowId, workflow.userId, trigger);
     const events = detected.map((event) => scopedEvent(scope, event));
     const ids = events.map(({ externalId }) => externalId);
     if (workflow.watchedTrigger !== scope) {
@@ -79,6 +81,23 @@ export class PollingService {
         await this.runs.enqueueEvent(workflowId, event);
         await this.events.record(workflowId, [event.externalId]);
       }
+    }
+  }
+
+  private async detected(
+    workflowId: string,
+    userId: string,
+    trigger: TriggerNode,
+  ): Promise<DetectedEvent[]> {
+    try {
+      return await this.registry.detect(trigger.service, {
+        action: trigger.action,
+        parameters: trigger.parameters,
+        userId,
+      });
+    } catch (error) {
+      await this.runs.recordTriggerFailure(workflowId, trigger.id, error);
+      throw error;
     }
   }
 

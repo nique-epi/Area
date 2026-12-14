@@ -1,13 +1,8 @@
 import {
   type ParameterSchema,
   type PublishedValues,
-  ReactionNotSupportedError,
-  UnknownServiceError,
 } from '@/connectors/registry/index.ts';
 import {
-  ConditionTypeError,
-  InvalidDefinitionException,
-  MissingValueError,
   type PublishedByNode,
   publishedValue,
   type ReactionNode,
@@ -118,25 +113,11 @@ export async function runNodes(
   }
 }
 
-const READABLE = [
-  ConditionTypeError,
-  InvalidDefinitionException,
-  MissingValueError,
-  ReactionNotSupportedError,
-  UnknownServiceError,
-];
-
-function readable(error: unknown): unknown {
-  return READABLE.some((kind) => error instanceof kind)
-    ? new RunError((error as Error).message)
-    : error;
-}
-
 /** Says what to record for a run that stopped on an error: the node to blame and the text its owner may read. */
 export function failureOf(error: unknown): RunFailure {
   const failed = error instanceof NodeFailedError;
   return {
     failedNodeId: failed ? error.nodeId : null,
-    error: failureMessage(readable(failed ? error.cause : error)),
+    error: failureMessage(failed ? error.cause : error),
   };
 }

@@ -16,6 +16,8 @@ import { PollingModule, PollingService } from '@/workflows/polling/index.ts';
 import { POLLS_QUEUE } from '@/workflows/polling/jobs/index.ts';
 import { PolledWorkflowRepo } from '@/workflows/polling/repos/polled-workflow.repo.ts';
 import { RUNS_QUEUE } from '@/workflows/runs/jobs/index.ts';
+import { RunError, WorkflowRunStatus } from '@/workflows/runs/index.ts';
+import { WorkflowRunFixture } from '@/workflows/runs/specs/workflow-run.fixture.ts';
 import { WorkerModule } from '@/worker.module.ts';
 import { truncateDatabase } from '@test/support/database.ts';
 
@@ -399,5 +401,83 @@ describe('polling', () => {
       }),
     ]);
     expect(await polls.getCompletedCount()).toBe(0);
+  });
+
+  describe('a trigger that cannot be read', () => {
+    const refusal = new RunError(
+      'GitHub found no such repository or issue for your account',
+    );
+    const unplugged = new RunError(
+      'Connect GitHub in AREA before running this workflow',
+    );
+
+    const history = (workflowId: string) =>
+      prisma.workflowRun.findMany({
+        where: { workflowId },
+        orderBy: [{ startedAt: 'asc' }, { id: 'asc' }],
+      });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('writes one failed run on the trigger, with the message the owner may read', async () => {
+      const workflowId = await workflow({});
+      vi.spyOn(echo, 'detect').mockRejectedValue(refusal);
+
+      await expect(polling.poll(workflowId)).rejects.toBe(refusal);
+      await expect(polling.poll(workflowId)).rejects.toBe(refusal);
+
+      expect(await history(workflowId)).toEqual([
+        expect.objectContaining({
+          status: WorkflowRunStatus.FAILED,
+          failedNodeId: 'trigger',
+          error: refusal.message,
+          endedAt: expect.any(Date) as Date,
+        }),
+      ]);
+    });
+
+    it('writes a new line when the refusal changes', async () => {
+      const workflowId = await workflow({});
+      vi.spyOn(echo, 'detect')
+        .mockRejectedValueOnce(refusal)
+        .mockRejectedValueOnce(unplugged);
+
+      await expect(polling.poll(workflowId)).rejects.toBe(refusal);
+      await expect(polling.poll(workflowId)).rejects.toBe(unplugged);
+
+      expect((await history(workflowId)).map(({ error }) => error)).toEqual([
+        refusal.message,
+        unplugged.message,
+      ]);
+    });
+
+    it('writes the same refusal again once another run came after it', async () => {
+      const workflowId = await workflow({});
+      vi.spyOn(echo, 'detect').mockRejectedValue(refusal);
+      await expect(polling.poll(workflowId)).rejects.toBe(refusal);
+      await WorkflowRunFixture.create(prisma, {
+        workflowId,
+        endedAt: new Date(),
+      });
+
+      await expect(polling.poll(workflowId)).rejects.toBe(refusal);
+
+      expect((await history(workflowId)).map(({ status }) => status)).toEqual([
+        WorkflowRunStatus.FAILED,
+        WorkflowRunStatus.SUCCEEDED,
+        WorkflowRunStatus.FAILED,
+      ]);
+    });
+
+    it('writes nothing for an error the owner cannot act on', async () => {
+      const workflowId = await workflow({});
+      vi.spyOn(echo, 'detect').mockRejectedValue(new Error('socket hang up'));
+
+      await expect(polling.poll(workflowId)).rejects.toThrow('socket hang up');
+
+      expect(await history(workflowId)).toEqual([]);
+    });
   });
 });

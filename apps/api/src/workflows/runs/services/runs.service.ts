@@ -18,6 +18,7 @@ import type {
 import { WorkflowRunRepo } from '@/workflows/runs/repos/workflow-run.repo.ts';
 import { ExecutorService } from '@/workflows/runs/services/helpers/executor.service.ts';
 import { failureOf } from '@/workflows/runs/services/helpers/execution.helper.ts';
+import { ownerMessage } from '@/workflows/runs/services/helpers/failure.helper.ts';
 import { eventRunId } from '@/workflows/runs/services/helpers/run.helper.ts';
 
 /** Queues the runs of a workflow, executes them in the worker and reads their history. */
@@ -73,6 +74,26 @@ export class RunsService {
         { cause: recordError },
       );
     }
+  }
+
+  /** Writes in the history that the trigger could not be read, once until the history moves on. */
+  async recordTriggerFailure(
+    workflowId: string,
+    triggerId: string,
+    error: unknown,
+  ): Promise<void> {
+    const message = ownerMessage(error);
+    if (message === null) {
+      return;
+    }
+    const [latest] = await this.runs.listOf(workflowId, 1);
+    if (latest?.failedNodeId === triggerId && latest.error === message) {
+      return;
+    }
+    await this.runs.failBeforeStart(workflowId, {
+      failedNodeId: triggerId,
+      error: message,
+    });
   }
 
   async listOf(
