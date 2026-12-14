@@ -126,6 +126,13 @@
     "trigger": "When",
     "choose": "Choose…",
     "optional": "{name} (optional)",
+    "reference": {
+      "use": "Use a reference",
+      "useFor": "Use a reference for “{name}”",
+      "fixed": "Enter a value",
+      "fixedFor": "Enter a value for “{name}”",
+      "hint": "Takes a value from an earlier step, for example '{{ trigger.number }}'."
+    },
     "actions": {
       "label": "Action that starts the workflow",
       "placeholder": "Choose an action…"

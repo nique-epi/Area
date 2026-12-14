@@ -75,6 +75,7 @@ export function StepFields({
             name={name}
             parameter={parameter}
             isRequired={chosen?.parameters.required.includes(name) ?? false}
+            canReference={kind === 'reactions'}
             text={step.parameters[name] ?? ''}
             error={
               problem ? <ServerMessage message={problem.message} /> : undefined

@@ -113,6 +113,27 @@ async function openSavedForm() {
   return view;
 }
 
+const REPEAT = '{{ trigger.number }}';
+
+function openSavedWithRepeat() {
+  const [trigger, condition, message, comment] = DEFINITION.nodes;
+  answerRead = () => ({
+    status: 200,
+    body: {
+      ...WORKFLOW,
+      definition: {
+        nodes: [
+          trigger,
+          condition,
+          { ...message, parameters: { text: 'Hello', repeat: REPEAT } },
+          comment,
+        ],
+      },
+    },
+  });
+  return openSavedForm();
+}
+
 function write(field: HTMLElement, value: string) {
   fireEvent.change(field, { target: { value } });
 }
@@ -140,6 +161,11 @@ function press(name: string) {
 
 function sent(method: string) {
   return server.requests.filter((request) => request.method === method);
+}
+
+function sentNodes(method: string) {
+  const [{ body }] = sent(method);
+  return (body as { definition: LibraryCreateBodyDefinition }).definition.nodes;
 }
 
 function settle() {
@@ -277,28 +303,82 @@ test('reopens a saved workflow and saves it unchanged', async () => {
 });
 
 test('shows a number fed by a reference as text', async () => {
-  const [trigger, condition, message, comment] = DEFINITION.nodes;
-  const repeat = '{{ trigger.number }}';
-  answerRead = () => ({
-    status: 200,
-    body: {
-      ...WORKFLOW,
-      definition: {
-        nodes: [
-          trigger,
-          condition,
-          { ...message, parameters: { text: 'Hello', repeat } },
-          comment,
-        ],
-      },
-    },
-  });
-  await openSavedForm();
+  await openSavedWithRepeat();
 
   expect(
     reaction(1).getByRole<HTMLTextAreaElement>('textbox', { name: /^Repeat/ })
       .value,
-  ).toBe(repeat);
+  ).toBe(REPEAT);
+});
+
+test('feeds a number and a boolean of a new workflow with references', async () => {
+  const { visits } = await openNew();
+  write(screen.getByRole('textbox', { name: 'Nom du workflow' }), 'Alerte');
+  fillTrigger();
+  fillMessage(1, 'Issue {{ trigger.title }}');
+  press('Utiliser une référence pour « Repeat »');
+  write(
+    reaction(1).getByRole('textbox', { name: /^Repeat/ }),
+    '{{ trigger.number }}',
+  );
+  press('Utiliser une référence pour « Silent »');
+  write(
+    reaction(1).getByRole('textbox', { name: /^Silent/ }),
+    '{{ trigger.locked }}',
+  );
+
+  expect(
+    reaction(1).getAllByText(
+      /Reprend une donnée d'une étape précédente, par exemple \{\{ trigger\.number \}\}\./,
+    ),
+  ).toHaveLength(2);
+  press('Enregistrer');
+
+  await waitFor(() => expect(visits).toEqual(['/fr/dashboard']));
+  expect(sentNodes('POST')[1]).toEqual(
+    expect.objectContaining({
+      parameters: {
+        text: 'Issue {{ trigger.title }}',
+        repeat: '{{ trigger.number }}',
+        silent: '{{ trigger.locked }}',
+      },
+    }),
+  );
+});
+
+test('goes back to a fixed value and drops the reference it cannot show', async () => {
+  const { visits } = await openSavedWithRepeat();
+  press('Saisir une valeur pour « Repeat »');
+
+  const field = reaction(1).getByRole<HTMLInputElement>('spinbutton', {
+    name: /^Repeat/,
+  });
+  expect(field.value).toBe('');
+  expect(document.activeElement).toBe(
+    screen.getByRole('button', {
+      name: 'Utiliser une référence pour « Repeat »',
+    }),
+  );
+  press('Enregistrer');
+
+  await waitFor(() => expect(visits).toEqual(['/fr/dashboard']));
+  expect(sentNodes('PATCH')[2]).toEqual(
+    expect.objectContaining({ parameters: { text: 'Hello' } }),
+  );
+});
+
+test('keeps a number written in reference mode when going back to a fixed value', async () => {
+  await openNew();
+  fillTrigger();
+  fillMessage(1, 'Hello');
+  press('Utiliser une référence pour « Repeat »');
+  write(reaction(1).getByRole('textbox', { name: /^Repeat/ }), '3');
+  press('Saisir une valeur pour « Repeat »');
+
+  expect(
+    reaction(1).getByRole<HTMLInputElement>('spinbutton', { name: /^Repeat/ })
+      .value,
+  ).toBe('3');
 });
 
 test('moves a reaction from the keyboard, keeps the focus and says where it went', async () => {

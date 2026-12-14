@@ -126,6 +126,13 @@
     "trigger": "Quand",
     "choose": "Choisir…",
     "optional": "{name} (facultatif)",
+    "reference": {
+      "use": "Utiliser une référence",
+      "useFor": "Utiliser une référence pour « {name} »",
+      "fixed": "Saisir une valeur",
+      "fixedFor": "Saisir une valeur pour « {name} »",
+      "hint": "Reprend une donnée d'une étape précédente, par exemple '{{ trigger.number }}'."
+    },
     "actions": {
       "label": "Action qui déclenche le workflow",
       "placeholder": "Choisir une action…"
