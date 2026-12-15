@@ -8,6 +8,7 @@ import {
 import { fill, openApp, submitServerUrl } from '@/__tests__/support/app';
 import {
   emailNotVerified,
+  internalServerError,
   invalidCredentials,
   leaSession,
   noSession,
@@ -89,6 +90,19 @@ test('asks to wait after too many attempts', async () => {
   await signIn();
 
   expect(await screen.findByText(/Trop de tentatives/)).toBeOnTheScreen();
+});
+
+test('reports a server error without blaming the email or the password', async () => {
+  await openSignIn({
+    'POST /api/auth/sign-in/email': () => internalServerError,
+  });
+
+  await signIn();
+
+  expect(
+    await screen.findByText(/Le serveur a rencontré une erreur/),
+  ).toBeOnTheScreen();
+  expect(screen.queryByText(/Vérifiez votre email/)).not.toBeOnTheScreen();
 });
 
 test('creates an account with a name', async () => {

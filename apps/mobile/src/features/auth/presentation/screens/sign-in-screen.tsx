@@ -28,9 +28,14 @@ const NOTICES = {
     variant: 'default',
     text: 'Compte créé. Ouvrez le lien reçu par email, puis connectez-vous.',
   },
+  serverError: {
+    variant: 'destructive',
+    text: 'Le serveur a rencontré une erreur. Réessayez dans un instant.',
+  },
 } satisfies Record<string, Notice>;
 
 const TOO_MANY_REQUESTS_STATUS = 429;
+const FIRST_SERVER_ERROR_STATUS = 500;
 
 const NOTICE_BY_ERROR_CODE: Record<string, Notice> = {
   EMAIL_NOT_VERIFIED: NOTICES.notVerified,
@@ -39,6 +44,9 @@ const NOTICE_BY_ERROR_CODE: Record<string, Notice> = {
 function noticeFor(error: { status: number; code?: string }): Notice {
   if (error.status === TOO_MANY_REQUESTS_STATUS) {
     return NOTICES.tooManyAttempts;
+  }
+  if (error.status >= FIRST_SERVER_ERROR_STATUS) {
+    return NOTICES.serverError;
   }
   return (error.code && NOTICE_BY_ERROR_CODE[error.code]) || NOTICES.failed;
 }

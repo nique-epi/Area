@@ -56,3 +56,5 @@ export const tooManyRequests: Reply = {
   status: 429,
   body: { message: 'Too many requests. Please try again later.' },
 };
+
+export const internalServerError: Reply = { status: 500 };
