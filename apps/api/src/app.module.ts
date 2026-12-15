@@ -8,6 +8,7 @@ import { CatalogModule } from '@/connectors/catalog/index.ts';
 import { ConnectorsModule } from '@/connectors/connectors.module.ts';
 import { DatabaseModule } from '@/database/index.ts';
 import { HealthModule } from '@/health/index.ts';
+import { JobsMonitorModule } from '@/jobs-monitor/index.ts';
 import { QueueModule } from '@/queue/index.ts';
 import { LibraryModule } from '@/workflows/library/index.ts';
 
@@ -22,6 +23,7 @@ import { LibraryModule } from '@/workflows/library/index.ts';
     ConnectionsModule,
     ConnectorsModule,
     LibraryModule,
+    JobsMonitorModule,
   ],
   providers: [{ provide: APP_PIPE, useFactory: createValidationPipe }],
 })
