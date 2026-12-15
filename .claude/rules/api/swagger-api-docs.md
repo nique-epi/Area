@@ -19,8 +19,10 @@ guesses the shape from the controller code. (Rule taken from the Novra project, 
 calls `createApiDocument` to write the file the web and mobile client is generated from. All
 three see the same document:
 
-- Swagger UI at `/docs`, the description at `/docs/json` and `/docs/yaml` (set with
-  `jsonDocumentUrl` and `yamlDocumentUrl`; the library's default is `/docs-json`);
+- the Scalar API reference at `/docs` (`@scalar/nestjs-api-reference`, which reads
+  `/docs/json`; Swagger UI is turned off with `ui: false`), the description at `/docs/json` and
+  `/docs/yaml` (set with `jsonDocumentUrl` and `yamlDocumentUrl`; the library's default is
+  `/docs-json`);
 - served in every environment, production included: the image runs with
   `NODE_ENV=production` and the subject requires the description while the stack runs. It holds
   no secret;
@@ -62,7 +64,7 @@ three see the same document:
    `client.host`, `server.current_time` and `server.services[]` with their actions and
    reactions, as the subject defines them.
 5. **Check before finishing**: start the API (`bunx turbo run dev --filter=@area/api`) and open
-   the Swagger UI, or grep the route and DTO files you touched for missing `@Api*` decorators.
+   the API reference at `/docs`, or grep the route and DTO files you touched for missing `@Api*` decorators.
    Add the docs change to the same commit as the route.
 6. Documented routes also keep their Bruno file (see `bruno-api-tests.md`): both are part of
    "done".

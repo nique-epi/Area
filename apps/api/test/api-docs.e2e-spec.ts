@@ -14,12 +14,17 @@ describe('API docs (e2e)', () => {
     await app.close();
   });
 
-  it('GET /docs serves the Swagger UI', async () => {
+  it('GET /docs serves the Scalar API reference of /docs/json', async () => {
     const response = await request(app.getHttpServer())
       .get('/docs')
       .expect(200);
     expect(response.type).toBe('text/html');
-    expect(response.text).toContain('swagger-ui');
+    expect(response.text).toContain('@scalar/api-reference');
+    expect(response.text).toContain('/docs/json');
+  });
+
+  it('GET /docs/unknown answers 404 instead of the API reference', async () => {
+    await request(app.getHttpServer()).get('/docs/unknown').expect(404);
   });
 
   it('GET /docs/json describes GET /health/live and its response', async () => {
