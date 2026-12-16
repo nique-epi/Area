@@ -43,8 +43,8 @@ script:pre-request {
 
 docs {
   Reads the token of the latest email sent to signUpEmail from Mailpit
-  (mailpitUrl). Set verificationToken to send another token. A second run with
-  the same token answers 401 EMAIL_ALREADY_VERIFIED.
+  (mailpitUrl). Set verificationToken in the environment to send another token.
+  A second run with the same token answers 401 EMAIL_ALREADY_VERIFIED.
 }
 
 tests {
