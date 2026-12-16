@@ -10,10 +10,41 @@ get {
   auth: none
 }
 
+script:pre-request {
+  if (!bru.getEnvVar("verificationToken")) {
+    const mailpitUrl = bru.getEnvVar("mailpitUrl");
+    const email = bru.getEnvVar("signUpEmail");
+    const query = encodeURIComponent('to:"' + email + '"');
+    let token = null;
+    for (let attempt = 0; attempt < 20 && !token; attempt++) {
+      const search = await bru.sendRequest({
+        method: "GET",
+        url: mailpitUrl + "/api/v1/search?query=" + query,
+      });
+      const latest = search.data.messages[0];
+      if (latest) {
+        const message = await bru.sendRequest({
+          method: "GET",
+          url: mailpitUrl + "/api/v1/message/" + latest.ID,
+        });
+        const link = /[?&]token=([^&\s]+)/.exec(message.data.Text);
+        token = link ? link[1] : null;
+      }
+      if (!token) {
+        await bru.sleep(250);
+      }
+    }
+    if (!token) {
+      throw new Error("no verification email for " + email + " in Mailpit");
+    }
+    bru.setVar("verificationToken", token);
+  }
+}
+
 docs {
-  Paste the token of the link received in Mailpit (http://localhost:8025) into
-  the verificationToken variable. A second run with the same token answers 401
-  EMAIL_ALREADY_VERIFIED.
+  Reads the token of the latest email sent to signUpEmail from Mailpit
+  (mailpitUrl). Set verificationToken to send another token. A second run with
+  the same token answers 401 EMAIL_ALREADY_VERIFIED.
 }
 
 tests {
