@@ -10,6 +10,10 @@ post {
   auth: none
 }
 
+headers {
+  Origin: {{baseUrl}}
+}
+
 body:json {
   {
     "provider": "github",
@@ -25,15 +29,17 @@ docs {
   same session to authorize the app; the provider then returns to
   /api/auth/callback/<provider>, which can only be followed in that browser.
   serviceId picks the service (github, discord) and must match provider; any
-  other pair answers 400 UNKNOWN_OAUTH_SERVICE.
+  other pair answers 400 UNKNOWN_OAUTH_SERVICE. Better Auth refuses a request
+  that carries a session cookie without an Origin header (403
+  MISSING_OR_NULL_ORIGIN): a browser sends it, Bruno sends baseUrl.
 }
 
 tests {
   test("returns the provider's authorization url with a PKCE challenge", function () {
     expect(res.getStatus()).to.equal(200);
-    const url = new URL(res.getBody().url);
-    expect(url.searchParams.get("state")).to.be.a("string");
-    expect(url.searchParams.get("code_challenge")).to.be.a("string");
-    expect(url.searchParams.get("code_challenge_method")).to.equal("S256");
+    const query = "&" + res.getBody().url.split("?")[1];
+    expect(query).to.match(/&state=[^&]+/);
+    expect(query).to.match(/&code_challenge=[^&]+/);
+    expect(query).to.contain("&code_challenge_method=S256");
   });
 }
