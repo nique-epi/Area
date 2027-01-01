@@ -6,9 +6,10 @@ import request, { type Response } from 'supertest';
 import type { Auth } from '@/auth/index.ts';
 import { PrismaService } from '@/database/index.ts';
 import {
+  cookiesOf,
   createAuthTestApp,
   deleteUser,
-  signUpUser,
+  signUpVerifiedUser,
   TEST_PASSWORD,
   uniqueEmail,
 } from '@test/test-helpers/auth-app.test-helper.ts';
@@ -24,9 +25,7 @@ const REFUSED_CODE = 'refused-code';
 type CookieJar = Map<string, string>;
 
 function keepCookies(jar: CookieJar, response: Response): void {
-  for (const line of ([] as string[]).concat(
-    response.headers['set-cookie'] ?? [],
-  )) {
+  for (const line of cookiesOf(response)) {
     const [pair] = line.split(';');
     const separator = pair.indexOf('=');
     jar.set(pair.slice(0, separator), pair.slice(separator + 1));
@@ -122,11 +121,7 @@ describe('plugging a service in (e2e)', () => {
   const jars = new Map<string, CookieJar>();
 
   async function signIn(email: string): Promise<CookieJar> {
-    await signUpUser(app, email);
-    await prisma.user.update({
-      where: { email },
-      data: { emailVerified: true },
-    });
+    await signUpVerifiedUser(app, email);
     const jar: CookieJar = new Map();
     keepCookies(
       jar,

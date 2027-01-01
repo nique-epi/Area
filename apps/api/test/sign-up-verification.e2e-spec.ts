@@ -2,18 +2,15 @@ import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { SignJWT } from 'jose';
-import request, { type Response } from 'supertest';
+import request from 'supertest';
 import { AppModule } from '@/app.module.ts';
 import { PrismaService } from '@/database/index.ts';
 import { VERIFICATION_EMAIL_SUBJECT } from '@/mail/constants/mail.constants.ts';
 import { lastEmailTo, verificationPath } from '@test/support/mailbox.ts';
+import { cookiesOf } from '@test/test-helpers/auth-app.test-helper.ts';
 
 const PASSWORD = 'correct-horse-battery-staple';
 const SESSION_COOKIE = /^better-auth\.session_token=/;
-
-function cookiesOf(response: Response): string[] {
-  return ([] as string[]).concat(response.headers['set-cookie'] ?? []);
-}
 
 function signWithOtherSecret(email: string): Promise<string> {
   return new SignJWT({ email })

@@ -17,6 +17,8 @@ const SHORT_PASSWORD = 'short';
 const MALFORMED_EMAIL = 'not-an-email';
 const PAST_RATE_LIMIT_WINDOW_MS = (SIGN_IN_RATE_LIMIT.window + 1) * 1000;
 
+type SignUpBody = { user: Record<string, unknown> };
+
 describe('refused sign-up and sign-in (e2e)', () => {
   let app: NestExpressApplication;
   let prisma: PrismaService;
@@ -85,9 +87,21 @@ describe('refused sign-up and sign-in (e2e)', () => {
   it('answers a taken email like a new one, and leaves the account as it was', async () => {
     const before = await passwordHashOf(verified);
 
-    const response = await signUp(verified, WRONG_PASSWORD).expect(200);
+    const newEmail = uniqueEmail();
 
+    const response = await signUp(verified, WRONG_PASSWORD).expect(200);
+    const fresh = await signUp(newEmail, WRONG_PASSWORD).expect(200);
+    await deleteUser(app, newEmail);
+
+    const { user } = response.body as SignUpBody;
+    const { user: freshUser } = fresh.body as SignUpBody;
+    const stored = await prisma.user.findUniqueOrThrow({
+      where: { email: verified },
+    });
     expect(response.body).toMatchObject({ token: null });
+    expect(Object.keys(user).sort()).toEqual(Object.keys(freshUser).sort());
+    expect(user).toMatchObject({ name: 'Refused', emailVerified: false });
+    expect(user.id).not.toBe(stored.id);
     expect(opensSession(response)).toBe(false);
     await expect(
       prisma.user.count({ where: { email: verified } }),
