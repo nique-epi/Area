@@ -19,6 +19,7 @@ const API_URL = process.env.BETTER_AUTH_URL ?? 'http://localhost:8080';
 const DONE_URL = `${API_URL}/docs?plugged`;
 const FAILED_URL = `${API_URL}/docs?failed`;
 const SECRET = process.env.BETTER_AUTH_SECRET!;
+const REFUSED_CODE = 'refused-code';
 
 type CookieJar = Map<string, string>;
 
@@ -61,6 +62,9 @@ function fakeGitHub(email: string) {
       if (url.href === GITHUB_TOKEN_URL) {
         const body = new URLSearchParams(init?.body as string);
         verifiers.push(body.get('code_verifier') ?? '');
+        if (body.get('code') === REFUSED_CODE) {
+          return Response.json({ error: 'bad_verification_code' });
+        }
         const tokens = {
           accessToken: `gho_${randomInt(1, 2 ** 31)}`,
           refreshToken: `ghr_${randomInt(1, 2 ** 31)}`,
@@ -390,6 +394,36 @@ describe('plugging a service in (e2e)', () => {
           status: 'CONNECTED',
         }),
       ]);
+    });
+
+    it('refuses a consent the user denied, and writes nothing', async () => {
+      const state = authorizationUrl(
+        await startLink(jars.get(bob)!, 'github'),
+      ).searchParams.get('state');
+
+      const response = await callback(
+        jars.get(bob)!,
+        `error=access_denied&state=${state}`,
+      );
+
+      expect(response.headers.location).toContain(FAILED_URL);
+      expect(response.headers.location).toContain('error=access_denied');
+      expect(await githubRows(bob)).toEqual({ accounts: [], connections: [] });
+    });
+
+    it('refuses a code GitHub rejects, and writes nothing', async () => {
+      const state = authorizationUrl(
+        await startLink(jars.get(bob)!, 'github'),
+      ).searchParams.get('state');
+
+      const response = await callback(
+        jars.get(bob)!,
+        `code=${REFUSED_CODE}&state=${state}`,
+      );
+
+      expect(response.headers.location).toContain(FAILED_URL);
+      expect(response.headers.location).toContain('error=invalid_code');
+      expect(await githubRows(bob)).toEqual({ accounts: [], connections: [] });
     });
   });
 
