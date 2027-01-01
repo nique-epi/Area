@@ -396,33 +396,21 @@ describe('plugging a service in (e2e)', () => {
       ]);
     });
 
-    it('refuses a consent the user denied, and writes nothing', async () => {
+    it.each([
+      ['a consent the user denied', 'error=access_denied', 'access_denied'],
+      ['a code GitHub rejects', `code=${REFUSED_CODE}`, 'invalid_code'],
+    ])('refuses %s, and writes nothing', async (_, query, error) => {
       const state = authorizationUrl(
         await startLink(jars.get(bob)!, 'github'),
       ).searchParams.get('state');
 
       const response = await callback(
         jars.get(bob)!,
-        `error=access_denied&state=${state}`,
+        `${query}&state=${state}`,
       );
 
       expect(response.headers.location).toContain(FAILED_URL);
-      expect(response.headers.location).toContain('error=access_denied');
-      expect(await githubRows(bob)).toEqual({ accounts: [], connections: [] });
-    });
-
-    it('refuses a code GitHub rejects, and writes nothing', async () => {
-      const state = authorizationUrl(
-        await startLink(jars.get(bob)!, 'github'),
-      ).searchParams.get('state');
-
-      const response = await callback(
-        jars.get(bob)!,
-        `code=${REFUSED_CODE}&state=${state}`,
-      );
-
-      expect(response.headers.location).toContain(FAILED_URL);
-      expect(response.headers.location).toContain('error=invalid_code');
+      expect(response.headers.location).toContain(`error=${error}`);
       expect(await githubRows(bob)).toEqual({ accounts: [], connections: [] });
     });
   });

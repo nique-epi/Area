@@ -4,9 +4,11 @@ import { SESSION_COOKIE_NAME, SIGN_IN_RATE_LIMIT } from '@/auth/index.ts';
 import { PrismaService } from '@/database/index.ts';
 import {
   TEST_PASSWORD,
+  cookiesOf,
   createAuthTestApp,
   deleteUser,
   signUpUser,
+  signUpVerifiedUser,
   uniqueEmail,
 } from '@test/test-helpers/auth-app.test-helper.ts';
 
@@ -18,7 +20,6 @@ const PAST_RATE_LIMIT_WINDOW_MS = (SIGN_IN_RATE_LIMIT.window + 1) * 1000;
 describe('refused sign-up and sign-in (e2e)', () => {
   let app: NestExpressApplication;
   let prisma: PrismaService;
-  let clock = Date.now();
   const verified = uniqueEmail();
   const unverified = uniqueEmail();
 
@@ -33,9 +34,9 @@ describe('refused sign-up and sign-in (e2e)', () => {
       .send({ email, password });
 
   const opensSession = (response: Response) =>
-    ([] as string[])
-      .concat(response.headers['set-cookie'] ?? [])
-      .some((cookie) => cookie.startsWith(`${SESSION_COOKIE_NAME}=`));
+    cookiesOf(response).some((cookie) =>
+      cookie.startsWith(`${SESSION_COOKIE_NAME}=`),
+    );
 
   const passwordHashOf = async (email: string) => {
     const account = await prisma.account.findFirstOrThrow({
@@ -47,25 +48,17 @@ describe('refused sign-up and sign-in (e2e)', () => {
   beforeAll(async () => {
     app = await createAuthTestApp();
     prisma = app.get(PrismaService);
-    await signUpUser(app, verified);
+    await signUpVerifiedUser(app, verified);
     await signUpUser(app, unverified);
-    await prisma.user.update({
-      where: { email: verified },
-      data: { emailVerified: true },
-    });
+    vi.useFakeTimers({ toFake: ['Date'] });
   });
 
-  // Better Auth counts the requests per IP: each case starts in a fresh window.
   beforeEach(() => {
-    clock += PAST_RATE_LIMIT_WINDOW_MS;
-    vi.useFakeTimers({ toFake: ['Date'], now: clock });
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
+    vi.setSystemTime(Date.now() + PAST_RATE_LIMIT_WINDOW_MS);
   });
 
   afterAll(async () => {
+    vi.useRealTimers();
     await deleteUser(app, verified);
     await deleteUser(app, unverified);
     await app.close();
@@ -89,7 +82,6 @@ describe('refused sign-up and sign-in (e2e)', () => {
     await expect(prisma.user.count({ where: { email } })).resolves.toBe(0);
   });
 
-  // A refusal here would tell anyone which emails have an account.
   it('answers a taken email like a new one, and leaves the account as it was', async () => {
     const before = await passwordHashOf(verified);
 
