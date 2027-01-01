@@ -1,0 +1,23 @@
+meta {
+  name: Get session
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/auth/get-session
+  body: none
+  auth: none
+}
+
+docs {
+  Gives the signed-in user and the session, or null without one. Needs the
+  session of "Sign in after verification".
+}
+
+tests {
+  test("gives the signed-in user", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().user.email).to.equal(bru.getEnvVar("signUpEmail"));
+  });
+}

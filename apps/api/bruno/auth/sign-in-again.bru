@@ -1,0 +1,33 @@
+meta {
+  name: Sign in again
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/auth/sign-in/email
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{baseUrl}}
+}
+
+body:json {
+  {
+    "email": "{{signUpEmail}}",
+    "password": "{{signUpPassword}}"
+  }
+}
+
+docs {
+  Opens a new session after "Sign out", for the folders that follow.
+}
+
+tests {
+  test("opens a session", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().user.email).to.equal(bru.getEnvVar("signUpEmail"));
+  });
+}
