@@ -6,9 +6,10 @@ import request, { type Response } from 'supertest';
 import type { Auth } from '@/auth/index.ts';
 import { PrismaService } from '@/database/index.ts';
 import {
+  cookiesOf,
   createAuthTestApp,
   deleteUser,
-  signUpUser,
+  signUpVerifiedUser,
   TEST_PASSWORD,
   uniqueEmail,
 } from '@test/test-helpers/auth-app.test-helper.ts';
@@ -19,13 +20,12 @@ const API_URL = process.env.BETTER_AUTH_URL ?? 'http://localhost:8080';
 const DONE_URL = `${API_URL}/docs?plugged`;
 const FAILED_URL = `${API_URL}/docs?failed`;
 const SECRET = process.env.BETTER_AUTH_SECRET!;
+const REFUSED_CODE = 'refused-code';
 
 type CookieJar = Map<string, string>;
 
 function keepCookies(jar: CookieJar, response: Response): void {
-  for (const line of ([] as string[]).concat(
-    response.headers['set-cookie'] ?? [],
-  )) {
+  for (const line of cookiesOf(response)) {
     const [pair] = line.split(';');
     const separator = pair.indexOf('=');
     jar.set(pair.slice(0, separator), pair.slice(separator + 1));
@@ -61,6 +61,9 @@ function fakeGitHub(email: string) {
       if (url.href === GITHUB_TOKEN_URL) {
         const body = new URLSearchParams(init?.body as string);
         verifiers.push(body.get('code_verifier') ?? '');
+        if (body.get('code') === REFUSED_CODE) {
+          return Response.json({ error: 'bad_verification_code' });
+        }
         const tokens = {
           accessToken: `gho_${randomInt(1, 2 ** 31)}`,
           refreshToken: `ghr_${randomInt(1, 2 ** 31)}`,
@@ -118,11 +121,7 @@ describe('plugging a service in (e2e)', () => {
   const jars = new Map<string, CookieJar>();
 
   async function signIn(email: string): Promise<CookieJar> {
-    await signUpUser(app, email);
-    await prisma.user.update({
-      where: { email },
-      data: { emailVerified: true },
-    });
+    await signUpVerifiedUser(app, email);
     const jar: CookieJar = new Map();
     keepCookies(
       jar,
@@ -390,6 +389,24 @@ describe('plugging a service in (e2e)', () => {
           status: 'CONNECTED',
         }),
       ]);
+    });
+
+    it.each([
+      ['a consent the user denied', 'error=access_denied', 'access_denied'],
+      ['a code GitHub rejects', `code=${REFUSED_CODE}`, 'invalid_code'],
+    ])('refuses %s, and writes nothing', async (_, query, error) => {
+      const state = authorizationUrl(
+        await startLink(jars.get(bob)!, 'github'),
+      ).searchParams.get('state');
+
+      const response = await callback(
+        jars.get(bob)!,
+        `${query}&state=${state}`,
+      );
+
+      expect(response.headers.location).toContain(FAILED_URL);
+      expect(response.headers.location).toContain(`error=${error}`);
+      expect(await githubRows(bob)).toEqual({ accounts: [], connections: [] });
     });
   });
 

@@ -76,7 +76,8 @@ Install once at the root: `bun install` (one `bun.lock`; it also installs the hu
 
 CI: one workflow per app (`api-ci.yml`, `web-ci.yml`, `mobile-ci.yml`: lint, typecheck, tests,
 build, Docker image; the API one runs its unit tests and its container-backed integration and e2e
-tests in two separate jobs; the mobile one uploads the APK), triggered only when that app, `packages/`
+tests in two separate jobs, and replays the Bruno collection against the Compose stack; the
+mobile one uploads the APK), triggered only when that app, `packages/`
 or the root config changes; `docs-ci.yml` lints and builds the documentation site and deploys it to
 GitHub Pages on a push to `main`; `repo-ci.yml` runs commitlint on the PR's commits, `biome ci .` and
 `bun audit` on every PR, and on a push to `main` its `mirror` job pushes every branch and tag to

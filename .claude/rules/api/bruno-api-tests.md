@@ -75,11 +75,19 @@ only once that target exists — don't preempt a staging/prod that isn't provisi
 
 ## CI
 
-`.github/workflows/api-ci.yml` does not run the collection yet. The PR that adds the first
-business route also adds a job there that builds and starts the API (and its database once
-there is one) and runs `bru run --env local`, so the `tests { ... }` blocks become real CI
-assertions, not just documentation. Until that job exists, run the collection locally before
-opening a PR that touches a route, and say so in the PR's Testing section.
+The `bruno` job of `.github/workflows/api-ci.yml` starts the stack of `compose.yml` (server,
+worker, PostgreSQL, Redis, Mailpit, migrations) on an empty database, then runs
+`bru run -r --env local` from `apps/api/bruno/`: every `tests { ... }` block is an assertion of
+the PR, and one failure turns the check red. The job generates its secrets at run time; the
+environment holds none. To replay it before pushing, from the repository root with Docker running:
+
+```bash
+docker compose up --detach --build server worker
+```
+
+then, from `apps/api/bruno/`, `bru run -r --env local` (Bruno CLI installed with
+`npm install --global @usebruno/cli`, never through `npx`, which runs from the nearest
+`package.json`, `apps/api`, where `bru` finds no collection).
 
 - Requests run in alphabetical folder order, then by `seq`. A request that needs a session
   relies on the session opened by an earlier request (e.g. `auth/sign-up`): keep that ordering
@@ -91,6 +99,14 @@ opening a PR that touches a route, and say so in the PR's Testing section.
 - Routes that call a third-party service (OAuth callback, a REAction) can't be asserted in CI
   without a real account: their `.bru` still exists for manual use, and their `tests` block
   asserts only what doesn't depend on the service.
+- A value a human reads elsewhere (the verification token of an email) is fetched by a
+  `script:pre-request` block, never pasted: `auth/verify-email.bru` reads it from Mailpit
+  (`mailpitUrl`).
+- Scripts run in Bruno's safe mode (the default of the CLI and of the app): no `URL`, no
+  `require`. A test written with them fails with `'URL' is not defined`; parse the string instead.
+- A Better Auth route called with the session cookie sends `Origin: {{baseUrl}}`: the production
+  server answers 403 `MISSING_OR_NULL_ORIGIN` without it, while the e2e suite never sees it
+  (Better Auth skips the check when `NODE_ENV` is `test`).
 
 ## What this rule does NOT replace
 

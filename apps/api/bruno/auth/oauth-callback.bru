@@ -1,0 +1,28 @@
+meta {
+  name: Return from a provider
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/auth/callback/github
+  body: none
+  auth: none
+}
+
+settings {
+  followRedirects: false
+}
+
+docs {
+  Where GitHub or Discord sends the browser back, with a code and the state of
+  "Plug in a service". A real return needs a provider account; without a state
+  the request is refused.
+}
+
+tests {
+  test("refuses a return without a state", function () {
+    expect(res.getStatus()).to.equal(302);
+    expect(res.getHeader("location")).to.contain("error=state_not_found");
+  });
+}

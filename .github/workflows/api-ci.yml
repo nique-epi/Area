@@ -10,6 +10,7 @@ on:
       - bun.lock
       - bunfig.toml
       - turbo.json
+      - compose.yml
       - .node-version
       - .dockerignore
       - .github/workflows/api-ci.yml
@@ -116,6 +117,65 @@ jobs:
       - name: End-to-end tests
         if: ${{ !cancelled() }}
         run: bunx turbo run test:e2e --filter=@area/api
+
+  # Starts the stack of compose.yml on the runner and replays the Bruno
+  # collection against it: every tests block of apps/api/bruno asserts the PR.
+  bruno:
+    name: Bruno collection
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      POSTGRES_USER: area
+      POSTGRES_DB: area
+      # Builds the GitHub authorization URL of link-social; never sent to GitHub.
+      GITHUB_CLIENT_ID: ci-placeholder-client-id
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      # Generated for this run only, so no secret is written in the repository.
+      - name: Generate throwaway secrets
+        run: |
+          password=$(openssl rand -hex 16)
+          secret=$(openssl rand -base64 32)
+          echo "::add-mask::$password"
+          echo "::add-mask::$secret"
+          echo "POSTGRES_PASSWORD=$password" >> "$GITHUB_ENV"
+          echo "BETTER_AUTH_SECRET=$secret" >> "$GITHUB_ENV"
+
+      - name: Start the server and its dependencies
+        run: docker compose up --detach --build server worker
+
+      - name: Wait for the server
+        run: curl --fail --silent --retry 60 --retry-delay 2 --retry-all-errors http://localhost:8080/health/ready
+
+      # Installed, not run through npx: npx runs from the nearest package.json,
+      # apps/api, where bru finds no collection.
+      - name: Install the Bruno CLI
+        run: npm install --global @usebruno/cli@4.4.0
+
+      - name: Run the collection
+        working-directory: apps/api/bruno
+        run: |
+          mkdir -p "$RUNNER_TEMP/bruno"
+          bru run -r --env local --reporter-html "$RUNNER_TEMP/bruno/report.html" --reporter-skip-headers Cookie Set-Cookie
+
+      - name: Server and worker logs
+        if: failure()
+        run: docker compose logs server worker migrate
+
+      - name: Upload the Bruno report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bruno-report
+          path: ${{ runner.temp }}/bruno/report.html
+          if-no-files-found: ignore
 
   # Built on every run and never pushed: a break in the Dockerfile shows before
   # the merge.

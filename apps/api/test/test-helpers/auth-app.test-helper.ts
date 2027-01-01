@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Type } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
-import request from 'supertest';
+import request, { type Response } from 'supertest';
 import { setupCors } from '@/app.cors.ts';
 import { setupApiDocs } from '@/app.docs.ts';
 import { AppModule } from '@/app.module.ts';
@@ -49,21 +49,31 @@ export async function deleteUser(
   await app.get(PrismaService).user.deleteMany({ where: { email } });
 }
 
+export function cookiesOf(response: Response): string[] {
+  return ([] as string[]).concat(response.headers['set-cookie'] ?? []);
+}
+
+export async function signUpVerifiedUser(
+  app: NestExpressApplication,
+  email: string,
+): Promise<{ id: string }> {
+  await signUpUser(app, email);
+  return app
+    .get(PrismaService)
+    .user.update({ where: { email }, data: { emailVerified: true } });
+}
+
 /** Signs up a user, marks the email verified, signs in, and gives the session cookie. */
 export async function signInVerifiedUser(
   app: NestExpressApplication,
   email: string,
 ): Promise<{ cookie: string; userId: string }> {
-  await signUpUser(app, email);
-  const user = await app
-    .get(PrismaService)
-    .user.update({ where: { email }, data: { emailVerified: true } });
+  const user = await signUpVerifiedUser(app, email);
   const signIn = await request(app.getHttpServer())
     .post('/api/auth/sign-in/email')
     .send({ email, password: TEST_PASSWORD })
     .expect(200);
-  const cookie = ([] as string[])
-    .concat(signIn.headers['set-cookie'] ?? [])
+  const cookie = cookiesOf(signIn)
     .find((line) => line.startsWith(`${SESSION_COOKIE_NAME}=`))!
     .split(';')[0];
   return { cookie, userId: user.id };
