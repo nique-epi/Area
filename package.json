@@ -32,6 +32,11 @@
     "turbo": "^2.11.13"
   },
   "overrides": {
-    "effect": "3.22.6"
+    "css-select": "^7.0.0",
+    "domutils": "^4.1.0",
+    "effect": "3.22.6",
+    "js-yaml@4.3.2": "4.3.3",
+    "mysql2": "^3.25.0",
+    "parse5": "^8.1.1"
   }
 }
